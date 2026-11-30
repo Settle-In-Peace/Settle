@@ -59,7 +59,7 @@ jobs:
           pnpm exec tsc --noEmit 2>&1 | tee /tmp/tsc-api.log || true
 
       - name: Upload TypeScript error logs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: tsc-errors-${{ github.run_number }}
