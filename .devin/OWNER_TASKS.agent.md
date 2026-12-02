@@ -1,1 +1,2 @@
 - [ ] integrate MyFreeScoreNow per docs/MYFREESCORENOW_INTEGRATION.md (owner-approved 2026-12-01, needs api creds in vault)
+- [ ] URGENT owner-directive: SIP app icon is WRONG in the binary — replace with correct logo asset, new EAS build, but SEQUENCE IT: current 1.0.0 is Waiting for Review in Apple's holiday-window — confirm with owner whether to let review land then fast-follow with icon-fixed build, or pull and resubmit now. Do NOT burn the in-flight review silently
