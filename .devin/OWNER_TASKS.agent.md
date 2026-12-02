@@ -1,0 +1,1 @@
+- [ ] integrate MyFreeScoreNow per docs/MYFREESCORENOW_INTEGRATION.md (owner-approved 2026-12-01, needs api creds in vault)
