@@ -11,6 +11,7 @@ import { ActivitiesService } from '../activities/activities.service';
 import { EmailService } from '../email/email.service';
 import { TelnyxService } from './telnyx.service';
 import { FirebaseService } from '../firebase/firebase.service';
+import { WebAuthnService } from '../webauthn/webauthn.service';
 import { RegisterDto } from './dtos/register.dto';
 
 // Mock the email service module — the repo has an extensionless
@@ -48,6 +49,7 @@ describe('AuthService', () => {
   let jwtService: any;
   let activitiesService: any;
   let emailService: any;
+  let webAuthnService: any;
 
   beforeEach(async () => {
     usersRepository = {
@@ -74,6 +76,10 @@ describe('AuthService', () => {
     };
     activitiesService = {
       createActivity: jest.fn().mockResolvedValue(undefined),
+      redactUserPii: jest.fn().mockResolvedValue(undefined),
+    };
+    webAuthnService = {
+      removeAllCredentials: jest.fn().mockResolvedValue({ success: true }),
     };
     emailService = {
       sendVerificationEmail: jest.fn().mockResolvedValue(true),
@@ -93,6 +99,7 @@ describe('AuthService', () => {
         { provide: EmailService, useValue: emailService },
         { provide: TelnyxService, useValue: { sendSms: jest.fn().mockResolvedValue(true) } },
         { provide: FirebaseService, useValue: { verifyIdToken: jest.fn() } },
+        { provide: WebAuthnService, useValue: webAuthnService },
       ],
     }).compile();
 
@@ -395,4 +402,70 @@ describe('AuthService', () => {
       expect(result).toBeNull();
     });
   });
+
+
+  // ═════════════════════════════════════════════════════════════════════
+  // 4. ACCOUNT ERASURE / RESET SESSION INVALIDATION
+  // ═════════════════════════════════════════════════════════════════════
+  describe('account erasure lifecycle', () => {
+    it('scrubs direct PII, frees the email, revokes refresh sessions, and removes passkeys', async () => {
+      const user = await createMockUser({ emailVerified: true });
+      usersRepository.findOne.mockResolvedValue(user);
+      usersRepository.update.mockResolvedValue(true);
+      refreshTokensRepository.update.mockResolvedValue(true);
+
+      const result = await service.deleteAccount(user.id);
+
+      expect(result.success).toBe(true);
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        user.id,
+        expect.objectContaining({
+          email: `deleted-${user.id}@deleted.settleinpeace.com`,
+          password: null,
+          firstName: null,
+          lastName: null,
+          phone: null,
+          emailVerified: false,
+          resetToken: null,
+          otpCode: null,
+          passkeyCredentialId: null,
+          deletedAt: expect.any(Date),
+        }),
+      );
+      expect(refreshTokensRepository.update).toHaveBeenCalledWith(
+        { userId: user.id },
+        { revokedAt: expect.any(Date) },
+      );
+      expect(webAuthnService.removeAllCredentials).toHaveBeenCalledWith(user.id);
+      expect(activitiesService.redactUserPii).toHaveBeenCalledWith(user.id);
+      expect(activitiesService.createActivity).toHaveBeenCalledWith(
+        user.id,
+        'account_deleted',
+        'User deleted their account',
+      );
+    });
+
+    it('revokes refresh sessions after a successful password reset', async () => {
+      const user = await createMockUser({
+        resetToken: 'reset-token',
+        resetTokenExpires: new Date(Date.now() + 60000),
+      });
+      usersRepository.findOne.mockResolvedValue(user);
+      usersRepository.update.mockResolvedValue(true);
+      refreshTokensRepository.update.mockResolvedValue(true);
+
+      const result = await service.resetPassword({
+        token: 'reset-token',
+        password: 'NewStrongP@ss1',
+        confirmPassword: 'NewStrongP@ss1',
+      });
+
+      expect(result.success).toBe(true);
+      expect(refreshTokensRepository.update).toHaveBeenCalledWith(
+        { userId: user.id },
+        { revokedAt: expect.any(Date) },
+      );
+    });
+  });
+
 });

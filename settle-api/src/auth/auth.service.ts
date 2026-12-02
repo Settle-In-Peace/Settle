@@ -16,6 +16,7 @@ import { EmailService } from '../email/email.service';
 import { TelnyxService } from './telnyx.service';
 import { FirebaseService } from '../firebase/firebase.service';
 import { RefreshToken } from '../entities/refresh-token.entity';
+import { WebAuthnService } from '../webauthn/webauthn.service';
 
 @Injectable()
 export class AuthService {
@@ -33,6 +34,7 @@ export class AuthService {
     private emailService: EmailService,
     private telnyxService: TelnyxService,
     private firebaseService: FirebaseService,
+    private webAuthnService: WebAuthnService,
   ) {}
 
   async validateUser(email: string, password: string): Promise<any> {
@@ -448,6 +450,13 @@ export class AuthService {
       lastPasswordChangeAt: new Date(),
     });
 
+    // A password reset is a credential recovery event: revoke every existing
+    // refresh session so a stolen pre-reset session cannot survive it.
+    await this.refreshTokensRepository.update(
+      { userId: user.id },
+      { revokedAt: new Date() },
+    );
+
     // Send password reset confirmation email (logged to console in dev mode)
     try {
       await this.emailService.sendPasswordResetConfirmation(user);
@@ -581,13 +590,52 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    await this.usersRepository.update(userId, { deletedAt: new Date() });
+    // Soft-delete the row for FK/audit continuity, but erase the direct
+    // identifiers and every credential that could later re-authenticate the
+    // tombstoned account. Scrambling the unique email is what makes the
+    // address available for a future signup.
+    const deletedAt = new Date();
+    await this.usersRepository.update(userId, {
+      email: `deleted-${userId}@deleted.settleinpeace.com`,
+      password: null,
+      firstName: null,
+      lastName: null,
+      phone: null,
+      emailVerified: false,
+      emailVerificationToken: null,
+      emailVerificationExpires: null,
+      phoneVerified: false,
+      phoneOtpCode: null,
+      phoneOtpExpires: null,
+      phoneOtpAttempts: 0,
+      otpCode: null,
+      otpExpires: null,
+      otpAttempts: 0,
+      resetToken: null,
+      resetTokenExpires: null,
+      passkeyCredentialId: null,
+      passkeyPublicKey: null,
+      passkeyCounter: 0,
+      passkeyTransports: null,
+      passkeyVerifiedAt: null,
+      deletedAt,
+    });
+    await this.refreshTokensRepository.update(
+      { userId },
+      { revokedAt: deletedAt },
+    );
+    await this.webAuthnService.removeAllCredentials(userId).catch((err) => {
+      // Legacy databases predate the multi-passkey table. The user row and
+      // refresh tokens above are the critical deletion boundary; log and keep
+      // the API contract stable where that optional table is absent.
+      this.logger.warn(`Passkey cleanup skipped for deleted user ${userId}: ${err instanceof Error ? err.message : err}`);
+    });
+    await this.activitiesService.redactUserPii(userId);
 
     await this.activitiesService.createActivity(
       userId,
       'account_deleted',
       'User deleted their account',
-      { email: user.email }
     );
 
     return { success: true, message: 'Account deleted successfully' };
