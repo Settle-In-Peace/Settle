@@ -67,6 +67,7 @@ import { AuthModule } from './auth/auth.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { DebtsModule } from './debts/debts.module';
 import { ReliefPathsModule } from './relief-paths/relief-paths.module';
+import { ReportImportModule } from './report-import/report-import.module';
 import { ProvidersModule } from './providers/providers.module';
 import { LeadsModule } from './leads/leads.module';
 import { StripeModule } from './stripe/stripe.module';
@@ -90,6 +91,7 @@ import { CreditMonitoringModule } from './credit-monitoring/credit-monitoring.mo
 import { CreditMonitorEnrollment } from './credit-monitoring/entities/credit-monitor-enrollment.entity';
 import { CreditMonitorSnapshot } from './credit-monitoring/entities/credit-monitor-snapshot.entity';
 import { CreditMonitorAlert } from './credit-monitoring/entities/credit-monitor-alert.entity';
+import { ReportImport } from './report-import/entities/report-import.entity';
 import { DialerModule } from './dialer/dialer.module';
 import { LeadVendorsModule } from './lead-vendors/lead-vendors.module';
 import { PaymentProcessorsModule } from './payment-processors/payment-processors.module';
@@ -182,6 +184,7 @@ import { SeatsModule } from './seats/seats.module';
         SeatUsage,
         SeatPlan,
         CreditMonitorEnrollment,
+        ReportImport,
         CreditMonitorSnapshot,
         CreditMonitorAlert,
       ],
@@ -254,6 +257,7 @@ import { SeatsModule } from './seats/seats.module';
     ActivitiesModule,
     DebtsModule,
     ReliefPathsModule,
+    ReportImportModule,
     ProvidersModule,
     LeadsModule,
     StripeModule,

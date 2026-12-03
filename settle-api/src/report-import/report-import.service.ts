@@ -1,0 +1,174 @@
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { ReportImport, ReportImportStatus, ParsedTradeline } from './entities/report-import.entity';
+import { Debt } from '../entities/debt.entity';
+import { LlmClientService, LlmNotConfiguredError } from '../ai/llm-client.service';
+import { ConfirmTradelineDto } from './dto/report-import.dto';
+
+const MAX_SOURCE_CHARS = 50_000;
+
+const EXTRACTION_SYSTEM = `You are a credit-report tradeline extraction engine. You receive raw text extracted from a consumer credit report PDF (Equifax, Experian, TransUnion, or a merged tri-merge report) and return strict JSON only — no commentary, no markdown.
+
+Output shape:
+{
+  "bureau": "equifax" | "experian" | "transunion" | "merged" | "unknown",
+  "tradelines": [
+    {
+      "creditor": string,              // creditor/collector name, cleaned of noise
+      "accountType": string,           // one of: "credit card", "personal loan", "auto loan", "student loan", "medical", "collection", "mortgage", "utility", "other"
+      "balance": number | null,        // current amount owed in dollars
+      "originalAmount": number | null, // original loan/credit amount or high credit
+      "status": string | null,         // e.g. "open", "closed", "charge-off", "collection", "current", "delinquent"
+      "paymentStatus": string | null,  // e.g. "current", "30 days late", "120 days late", "in collections"
+      "accountNumberMasked": string | null,
+      "dateOpened": string | null,     // ISO or as-printed
+      "lastPaymentDate": string | null,
+      "monthlyPayment": number | null
+    }
+  ]
+}
+
+Rules:
+- Include ONLY actual credit accounts and collections — never inquiries, personal information, addresses, employers, or public records sections.
+- Collection-agency entries count as tradelines (accountType "collection"); note the original creditor in the creditor field when printed as "ORIGINAL CREDITOR — COLLECTOR".
+- Use null for any value not printed. Never invent numbers.
+- If the same account appears twice (duplicate reporting), include it once.
+- Dollar amounts: strip $ and commas, return plain numbers.`;
+
+/** Map credit-report account types onto the debts table's enum-ish types. */
+function mapDebtType(accountType: string): string {
+  const t = (accountType || '').toLowerCase();
+  if (t.includes('credit card') || t.includes('collection') || t.includes('charge')) return 'credit_card';
+  if (t.includes('personal loan')) return 'personal_loan';
+  if (t.includes('student')) return 'student_loan';
+  if (t.includes('medical')) return 'medical';
+  return 'other';
+}
+
+@Injectable()
+export class ReportImportService {
+  private readonly logger = new Logger(ReportImportService.name);
+
+  constructor(
+    @InjectRepository(ReportImport)
+    private readonly importsRepo: Repository<ReportImport>,
+    @InjectRepository(Debt)
+    private readonly debtsRepo: Repository<Debt>,
+    private readonly llm: LlmClientService,
+  ) {}
+
+  async parse(userId: string, text: string, bureauHint?: string) {
+    const trimmed = (text || '').replace(/\s+/g, ' ').trim();
+    if (trimmed.length < 200) {
+      throw new BadRequestException(
+        'Not enough report text to parse — make sure the PDF is a credit report, not a scan/image.',
+      );
+    }
+    const source = trimmed.slice(0, MAX_SOURCE_CHARS);
+
+    let extracted: { bureau?: string; tradelines?: ParsedTradeline[] } | null;
+    try {
+      extracted = (await this.llm.chatJson<{ bureau?: string; tradelines?: ParsedTradeline[] }>(
+        [
+          { role: 'system', content: EXTRACTION_SYSTEM },
+          {
+            role: 'user',
+            content: `Credit report text${bureauHint ? ` (user says bureau: ${bureauHint})` : ''}:\n\n${source}`,
+          },
+        ],
+        { maxTokens: 4000, temperature: 0, userId },
+      )) || {};
+    } catch (err) {
+      if (err instanceof LlmNotConfiguredError) throw err;
+      this.logger.error(`report-import parse upstream error: ${err}`);
+      throw new BadRequestException(
+        'Could not parse this report — try a different bureau file or enter debts manually.',
+      );
+    }
+
+    const tradelines = (extracted.tradelines || []).filter(
+      (t) => t && typeof t.creditor === 'string' && t.creditor.trim().length > 1,
+    );
+    if (tradelines.length === 0) {
+      throw new BadRequestException(
+        'No credit accounts found in this file — check that you uploaded the full credit report.',
+      );
+    }
+
+    const record = await this.importsRepo.save(
+      this.importsRepo.create({
+        userId,
+        bureau: extracted.bureau || bureauHint || 'unknown',
+        status: ReportImportStatus.PARSED,
+        tradelines,
+        sourceChars: source.length,
+      }),
+    );
+
+    return {
+      id: record.id,
+      bureau: record.bureau,
+      tradelines: record.tradelines,
+      truncated: trimmed.length > MAX_SOURCE_CHARS,
+    };
+  }
+
+  async list(userId: string) {
+    return this.importsRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+      take: 20,
+    });
+  }
+
+  async confirm(userId: string, importId: string, selected: ConfirmTradelineDto[]) {
+    const record = await this.importsRepo.findOne({ where: { id: importId, userId } });
+    if (!record) throw new NotFoundException('Import not found');
+
+    const existing = await this.debtsRepo.find({ where: { userId } });
+    const existingNames = new Map(existing.map((d) => [d.creditor.trim().toLowerCase(), d]));
+
+    let created = 0;
+    const skipped: string[] = [];
+
+    for (const t of selected) {
+      const key = t.creditor.trim().toLowerCase();
+      const prior = existingNames.get(key);
+      if (prior) {
+        // Refresh balance on the existing record rather than duplicating the debt.
+        if (t.balance != null && Number(t.balance) !== Number(prior.balance)) {
+          prior.balance = t.balance;
+          await this.debtsRepo.save(prior);
+        }
+        skipped.push(t.creditor);
+        continue;
+      }
+      const notesParts = [
+        `Imported from ${record.bureau} credit report`,
+        t.status ? `reported status: ${t.status}` : null,
+        t.accountType ? `reported type: ${t.accountType}` : null,
+        t.notes || null,
+      ].filter(Boolean);
+      await this.debtsRepo.save(
+        this.debtsRepo.create({
+          userId,
+          creditor: t.creditor.slice(0, 100),
+          balance: t.balance ?? 0,
+          originalBalance: t.originalAmount ?? undefined,
+          type: mapDebtType(t.accountType),
+          status: 'active',
+          notes: notesParts.join('; '),
+        }),
+      );
+      created += 1;
+    }
+
+    record.status = ReportImportStatus.CONFIRMED;
+    record.confirmedAt = new Date();
+    record.confirmResult = { created, skipped };
+    await this.importsRepo.save(record);
+
+    return { created, skipped, total: selected.length };
+  }
+}

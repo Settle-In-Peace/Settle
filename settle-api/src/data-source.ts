@@ -42,6 +42,7 @@ import { NurtureSequence } from './close-flow/nurture-sequence.entity';
 import { CreditMonitorEnrollment } from './credit-monitoring/entities/credit-monitor-enrollment.entity';
 import { CreditMonitorSnapshot } from './credit-monitoring/entities/credit-monitor-snapshot.entity';
 import { CreditMonitorAlert } from './credit-monitoring/entities/credit-monitor-alert.entity';
+import { ReportImport } from './report-import/entities/report-import.entity';
 
 export const dataSource = new DataSource({
   type: 'postgres',
@@ -96,6 +97,7 @@ export const dataSource = new DataSource({
     CreditMonitorEnrollment,
     CreditMonitorSnapshot,
     CreditMonitorAlert,
+    ReportImport,
   ],
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',
