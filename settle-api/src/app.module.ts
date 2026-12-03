@@ -66,6 +66,7 @@ import { SeatPlan } from './seats/seat-plan.entity';
 import { AuthModule } from './auth/auth.module';
 import { ActivitiesModule } from './activities/activities.module';
 import { DebtsModule } from './debts/debts.module';
+import { ReliefPathsModule } from './relief-paths/relief-paths.module';
 import { ProvidersModule } from './providers/providers.module';
 import { LeadsModule } from './leads/leads.module';
 import { StripeModule } from './stripe/stripe.module';
@@ -252,6 +253,7 @@ import { SeatsModule } from './seats/seats.module';
     AuthModule,
     ActivitiesModule,
     DebtsModule,
+    ReliefPathsModule,
     ProvidersModule,
     LeadsModule,
     StripeModule,
