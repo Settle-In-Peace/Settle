@@ -27,13 +27,17 @@ export default function QuestionDetailScreen({ route }: any) {
       const r = await getQuestion(id);
       setQ(r.question);
       setAnswers(r.answers);
+    } catch {
+      /* offline/error → falls through to the 'not found' empty state */
     } finally {
       setLoading(false);
     }
   }, [id]);
 
+  // Deferred to a microtask so load()'s setState calls don't run
+  // synchronously inside the effect body (react-hooks/set-state-in-effect).
   useEffect(() => {
-    load();
+    queueMicrotask(() => { void load(); });
   }, [load]);
 
   const send = async () => {

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../navigation/AppNavigator';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
-import { login, verifyEmailOtp, resendEmailOtp, User } from '../services/auth';
+import { login, verifyEmailOtp, resendEmailOtp, forgotPassword, User } from '../services/auth';
 import { loginWithPasskey, isPasskeySupported } from '../services/passkey';
 import { colors } from '../theme/colors';
 
@@ -79,6 +79,28 @@ export default function LoginScreen({ navigation, setUser }: LoginScreenProps) {
       setResendIn(RESEND_COOLDOWN_S);
     } catch {
       setError('Could not resend the code yet — try again in a moment.');
+    }
+  }
+
+  async function handleForgotPassword() {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError('Enter your email above, then tap Forgot password.');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const res = await forgotPassword(trimmed);
+      // API is intentionally vague about account existence — surface it as-is.
+      Alert.alert(
+        'Check your email',
+        res.message || 'If an account exists for that email, a reset link is on its way.'
+      );
+    } catch {
+      setError('Could not send the reset email — check your connection and try again.');
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -165,6 +187,12 @@ export default function LoginScreen({ navigation, setUser }: LoginScreenProps) {
         <Input label="Password" placeholder="••••••••" value={password} onChangeText={setPassword} secureTextEntry />
 
         <Button title={loading ? 'Signing in...' : 'Sign In'} onPress={handleLogin} disabled={loading || !email || !password} />
+
+        <View style={styles.footer}>
+          <Text style={styles.link} onPress={loading ? undefined : handleForgotPassword}>
+            Forgot password?
+          </Text>
+        </View>
 
         {isPasskeySupported() && (
           <>

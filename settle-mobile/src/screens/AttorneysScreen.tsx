@@ -67,9 +67,14 @@ export default function AttorneysScreen() {
   async function tap(listing: AttorneyListing, kind: 'site' | 'call') {
     api.post(`/providers/attorneys/${listing.slug}/click`).catch(() => {});
     if (kind === 'site' && listing.website) {
-      Linking.openURL(listing.website.startsWith('http') ? listing.website : `https://${listing.website}`);
+      // openURL rejects on malformed URLs — never surface an unhandled
+      // rejection for a directory row.
+      Linking.openURL(
+        listing.website.startsWith('http') ? listing.website : `https://${listing.website}`
+      ).catch(() => {});
     } else if (kind === 'call' && listing.phone) {
-      Linking.openURL(`tel:${listing.phone}`);
+      // tel: rejects on devices with no dialler (iPad, simulators).
+      Linking.openURL(`tel:${listing.phone}`).catch(() => {});
     }
   }
 

@@ -176,11 +176,21 @@ export function refreshTokens(): Promise<string | null> {
     refreshing = (async () => {
       const refreshToken = await getRefreshToken();
       if (!refreshToken || isJwtExpired(refreshToken)) return null;
-      const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      });
+      // Bounded wait — every API request awaits this via getFreshToken, so a
+      // stalled socket without a timeout would hang the whole app's network.
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE_URL}/auth/refresh`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refreshToken }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         if (res.status === 401 || res.status === 403) return null; // revoked — real sign-out

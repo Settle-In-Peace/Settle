@@ -62,21 +62,27 @@ export interface RestoredSession {
  * offline cold start must never sign the user out.
  */
 export async function restoreSession(): Promise<RestoredSession> {
-  const token = await getFreshToken();
-  if (!token) {
-    // No usable token — a leftover cached profile is not a session; drop it.
-    await removeToken();
-    return { user: null, unverified: false };
-  }
   try {
-    const user = await getProfile(token);
-    return { user, unverified: false };
-  } catch (err) {
-    if (isAuthError(err)) {
-      await logout();
+    const token = await getFreshToken();
+    if (!token) {
+      // No usable token — a leftover cached profile is not a session; drop it.
+      await removeToken();
       return { user: null, unverified: false };
     }
-    return { user: await getStoredUser(), unverified: true };
+    try {
+      const user = await getProfile(token);
+      return { user, unverified: false };
+    } catch (err) {
+      if (isAuthError(err)) {
+        await logout();
+        return { user: null, unverified: false };
+      }
+      return { user: await getStoredUser(), unverified: true };
+    }
+  } catch {
+    // Storage-layer failures (corrupted AsyncStorage, keychain errors) must
+    // never reject boot — degrade to signed-out so the app still opens.
+    return { user: null, unverified: false };
   }
 }
 
@@ -135,6 +141,16 @@ export async function verifyEmailOtp(email: string, code: string): Promise<AuthR
 
 export async function resendEmailOtp(email: string): Promise<{ success?: boolean; message?: string }> {
   const response = await api.post('/auth/send-otp', { email });
+  return response.data;
+}
+
+/**
+ * Kick off the email reset flow — the API mails a settleinpeace.com
+ * /reset-password link that opens in the user's browser. Always returns a
+ * generic success message (the API never reveals whether the email exists).
+ */
+export async function forgotPassword(email: string): Promise<{ success?: boolean; message?: string }> {
+  const response = await api.post('/auth/forgot-password', { email });
   return response.data;
 }
 

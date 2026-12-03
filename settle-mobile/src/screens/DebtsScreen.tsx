@@ -47,6 +47,8 @@ export default function DebtsScreen() {
       setDebts(response.data || []);
       setError('');
     } catch (err: any) {
+      // Keep previously loaded rows visible on a failed refetch — the error
+      // text only renders when there is nothing else to show (below).
       setError(err?.response?.data?.message || err?.message || 'Failed to load debts');
     } finally {
       setLoading(false);
@@ -113,7 +115,7 @@ export default function DebtsScreen() {
 
       {loading ? (
         <ActivityIndicator size="large" color={colors.primary} style={styles.loader} />
-      ) : error ? (
+      ) : error && debts.length === 0 ? (
         <Text style={styles.error}>{error}</Text>
       ) : (
         <FlatList

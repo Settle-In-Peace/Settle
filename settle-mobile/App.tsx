@@ -58,8 +58,11 @@ export default function App() {
 
   useEffect(() => {
     async function init() {
+      // Boot must ALWAYS settle — a thrown restore (corrupted storage, edge
+      // case in the storage layer) would otherwise pin the app on the splash
+      // forever, which is a rejection-class crash in review.
       const [session, seenOnboard] = await Promise.all([
-        restoreSession(),
+        restoreSession().catch(() => ({ user: null, unverified: false })),
         AsyncStorage.getItem(ONBOARD_KEY).catch(() => null),
       ]);
       setUser(session.user);
