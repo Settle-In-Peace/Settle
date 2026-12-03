@@ -72,7 +72,7 @@ npx eas-cli@latest build -p all -e preview          # internal distribution
 - [ ] App record created (needs Apple account)
 - [ ] Screenshots: 6.7", 6.5", iPad 12.9" (supportsTablet: true)
 - [ ] Age rating questionnaire (financial content → likely 4+/17+ per gambling/financial rules — none apply, expect 4+)
-- [ ] Review notes: demo account for reviewer if login required
+- [x] Review notes: demo account for reviewer if login required — VERIFIED LIVE 2026-12-03: ASC appStoreReviewDetail demoAccountRequired=true, applereview@settleinpeace.com → POST /auth/login returns 201 + JWT
 - [ ] Export compliance: standard HTTPS only → "no exempt encryption beyond standard" → ITSAppUsesNonExemptEncryption = false (can set via ios.infoPlist to skip the question)
 
 #### App Privacy (nutrition labels) — answers
