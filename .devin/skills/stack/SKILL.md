@@ -20,7 +20,7 @@ Monorepo: `settle-web` (Next.js **16.3.5** — breaking changes vs. training dat
 ## API — Oracle box behind Cloudflare tunnel
 
 - `api.settleinpeace.com` → cloudflared tunnel `a202a286-ecde-43a3-89d3-64f481763d43` → `localhost:4025` → pm2 `settle-api`.
-- Host: `ssh oracle`; app dir `/home/opc/apps/Settle/settle-api`; env in `.env` **on the box** (NOT local repo `.env`).
+- Host: `ssh oracle-arm` (PRODUCTION — the `oracle` box is a stale parallel serving no traffic; ssh user ubuntu, use `sudo -u opc` for pm2, rsync needs `--rsync-path="sudo rsync"`); app dir `/home/opc/apps/Settle/settle-api`; env in `.env` **on the box** (NOT local repo `.env`).
 - Deploy: `cd settle-api && pnpm build` → `rsync -az --delete dist/ oracle:/home/opc/apps/Settle/settle-api/dist/` → `ssh oracle 'export PATH=/home/opc/runtime/node/bin:/usr/bin:/bin:/usr/sbin:/sbin && pm2 restart settle-api'`. **Never `pm2 restart --update-env`** — it clobbers PATH.
 - **Health check is `/health` on :4025** (returns `db: connected`) — `/api/health` 404s, don't be fooled.
 - Migrations auto-run at boot — build + restart applies them.
