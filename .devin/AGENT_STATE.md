@@ -26,7 +26,7 @@ Daily ritual: **round table 8:00 AM PT** — new ideas get ranked into P1–P3 t
 > **OWNER DIRECTIVE 2026-11-19 — AUTONOMOUS MODE, MONETIZATION = #1 PRIORITY.** Agents implement revenue work without waiting for owner steps; escalate ONLY critical decisions (fees, contract signatures, sends under owner's name, destructive ops). Owner defers to agent suggestions. See /Volumes/Os_Sites/REVENUE_LEVERS.md for this project's ranked levers.
 
 ## Active
-- 2026-12-02 | devin-auth-lifecycle-audit-settle | ACTIVE — owner-directed production auth-lifecycle audit (probe accounts only): register/verify/login/refresh/reset/delete/JWT invalidation/passkeys; surgical fixes only. | `settle-api/src/auth/**`, `settle-web` auth surfaces read-first, `.devin/AGENT_STATE.md`
+- 2026-12-02 | devin-auth-lifecycle-audit-settle | **DONE — `abd1f50` pushed + API DEPLOYED to oracle-arm + live-verified.** Password reset now revokes refresh sessions; deletion scrubs email/name/phone/OTP/reset/passkey credentials, revokes refresh tokens, removes passkeys, redacts activity metadata, and frees email. Probe: OTP/login/refresh pass, refresh replay 401, reset valid 201 then reuse rejected, delete 200, access+refresh after delete 401, PII/refresh/activity counts zero. 23/23 auth service tests + build green.
 - 2026-12-02 | devin-mobile-audit-settle | ACTIVE — owner-directed A-to-Z mobile audit; review-readiness + connectivity + targeted OTA/server-safe fixes. | `settle-mobile/`, `.devin/AGENT_STATE.md`
 
 - 2026-11-29 | devin-portfolio-ci-audit | **DONE** — fixed autofix pnpm setup/schema and added root pnpm Dependabot config; GitHub Actions update job succeeded and Auto-Fix/CI are green on resulting PRs. | `.github/`, `.devin/AGENT_STATE.md` |
