@@ -1,0 +1,89 @@
+import { Controller, Get, Post, Body, Param, UseGuards, Request } from '@nestjs/common';
+import {
+  IsString,
+  IsOptional,
+  IsEnum,
+  IsBoolean,
+  MaxLength,
+} from 'class-validator';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ReferralPartnersService } from './referral-partners.service';
+import { PartnerVertical } from './entities/referral-partner.entity';
+
+class PartnerSignupDto {
+  @IsString()
+  @MaxLength(160)
+  businessName!: string;
+
+  @IsEnum(PartnerVertical)
+  vertical!: PartnerVertical;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  contactName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  website?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  city?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  state?: string;
+}
+
+class AttachDto {
+  @IsBoolean()
+  consentToShare!: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  firstName?: string;
+}
+
+@Controller('referral-partners')
+export class ReferralPartnersController {
+  constructor(private readonly service: ReferralPartnersService) {}
+
+  /** Public — validate a code for the /r/:code landing page. */
+  @Get('track/:code')
+  track(@Param('code') code: string) {
+    return this.service.trackCode(code);
+  }
+
+  /** Authenticated consumer — attach themselves after registering via a link. */
+  @Post('track/:code/attach')
+  @UseGuards(JwtAuthGuard)
+  attach(@Request() req, @Param('code') code: string, @Body() dto: AttachDto) {
+    return this.service.attachConsumer(code, req.user.sub, {
+      firstName: dto.firstName,
+      consentToShare: dto.consentToShare,
+    });
+  }
+
+  @Post('signup')
+  @UseGuards(JwtAuthGuard)
+  signup(@Request() req, @Body() dto: PartnerSignupDto) {
+    return this.service.signupPartner(req.user.sub, dto);
+  }
+
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  me(@Request() req) {
+    return this.service.getMyPartner(req.user.sub);
+  }
+
+  @Get('me/dashboard')
+  @UseGuards(JwtAuthGuard)
+  dashboard(@Request() req) {
+    return this.service.dashboard(req.user.sub);
+  }
+}

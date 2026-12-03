@@ -5,6 +5,9 @@ import { ReportImport, ReportImportStatus, ParsedTradeline } from './entities/re
 import { Debt } from '../entities/debt.entity';
 import { LlmClientService, LlmNotConfiguredError } from '../ai/llm-client.service';
 import { ConfirmTradelineDto } from './dto/report-import.dto';
+import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
+import { ReferralStatus } from '../referral-partners/entities/referral.entity';
+import { Optional } from '@nestjs/common';
 
 const MAX_SOURCE_CHARS = 50_000;
 
@@ -56,6 +59,7 @@ export class ReportImportService {
     @InjectRepository(Debt)
     private readonly debtsRepo: Repository<Debt>,
     private readonly llm: LlmClientService,
+    @Optional() private readonly referralPartners?: ReferralPartnersService,
   ) {}
 
   async parse(userId: string, text: string, bureauHint?: string) {
@@ -168,6 +172,10 @@ export class ReportImportService {
     record.confirmedAt = new Date();
     record.confirmResult = { created, skipped };
     await this.importsRepo.save(record);
+
+    if (this.referralPartners) {
+      void this.referralPartners.recordMilestone(userId, ReferralStatus.DEBTS_TRACKED);
+    }
 
     return { created, skipped, total: selected.length };
   }

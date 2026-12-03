@@ -5,9 +5,10 @@ import { Debt } from '../entities/debt.entity';
 import { ReportImportService } from './report-import.service';
 import { ReportImportController } from './report-import.controller';
 import { AiModule } from '../ai/ai.module';
+import { ReferralPartnersModule } from '../referral-partners/referral-partners.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ReportImport, Debt]), AiModule],
+  imports: [TypeOrmModule.forFeature([ReportImport, Debt]), AiModule, ReferralPartnersModule],
   providers: [ReportImportService],
   controllers: [ReportImportController],
 })

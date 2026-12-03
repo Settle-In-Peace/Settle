@@ -2,10 +2,15 @@ import { Controller, Get, Post, Body, Param, UseGuards, Request, NotFoundExcepti
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RELIEF_PATHS } from './relief-paths.content';
 import { LettersService, LetterType } from './letters.service';
+import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
+import { ReferralStatus } from '../referral-partners/entities/referral.entity';
 
 @Controller('relief-paths')
 export class ReliefPathsController {
-  constructor(private letters: LettersService) {}
+  constructor(
+    private letters: LettersService,
+    private referralPartners: ReferralPartnersService,
+  ) {}
 
   /** Public educational catalog — no auth, no PII. */
   @Get()
@@ -27,8 +32,13 @@ export class ReliefPathsController {
    */
   @Post('letters')
   @UseGuards(JwtAuthGuard)
-  generateLetter(@Request() _req, @Body() body: { type: LetterType } & Record<string, string>) {
+  generateLetter(@Request() req, @Body() body: { type: LetterType } & Record<string, string>) {
     const { type, ...input } = body;
-    return this.letters.generate(type, input as never);
+    const letter = this.letters.generate(type, input as never);
+    // Fire-and-forget: attribution must never block letter generation.
+    if (req.user?.sub) {
+      void this.referralPartners.recordMilestone(req.user.sub, ReferralStatus.LETTERS_SENT);
+    }
+    return letter;
   }
 }

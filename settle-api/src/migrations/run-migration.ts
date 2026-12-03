@@ -56,6 +56,7 @@ import { AddQaAnswerStatus1700000000054 } from './1700000000054-AddQaAnswerStatu
 import { CreateCreditMonitoringTables1700000000055 } from './1700000000055-CreateCreditMonitoringTables';
 import { AddDirectoryClickTargets1700000000056 } from './1700000000056-AddDirectoryClickTargets';
 import { CreateReportImportTables1700000000057 } from './1700000000057-CreateReportImportTables';
+import { CreateReferralPartnerTables1700000000058 } from './1700000000058-CreateReferralPartnerTables';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -116,6 +117,7 @@ const migrations: MigrationConstructor[] = [
   CreateCreditMonitoringTables1700000000055,
   AddDirectoryClickTargets1700000000056,
   CreateReportImportTables1700000000057,
+  CreateReferralPartnerTables1700000000058,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

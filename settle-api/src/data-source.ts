@@ -43,6 +43,8 @@ import { CreditMonitorEnrollment } from './credit-monitoring/entities/credit-mon
 import { CreditMonitorSnapshot } from './credit-monitoring/entities/credit-monitor-snapshot.entity';
 import { CreditMonitorAlert } from './credit-monitoring/entities/credit-monitor-alert.entity';
 import { ReportImport } from './report-import/entities/report-import.entity';
+import { ReferralPartner } from './referral-partners/entities/referral-partner.entity';
+import { Referral } from './referral-partners/entities/referral.entity';
 
 export const dataSource = new DataSource({
   type: 'postgres',
@@ -98,6 +100,8 @@ export const dataSource = new DataSource({
     CreditMonitorSnapshot,
     CreditMonitorAlert,
     ReportImport,
+    ReferralPartner,
+    Referral,
   ],
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',
