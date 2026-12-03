@@ -1511,7 +1511,7 @@ export const articles: Article[] = [
         "text": "Step 2: Dispute the Collection with the Credit Bureau"
       },
       {
-        " ": "p",
+        "type": "p",
         "text": "You can dispute the collection with the credit reporting agencies (Equifax, Experian, and TransUnion). Send a written dispute to the credit bureau, requesting the removal of the collection. Include any supporting documents, such as proof of payment or a letter from the collector stating the debt is paid in full."
       },
       {
@@ -1578,10 +1578,10 @@ export const articles: Article[] = [
         "text": "Collections can appear on your credit report for up to seven years, starting from the date the debt became delinquent. They are typically marked as 'collections' or 'accounts in collection' and can lower your credit score, making it harder to get approved for loans, credit cards, or even housing."
       },
       {
-        " ": {
-          "type": "h2",
-          "text": "Steps to Remove Collections from Your Credit Report"
-        },
+        "type": "h2",
+        "text": "Steps to Remove Collections from Your Credit Report"
+      },
+      {
         "type": "ol",
         "items": [
           "Obtain a copy of your credit report from the three major credit bureaus: Experian, Equifax, and TransUnion.",
