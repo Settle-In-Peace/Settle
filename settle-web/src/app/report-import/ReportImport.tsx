@@ -1,0 +1,225 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+
+interface Tradeline {
+  creditor: string;
+  accountType: string;
+  balance: number | null;
+  originalAmount: number | null;
+  status: string | null;
+  paymentStatus: string | null;
+  accountNumberMasked: string | null;
+  dateOpened: string | null;
+  lastPaymentDate: string | null;
+  monthlyPayment: number | null;
+}
+
+type Stage =
+  | { step: 'upload' }
+  | { step: 'extracting' }
+  | { step: 'parsing' }
+  | { step: 'review'; importId: string; bureau: string; tradelines: Tradeline[]; selected: boolean[] }
+  | { step: 'done'; created: number; skipped: string[] };
+
+async function extractPdfText(file: File): Promise<string> {
+  const pdfjs = await import('pdfjs-dist');
+  pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+  const buf = await file.arrayBuffer();
+  const doc = await pdfjs.getDocument({ data: buf }).promise;
+  const parts: string[] = [];
+  for (let i = 1; i <= doc.numPages; i += 1) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    parts.push(content.items.map((it) => ('str' in it ? it.str : '')).join(' '));
+  }
+  return parts.join('\n');
+}
+
+export default function ReportImport() {
+  const [token, setToken] = useState<string | null>(null);
+  const [stage, setStage] = useState<Stage>({ step: 'upload' });
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setToken(localStorage.getItem('token') || localStorage.getItem('accessToken'));
+  }, []);
+
+  if (!token) {
+    return (
+      <div className="mt-10 rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-8 text-center">
+        <p className="text-slate-200">Sign in first — your imported accounts save to your debt tracking.</p>
+        <Link href="/login?next=/report-import" className="mt-4 inline-block rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400">
+          Sign in / create account
+        </Link>
+      </div>
+    );
+  }
+
+  async function handleFile(file: File) {
+    setError('');
+    setStage({ step: 'extracting' });
+    try {
+      const text = await extractPdfText(file);
+      if (text.trim().length < 200) {
+        throw new Error('Almost no text came out of that PDF — it may be a scanned image. Try downloading the report again as a PDF, or a different bureau.');
+      }
+      setStage({ step: 'parsing' });
+      const api = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
+      const res = await fetch(`${api}/report-import/parse`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ text }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || `Parse failed (${res.status})`);
+      }
+      const data = await res.json();
+      setStage({
+        step: 'review',
+        importId: data.id,
+        bureau: data.bureau,
+        tradelines: data.tradelines,
+        selected: data.tradelines.map(() => true),
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setStage({ step: 'upload' });
+    }
+  }
+
+  async function confirm() {
+    if (stage.step !== 'review') return;
+    setError('');
+    const chosen = stage.tradelines.filter((_, i) => stage.selected[i]);
+    try {
+      const api = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
+      const res = await fetch(`${api}/report-import/${stage.importId}/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          tradelines: chosen.map((t) => ({
+            creditor: t.creditor,
+            accountType: t.accountType,
+            balance: t.balance,
+            originalAmount: t.originalAmount,
+            status: t.status,
+          })),
+        }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || `Confirm failed (${res.status})`);
+      }
+      const data = await res.json();
+      setStage({ step: 'done', created: data.created, skipped: data.skipped });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong');
+    }
+  }
+
+  if (stage.step === 'done') {
+    return (
+      <div className="mt-10 rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-8">
+        <h2 className="text-2xl font-semibold text-emerald-300">{stage.created} account{stage.created === 1 ? '' : 's'} added.</h2>
+        {stage.skipped.length > 0 && (
+          <p className="mt-2 text-sm text-slate-300">
+            Already tracked (balances refreshed): {stage.skipped.join(', ')}
+          </p>
+        )}
+        <p className="mt-4 text-slate-200">Next move: see which relief path fits each debt — and generate your letters.</p>
+        <div className="mt-5 flex gap-3">
+          <Link href="/debts" className="rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400">View my debts</Link>
+          <Link href="/relief-options" className="rounded-lg border border-slate-700 px-6 py-3 font-semibold text-slate-200 hover:border-slate-500">Relief options</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (stage.step === 'review') {
+    return (
+      <div className="mt-10 rounded-xl border border-slate-800 bg-slate-900/60 p-8">
+        <h2 className="text-2xl font-semibold">Review what we found <span className="text-sm font-normal text-slate-400">({stage.bureau} report)</span></h2>
+        <p className="mt-2 text-sm text-slate-400">
+          Uncheck anything that isn&apos;t a real debt — only what you confirm gets saved. Balances are as-reported and may be slightly stale.
+        </p>
+        <ul className="mt-5 space-y-3">
+          {stage.tradelines.map((t, i) => (
+            <li key={i} className={`flex items-start gap-4 rounded-xl border px-5 py-4 ${stage.selected[i] ? 'border-slate-700 bg-slate-900' : 'border-slate-800 bg-slate-900/40 opacity-50'}`}>
+              <input
+                type="checkbox"
+                checked={stage.selected[i]}
+                onChange={(e) => {
+                  const next = [...stage.selected];
+                  next[i] = e.target.checked;
+                  setStage({ ...stage, selected: next });
+                }}
+                className="mt-1"
+              />
+              <div className="flex-1">
+                <p className="font-medium text-slate-100">{t.creditor}</p>
+                <p className="text-xs text-slate-500">
+                  {t.accountType}
+                  {t.status ? ` · ${t.status}` : ''}
+                  {t.paymentStatus ? ` · ${t.paymentStatus}` : ''}
+                  {t.accountNumberMasked ? ` · ${t.accountNumberMasked}` : ''}
+                </p>
+              </div>
+              <p className="font-semibold text-slate-100">
+                {t.balance != null ? `$${t.balance.toLocaleString()}` : '—'}
+              </p>
+            </li>
+          ))}
+        </ul>
+        {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+        <div className="mt-6 flex gap-3">
+          <button onClick={confirm} className="rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400">
+            Add {stage.selected.filter(Boolean).length} selected to my debts
+          </button>
+          <button onClick={() => setStage({ step: 'upload' })} className="rounded-lg border border-slate-700 px-6 py-3 font-semibold text-slate-200 hover:border-slate-500">
+            Start over
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-10 rounded-xl border border-slate-800 bg-slate-900/60 p-8">
+      {stage.step === 'upload' ? (
+        <>
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 px-6 py-14 text-center hover:border-emerald-600">
+            <span className="text-lg font-semibold text-slate-100">Drop your credit-report PDF here</span>
+            <span className="mt-1 text-sm text-slate-400">or click to choose — Equifax, Experian, or TransUnion</span>
+            <input
+              type="file"
+              accept="application/pdf"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleFile(f);
+              }}
+            />
+          </label>
+          {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
+          <p className="mt-4 text-xs text-slate-500">
+            Don&apos;t have the PDF yet? Get it free at{' '}
+            <a href="https://www.annualcreditreport.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline">annualcreditreport.com</a>
+            {' '}→ choose a bureau → download/print-to-PDF. Then come back.
+          </p>
+        </>
+      ) : (
+        <div className="py-10 text-center">
+          <p className="text-lg font-semibold text-slate-100">
+            {stage.step === 'extracting' ? 'Reading the PDF in your browser…' : 'Analyzing your accounts…'}
+          </p>
+          <p className="mt-2 text-sm text-slate-400">
+            {stage.step === 'extracting' ? 'The file never leaves your device.' : 'A few seconds — identifying creditors, balances, and statuses.'}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
