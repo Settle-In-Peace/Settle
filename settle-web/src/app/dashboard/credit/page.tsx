@@ -161,7 +161,9 @@ export default function CreditMonitoringPage() {
         enrollment: data.enrollment,
         guidance: data.guidance,
       }));
-      await loadAll();
+      // Consent recorded — continue into plan selection + identity verification.
+      router.push('/dashboard/credit/enroll');
+      return;
     } catch (err: any) {
       setError(err.message || 'Enrollment failed. Please try again.');
     } finally {
