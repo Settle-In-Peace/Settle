@@ -7,6 +7,7 @@ const LETTER_TYPES = [
   { key: 'debt-validation', label: 'Debt validation demand (FDCPA §809)' },
   { key: 'cease-communication', label: 'Cease-communication (FDCPA §805(c))' },
   { key: 'hardship-request', label: 'Hardship assistance request' },
+  { key: 'cfpb-complaint', label: 'CFPB complaint packet (regulator escalation)' },
 ] as const;
 
 export default function LetterGenerator() {
@@ -20,6 +21,9 @@ export default function LetterGenerator() {
     collectorName: '',
     accountRef: '',
     amountReferenced: '',
+    issueSummary: '',
+    desiredResolution: '',
+    productCategory: '',
   });
   const [result, setResult] = useState<{ subject: string; body: string; instructions: string[] } | null>(null);
   const [error, setError] = useState('');
@@ -35,7 +39,7 @@ export default function LetterGenerator() {
     }
   }, []);
 
-  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [k]: e.target.value }));
 
   async function generate() {
@@ -107,6 +111,28 @@ export default function LetterGenerator() {
         {type === 'debt-validation' && (
           <input className={inputCls} placeholder="Amount they claim (optional)" value={form.amountReferenced} onChange={set('amountReferenced')} />
         )}
+        {type === 'cfpb-complaint' && (
+          <>
+            <select className={inputCls} value={form.productCategory} onChange={set('productCategory')}>
+              <option value="">What is the complaint about? *</option>
+              <option value="debt collection">Debt collection</option>
+              <option value="credit reporting">Credit reporting / credit repair</option>
+              <option value="credit card">Credit card</option>
+              <option value="auto loan">Auto loan or lease</option>
+              <option value="mortgage">Mortgage</option>
+              <option value="checking or savings account">Bank account</option>
+              <option value="money transfer or virtual currency">Money transfer / virtual currency</option>
+            </select>
+            <input className={inputCls} placeholder="Resolution you want (e.g. stop collection, fix my report)" value={form.desiredResolution} onChange={set('desiredResolution')} />
+            <textarea
+              className={`${inputCls} sm:col-span-2`}
+              rows={4}
+              placeholder="What happened, in your own words — facts only: dates, what they did, what you did. The builder turns this into a complaint narrative. *"
+              value={form.issueSummary}
+              onChange={set('issueSummary')}
+            />
+          </>
+        )}
       </div>
 
       <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
@@ -115,10 +141,10 @@ export default function LetterGenerator() {
 
       <button
         onClick={generate}
-        disabled={busy || !form.senderName || !form.creditorName || !form.senderAddress || !form.senderCityStateZip}
+        disabled={busy || !form.senderName || !form.creditorName || !form.senderAddress || !form.senderCityStateZip || (type === 'cfpb-complaint' && (!form.issueSummary.trim() || !form.productCategory))}
         className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        {busy ? 'Generating…' : 'Generate letter'}
+        {busy ? 'Generating…' : type === 'cfpb-complaint' ? 'Build complaint packet' : 'Generate letter'}
       </button>
 
       {error && <p className="mt-4 text-red-600 dark:text-red-400 text-sm">{error}</p>}
@@ -134,7 +160,7 @@ export default function LetterGenerator() {
                 }}
                 className="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-blue-500"
               >
-                Copy letter
+                Copy
               </button>
             </div>
             <pre className="whitespace-pre-wrap font-serif text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed max-h-96 overflow-y-auto">
