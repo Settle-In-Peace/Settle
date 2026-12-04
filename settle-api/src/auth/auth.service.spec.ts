@@ -10,7 +10,6 @@ import { RefreshToken } from '../entities/refresh-token.entity';
 import { ActivitiesService } from '../activities/activities.service';
 import { EmailService } from '../email/email.service';
 import { TelnyxService } from './telnyx.service';
-import { FirebaseService } from '../firebase/firebase.service';
 import { WebAuthnService } from '../webauthn/webauthn.service';
 import { RegisterDto } from './dtos/register.dto';
 
@@ -26,13 +25,6 @@ jest.mock('../email/email.service', () => ({
   })),
 }));
 
-// Mock FirebaseService to avoid loading firebase-admin (jose ESM breaks Jest)
-jest.mock('../firebase/firebase.service', () => ({
-  FirebaseService: jest.fn().mockImplementation(() => ({
-    verifyIdToken: jest.fn(),
-    sendSms: jest.fn(),
-  })),
-}));
 
 // Mock TelnyxService to avoid loading the Telnyx SDK in tests
 jest.mock('./telnyx.service', () => ({
@@ -98,7 +90,6 @@ describe('AuthService', () => {
         { provide: ActivitiesService, useValue: activitiesService },
         { provide: EmailService, useValue: emailService },
         { provide: TelnyxService, useValue: { sendSms: jest.fn().mockResolvedValue(true) } },
-        { provide: FirebaseService, useValue: { verifyIdToken: jest.fn() } },
         { provide: WebAuthnService, useValue: webAuthnService },
       ],
     }).compile();
