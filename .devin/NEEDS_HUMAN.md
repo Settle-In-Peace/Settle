@@ -4,6 +4,7 @@ Format: `- <date> | <blocked> | needs: <action> | ref:`
 
 ## Open
 
+- 2026-12-03 | MFSN dashboard login | needs: owner to log into myfreescorenow.com once in Brave | ref: mfsn-activation
 - 2026-12-03 | MFSN credit monitoring — 3B tri-bureau reports blocked: `MFSN_CLIENT_TOKEN` unset on oracle (required by fetch-3B-json); 1B reports + enrollment + monitoring work without it | needs: copy client_token from MFSN affiliate dashboard (https://myfreescorenow.com/api-integration) into oracle `/home/opc/apps/Settle/settle-api/.env` as `MFSN_CLIENT_TOKEN=<value>` then `pm2 restart settle-api` (or paste it in .devin/OWNER_FLAGS.md and an agent will wire it) | ref: mfsn-activation
 - 2026-12-03 | MFSN production switch blocked: creds on oracle are the SANDBOX test user (not email-format) — production login endpoint rejects with 422 'email must be valid' before auth. Currently live in sandbox mode (UAT) end-to-end | needs: production API-user email+password from the MFSN dashboard 'API Access Users' section (1 user configured) — paste into OWNER_FLAGS or update oracle .env `MFSN_API_EMAIL`/`MFSN_API_PASSWORD` + set `MFSN_ENV=production` + `MFSN_API_BASE_URL=https://api.myfreescorenow.com` | ref: mfsn-activation
 
