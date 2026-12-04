@@ -46,13 +46,15 @@ export default function Navigation() {
     router.push('/');
   };
 
-  // Nav links — marketplace + key account links when authenticated
+  // Nav links — public marketing funnel when logged out; recovery workspace
+  // when logged in. Marketing conversion links do not belong in the app chrome.
   const navItems = authenticated
     ? [
         { href: '/dashboard', label: 'Dashboard' },
         { href: '/debts', label: 'My Debts' },
-        { href: '/assessment', label: 'Free Assessment' },
-        { href: '/compare', label: 'Compare Providers' },
+        { href: '/dashboard/credit', label: 'Credit Monitoring' },
+        { href: '/relief-options', label: 'Relief Options' },
+        { href: '/report-import', label: 'Import Report' },
       ]
     : [
         { href: '/assessment', label: 'Free Assessment' },
@@ -63,10 +65,12 @@ export default function Navigation() {
         { href: '/providers', label: 'For Providers' },
       ];
 
-  // Additional account items for dropdown only
+  // Authenticated tools that would overcrowd the top bar live in the account
+  // dropdown. Keep the visible app nav to five recovery-focused destinations.
   const dropdownItems = [
+    { href: '/relief-options#letter-generator', label: 'Letters & CFPB Tools' },
     { href: '/coaching', label: 'Coaching' },
-    { href: '/dashboard/credit', label: 'Credit Monitoring' },
+    { href: '/assessment', label: 'Retake Assessment' },
     { href: '/settings', label: 'Settings' },
   ];
 
@@ -115,16 +119,16 @@ export default function Navigation() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           {/* Logo + marketplace links */}
-          <div className="flex items-center">
+          <div className="flex min-w-0 flex-1 items-center">
             <Link href="/" className="text-xl mr-8 flex-shrink-0">
               <Logo />
             </Link>
-            <div className="hidden sm:flex sm:space-x-6">
+            <div className="hidden min-w-0 overflow-x-auto sm:flex sm:space-x-4">
               {navItems.map(item => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium transition-colors ${
+                  className={`inline-flex items-center whitespace-nowrap px-1 pt-1 border-b-2 text-sm font-medium transition-colors ${
                     isActive(item.href)
                       ? 'border-blue-500 text-black dark:text-white'
                       : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-600 hover:text-zinc-700 dark:hover:text-zinc-300'
@@ -139,7 +143,7 @@ export default function Navigation() {
           </div>
 
           {/* Right side: auth controls */}
-          <div className="flex items-center gap-4">
+          <div className="flex flex-shrink-0 items-center gap-4">
             {mounted && (
               <button
                 onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}

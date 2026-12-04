@@ -47,17 +47,49 @@ function api(token?: string) {
   });
 }
 
+function isUnauthorizedError(err: unknown): boolean {
+  if (!(err instanceof Error)) return false;
+  return (err as Error & { status?: number }).status === 401 || err.message === 'Unauthorized';
+}
+
+function accessTokenExpiring(token: string): boolean {
+  try {
+    const part = token.split('.')[1];
+    if (!part) return false;
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(base64)) as { exp?: number };
+    // Refresh a little early so the first expired request never hits the API
+    // (and never shows up as a noisy-but-recovered 401 in the owner's console).
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now() + 30_000;
+  } catch {
+    return false;
+  }
+}
+
+export async function getValidAccessToken(): Promise<string | null> {
+  const token = getToken();
+  if (!token) return null;
+  if (!accessTokenExpiring(token)) return token;
+  const refreshed = await refreshAccessToken();
+  if (!refreshed) clearAuth();
+  return refreshed;
+}
+
 function authenticatedApi(token: string) {
   if (!token) throw new Error('You must be signed in to access this resource.');
-  const client = api(token);
   return async function jsonApiCallWithRefresh<T>(endpoint: string, options?: RequestInit): Promise<T> {
+    let authToken = token;
+    if (accessTokenExpiring(authToken)) {
+      authToken = (await refreshAccessToken()) ?? authToken;
+    }
+
     try {
-      return await client<T>(endpoint, options);
+      return await api(authToken)<T>(endpoint, options);
     } catch (err) {
-      if (err instanceof Error && err.message === 'Unauthorized') {
+      if (isUnauthorizedError(err)) {
         const newToken = await refreshAccessToken();
         if (newToken) {
-          return await api()<T>(endpoint, options);
+          return await api(newToken)<T>(endpoint, options);
         }
         // Session truly dead — clear and bounce to login. Other HTTP errors
         // (402 paywall, 403 forbidden, 5xx) are NOT auth failures: they

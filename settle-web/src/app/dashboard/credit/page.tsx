@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getStoredToken, getStoredUser } from '@/lib/authUtils';
+import { getValidAccessToken } from '@/lib/api';
 import { API_URL } from '@/lib/apiUrl';
 
 interface Enrollment {
@@ -91,13 +92,22 @@ export default function CreditMonitoringPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
 
-  const authHeaders = useCallback(() => ({
-    Authorization: `Bearer ${getStoredToken()}`,
-    'Content-Type': 'application/json',
-  }), []);
+  const authHeaders = useCallback(async () => {
+    const token = await getValidAccessToken();
+    if (!token) throw new Error('Your session has expired. Please sign in again.');
+    return {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    };
+  }, []);
 
   const loadAll = useCallback(async () => {
-    const headers = { Authorization: `Bearer ${getStoredToken()}` };
+    const token = await getValidAccessToken();
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+    const headers = { Authorization: `Bearer ${token}` };
     try {
       const statusRes = await fetch(`${API_URL}/credit-monitoring/status`, { headers });
       if (statusRes.status === 503) {
@@ -143,7 +153,7 @@ export default function CreditMonitoringPage() {
     try {
       const res = await fetch(`${API_URL}/credit-monitoring/enroll`, {
         method: 'POST',
-        headers: authHeaders(),
+        headers: await authHeaders(),
         body: JSON.stringify({
           method: 'web_form',
           consentLanguage: CONSENT_TEXT,
@@ -177,7 +187,7 @@ export default function CreditMonitoringPage() {
     try {
       const res = await fetch(`${API_URL}/credit-monitoring/refresh`, {
         method: 'POST',
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 429) {
@@ -197,7 +207,7 @@ export default function CreditMonitoringPage() {
     try {
       await fetch(`${API_URL}/credit-monitoring/alerts/${id}/read`, {
         method: 'POST',
-        headers: authHeaders(),
+        headers: await authHeaders(),
       });
       setAlerts((prev) =>
         prev.map((a) => (a.id === id ? { ...a, readAt: new Date().toISOString() } : a)),
