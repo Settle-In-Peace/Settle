@@ -289,9 +289,21 @@ export default function CreditMonitoringPage() {
           <>
             {/* ── Pending / status banner ── */}
             {status.enrollment?.status === 'pending' && (
-              <div className="mb-6 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg p-4 text-amber-800 dark:text-amber-300 text-sm">
-                {status.guidance ||
-                  'Your consent is recorded. Monitoring activates once your credit-monitoring membership is confirmed for this email.'}
+              <div className="mb-6 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg p-4 text-amber-800 dark:text-amber-300 text-sm flex items-center justify-between gap-4 flex-wrap">
+                <span>
+                  {status.memberActive
+                    ? 'Your membership is confirmed — the first report pull is being scheduled.'
+                    : status.guidance ||
+                      'Your consent is recorded. Monitoring activates once your credit-monitoring membership is confirmed for this email.'}
+                </span>
+                {!status.memberActive && (
+                  <Link
+                    href="/dashboard/credit/enroll"
+                    className="px-4 py-2 bg-amber-600 text-white rounded-lg text-sm font-bold hover:bg-amber-700 whitespace-nowrap"
+                  >
+                    Complete membership enrollment →
+                  </Link>
+                )}
               </div>
             )}
 
