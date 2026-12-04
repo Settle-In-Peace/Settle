@@ -57,6 +57,28 @@ export class CreditMonitorEnrollment {
   @Column({ name: 'last_pulled_at', type: 'timestamp', nullable: true })
   lastPulledAt?: Date;
 
+  /**
+   * Vendor enrollment lifecycle state — correlationId/subjectIdentifier/
+   * planId/step, persisted server-side so the client never holds them.
+   * Vendor identifiers only; no PII, no payment data.
+   */
+  @Column({ name: 'enrollment_state', type: 'jsonb', nullable: true })
+  enrollmentState?: {
+    correlationId?: string;
+    subjectIdentifier?: string;
+    planId?: string;
+    step?:
+      | 'started'
+      | 'link-sent'
+      | 'validated'
+      | 'completed'
+      | 'payment-submitted'
+      | 'failed';
+    decision?: string;
+    error?: string;
+    updatedAt?: string;
+  };
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

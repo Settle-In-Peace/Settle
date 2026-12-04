@@ -61,3 +61,42 @@ export class EnrollmentPaymentDto {
   @IsIn(MFSN_ENROLLMENT_PRODUCTS)
   product?: MfsnEnrollmentProduct;
 }
+
+/**
+ * Consumer payment body — same card fields as EnrollmentPaymentDto but NO
+ * correlationId: the consumer controller reads it from the server-side
+ * enrollment state, so the client never holds vendor identifiers.
+ */
+export class ConsumerPaymentDto {
+  @Matches(/^\d{13,19}$/, { message: 'cardNumber must be digits only' })
+  cardNumber: string;
+
+  @Matches(/^\d{3,4}$/, { message: 'cvv must be 3-4 digits' })
+  cvv: string;
+
+  @Matches(/^\d{5}(-?\d{4})?$/, { message: 'Invalid billing ZIP' })
+  billingZip: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  expiryMonth: number;
+
+  @IsInt()
+  @Min(2024)
+  expiryYear: number;
+
+  @IsIn(['monthly', 'quarterly', 'halfyearly', 'annually'])
+  term: 'monthly' | 'quarterly' | 'halfyearly' | 'annually';
+
+  @IsBoolean()
+  installment: boolean;
+
+  @IsOptional()
+  @IsString()
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  lastName?: string;
+}

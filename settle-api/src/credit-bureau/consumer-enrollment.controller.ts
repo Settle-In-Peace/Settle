@@ -1,35 +1,120 @@
 import {
+  BadRequestException,
+  Body,
   Controller,
   Get,
   Post,
-  Body,
-  UseGuards,
   Req,
+  UseGuards,
 } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreditBureauService } from './credit-bureau.service';
-import {
-  StartEnrollmentDto,
-  SendEnrollmentLinkDto,
-  EnrollmentStepDto,
-} from './dto/start-enrollment.dto';
-import { EnrollmentPaymentDto } from './dto/payment.dto';
+import { StartEnrollmentDto } from './dto/start-enrollment.dto';
+import { ConsumerPaymentDto } from './dto/payment.dto';
+import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
+
+interface JwtUser {
+  id: string;
+  sub: string;
+  email: string;
+  role: string;
+  firstName?: string;
+  lastName?: string;
+}
+
+/**
+ * Static consumer labels for the affiliate-account plan constants. The
+ * vendor plan-details response carries pricing/terms only — no display
+ * name — so these come from the vendor-documented offer text in
+ * .devin/mfsn-api-reference.md (verified live 2026-12-03/04).
+ */
+const PLAN_LABELS: Record<string, { name: string; includes: string }> = {
+  B01A0001: {
+    name: '3-Bureau Credit Monitoring',
+    includes:
+      '3-bureau credit scores and report now, with a new 3-bureau report every month.',
+  },
+  B02A0001: {
+    name: '3-Bureau Credit Monitoring — 7-Day Trial',
+    includes:
+      '3-bureau credit scores and report now, with a new 3-bureau report every month.',
+  },
+};
+
+type VendorTerm = {
+  amount?: number;
+  org_amount?: number;
+  discount?: number;
+  installments?: number;
+  allowed?: number;
+  monthsCount?: number;
+  trial_days?: number;
+  initial_amount?: number;
+};
+
+/** Redirect target after the applicant consumes the vendor SMFA link. */
+const ENROLLED_REDIRECT_URL =
+  process.env.CREDIT_ENROLLMENT_REDIRECT_URL ||
+  'https://settleinpeace.com/dashboard/credit/enrolled';
 
 /**
  * Consumer-facing credit-monitoring enrollment — the sibling of the
  * staff-only CreditBureauController. JWT-only: identity always comes from
- * the token, never the body. Card data is pass-through to the vendor and
- * is never logged or persisted here.
+ * the token, never the body. Vendor correlation identifiers are persisted
+ * server-side (credit_monitor_enrollments.enrollment_state) so the client
+ * never holds them. Card data is pass-through to the vendor and is never
+ * logged or persisted here.
  */
 @Controller('credit-enrollment')
 @UseGuards(JwtAuthGuard)
 export class ConsumerEnrollmentController {
-  constructor(private creditBureau: CreditBureauService) {}
+  constructor(
+    private creditBureau: CreditBureauService,
+    @InjectRepository(CreditMonitorEnrollment)
+    private enrollments: Repository<CreditMonitorEnrollment>,
+  ) {}
+
+  private userId(user: JwtUser): string {
+    return user.id ?? user.sub;
+  }
+
+  private async getEnrollment(user: JwtUser): Promise<CreditMonitorEnrollment | null> {
+    return this.enrollments.findOne({
+      where: { userId: this.userId(user) },
+      order: { createdAt: 'DESC' },
+    });
+  }
+
+  private async requireState(user: JwtUser): Promise<CreditMonitorEnrollment> {
+    const row = await this.getEnrollment(user);
+    if (!row?.enrollmentState?.correlationId) {
+      throw new BadRequestException(
+        'No enrollment in progress — start enrollment first.',
+      );
+    }
+    return row;
+  }
+
+  private async saveState(
+    row: CreditMonitorEnrollment,
+    patch: Partial<NonNullable<CreditMonitorEnrollment['enrollmentState']>>,
+  ): Promise<void> {
+    row.enrollmentState = {
+      ...(row.enrollmentState ?? {}),
+      ...patch,
+      updatedAt: new Date().toISOString(),
+    };
+    await this.enrollments.save(row);
+  }
 
   /**
-   * Public-to-members plan catalog (pricing is marketing info, not secret).
-   * The vendor has no list endpoint — plan IDs are affiliate-account constants,
-   * configurable via MFSN_PLAN_IDS (comma-separated; sandbox defaults).
+   * Consumer-safe plan catalog. The vendor has no list endpoint — plan IDs
+   * are affiliate-account constants, configurable via MFSN_PLAN_IDS
+   * (comma-separated; sandbox defaults). Response shape verified live
+   * against UAT 2026-12-04: details.details.{monthly,quarterly,halfyearly,
+   * annually}.{amount,trial_days,initial_amount,discount,org_amount,...}.
    */
   @Get('plans')
   async getPlans() {
@@ -41,63 +126,186 @@ export class ConsumerEnrollmentController {
       ids.map((id) => this.creditBureau.getPlanDetails(id)),
     );
     return results
-      .filter((r) => r.status === 'fulfilled')
-      .map((r, i) => {
-        const body = (r as PromiseFulfilledResult<Record<string, unknown>>).value as Record<string, never>;
-        // Vendor shape: { success, message, details: { status, details: { monthly: {...}, quarterly: {...} } } }
-        const outer = (body.details ?? {}) as Record<string, never>;
-        const terms = (outer.details ?? outer) as Record<string, Record<string, unknown> & { amount?: number; trial_days?: number; initial_amount?: number }>;
-        const monthly = terms.monthly ?? {};
-        const amount = monthly.amount ?? null;
-        const trialDays = monthly.trial_days ?? 0;
-        const initial = monthly.initial_amount ?? amount;
-        const planId = ids[i];
+      .map((r, i) => ({ r, planId: ids[i] }))
+      .filter((x) => x.r.status === 'fulfilled')
+      .map((x) => {
+        const raw = (x.r as PromiseFulfilledResult<Record<string, unknown>>)
+          .value as Record<string, unknown>;
+        const details = (raw.details ?? {}) as Record<string, unknown>;
+        const terms =
+          (details.details as Record<string, VendorTerm> | undefined) ?? {};
+        const outTerms: Record<string, unknown> = {};
+        for (const term of ['monthly', 'quarterly', 'halfyearly', 'annually']) {
+          const t = terms[term];
+          if (!t || t.allowed === 0 || t.amount == null) continue;
+          outTerms[term] = {
+            amount: t.amount,
+            orgAmount: t.org_amount,
+            discount: t.discount,
+            installments: t.installments,
+            monthsCount: t.monthsCount,
+            trialDays: t.trial_days ?? 0,
+            initialAmount: t.initial_amount ?? t.amount,
+          };
+        }
+        if (!Object.keys(outTerms).length) return null;
+        const label = PLAN_LABELS[x.planId];
         return {
-          planId,
-          name: trialDays > 0 ? 'Credit Monitoring — Trial Plan' : 'Credit Monitoring — 3-Bureau',
-          price: amount,
-          trial:
-            trialDays > 0
-              ? `$${initial} upfront, then $${amount}/month automatically after ${trialDays}-day trial`
-              : null,
-          terms: Object.fromEntries(
-            Object.entries(terms).map(([k, v]) => [k, { amount: v.amount, discount: v.discount }]),
-          ),
+          planId: x.planId,
+          name: label?.name ?? 'Credit Monitoring Membership',
+          includes: label?.includes ?? 'Ongoing credit monitoring.',
+          terms: outTerms,
         };
-      });
+      })
+      .filter(Boolean);
+  }
+
+  /**
+   * Lifecycle status for page reloads mid-flow: consent state, wizard step,
+   * plan, and (when enrolled at the vendor) the member status.
+   */
+  @Get('status')
+  async status(@Req() req: { user: JwtUser }) {
+    const row = await this.getEnrollment(req.user);
+    const state = row?.enrollmentState ?? {};
+    let member: unknown = null;
+    if (row) {
+      try {
+        member = await this.creditBureau.checkMemberStatus(req.user.email);
+      } catch {
+        member = null; // not enrolled at the vendor yet — expected mid-flow
+      }
+    }
+    return {
+      consentRecorded: Boolean(row?.consent),
+      enrollmentStatus: row?.status ?? 'unenrolled',
+      step: state.step ?? null,
+      planId: state.planId ?? null,
+      decision: state.decision ?? null,
+      error: state.error ?? null,
+      member,
+    };
   }
 
   @Get('member-status')
-  async memberStatus(@Req() req: { user: { email: string } }) {
+  async memberStatus(@Req() req: { user: JwtUser }) {
     return this.creditBureau.checkMemberStatus(req.user.email);
   }
 
+  /** Step 1 — DIT identity verification. Email identity comes from the JWT. */
   @Post('start')
   async start(
-    @Req() req: { user: { email: string; role: string } },
+    @Req() req: { user: JwtUser },
     @Body() dto: StartEnrollmentDto,
   ) {
-    // Email identity is the account holder's — body email is overridden.
-    return this.creditBureau.startEnrollment({ ...dto, email: req.user.email });
+    const row = await this.getEnrollment(req.user);
+    if (!row?.consent) {
+      throw new BadRequestException(
+        'Monitoring consent is required before enrollment — review and accept the consent on the Credit Monitoring page first.',
+      );
+    }
+    try {
+      const out = (await this.creditBureau.startEnrollment({
+        ...dto,
+        email: req.user.email,
+      })) as unknown as Record<string, unknown>;
+      const correlationId = String(
+        out.correlationId ?? out.correlation_id ?? '',
+      );
+      const subjectIdentifier = String(
+        out.subjectIdentifier ?? out.subject_identifier ?? '',
+      );
+      await this.saveState(row, {
+        correlationId,
+        subjectIdentifier,
+        planId: dto.planId,
+        step: 'started',
+        decision: out.decision ? String(out.decision) : undefined,
+        error: undefined,
+      });
+      return out;
+    } catch (err) {
+      await this.saveState(row, {
+        step: 'failed',
+        error: err instanceof Error ? err.message : 'enrollment start failed',
+      });
+      throw err;
+    }
   }
 
+  /** Step 2 — send the SMFA verification link. Identifiers are server-side. */
   @Post('send-link')
-  async sendLink(@Body() dto: SendEnrollmentLinkDto) {
-    return this.creditBureau.sendEnrollmentLink(dto);
+  async sendLink(
+    @Req() req: { user: JwtUser },
+    @Body() body: { subjectType?: 'Email' | 'MDN' },
+  ) {
+    const row = await this.requireState(req.user);
+    const state = row.enrollmentState!;
+    const out = await this.creditBureau.sendEnrollmentLink({
+      correlationId: state.correlationId!,
+      subjectIdentifier: state.subjectIdentifier ?? '',
+      subjectType: body?.subjectType ?? 'Email',
+      redirectUrl: ENROLLED_REDIRECT_URL,
+    });
+    await this.saveState(row, { step: 'link-sent' });
+    return out;
   }
 
+  /** Step 3 — confirm the applicant consumed the SMFA link. */
   @Post('validate-link')
-  async validateLink(@Body() dto: EnrollmentStepDto) {
-    return this.creditBureau.validateEnrollmentLink(dto.correlationId, dto.product);
+  async validateLink(@Req() req: { user: JwtUser }) {
+    const row = await this.requireState(req.user);
+    const out = await this.creditBureau.validateEnrollmentLink(
+      row.enrollmentState!.correlationId!,
+    );
+    await this.saveState(row, { step: 'validated' });
+    return out;
   }
 
+  /** Step 4 — complete enrollment, creating the vendor member account. */
   @Post('complete')
-  async complete(@Body() dto: EnrollmentStepDto) {
-    return this.creditBureau.completeEnrollment(dto.correlationId, dto.product);
+  async complete(@Req() req: { user: JwtUser }) {
+    const row = await this.requireState(req.user);
+    const out = await this.creditBureau.completeEnrollment(
+      row.enrollmentState!.correlationId!,
+    );
+    await this.saveState(row, { step: 'completed' });
+    return out;
   }
 
+  /**
+   * Step 5 — card payment. Card data is pass-through only: never logged,
+   * never persisted. correlationId is server-side; member names fall back
+   * to the account profile.
+   */
   @Post('payment')
-  async payment(@Body() dto: EnrollmentPaymentDto) {
-    return this.creditBureau.submitEnrollmentPayment(dto);
+  async payment(
+    @Req() req: { user: JwtUser },
+    @Body() dto: ConsumerPaymentDto,
+  ) {
+    const row = await this.requireState(req.user);
+    try {
+      const out = await this.creditBureau.submitEnrollmentPayment({
+        correlationId: row.enrollmentState!.correlationId!,
+        firstName: dto.firstName || req.user.firstName || '',
+        lastName: dto.lastName || req.user.lastName || '',
+        cardNumber: dto.cardNumber,
+        cvv: dto.cvv,
+        billingZip: dto.billingZip,
+        expiryMonth: dto.expiryMonth,
+        expiryYear: dto.expiryYear,
+        term: dto.term,
+        installment: dto.installment,
+      });
+      await this.saveState(row, { step: 'payment-submitted', error: undefined });
+      return out;
+    } catch (err) {
+      await this.saveState(row, {
+        step: 'failed',
+        error:
+          err instanceof Error ? err.message : 'payment submission failed',
+      });
+      throw err;
+    }
   }
 }
