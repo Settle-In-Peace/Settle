@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { getToken } from '@/lib/auth';
 
 const LETTER_TYPES = [
   { key: 'debt-validation', label: 'Debt validation demand (FDCPA §809)' },
@@ -25,12 +26,12 @@ export default function LetterGenerator() {
     desiredResolution: '',
     productCategory: '',
   });
-  const [result, setResult] = useState<{ subject: string; body: string; instructions: string[] } | null>(null);
+  const [result, setResult] = useState<{ type: string; subject: string; body: string; instructions: string[] } | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setToken(localStorage.getItem('token') || localStorage.getItem('accessToken'));
+    setToken(getToken());
     const hash = window.location.hash;
     if (hash === '#letter-generator') {
       const params = new URLSearchParams(window.location.search);
@@ -135,8 +136,18 @@ export default function LetterGenerator() {
         )}
       </div>
 
+      {type === 'cfpb-complaint' && (
+        <div className="mb-4 rounded-lg border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-3 text-sm text-blue-900 dark:text-blue-100">
+          You file the finished complaint yourself at{' '}
+          <a href="https://www.consumerfinance.gov/complaint/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+            consumerfinance.gov/complaint
+          </a>
+          . Settle In Peace does not submit it for you.
+        </div>
+      )}
+
       <p className="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
-        Never enter a full account number — the last 4 digits are all the letter needs.
+        Never enter a full account number — the last 4 digits are all the document needs.
       </p>
 
       <button
@@ -168,7 +179,7 @@ export default function LetterGenerator() {
             </pre>
           </div>
           <div className="mt-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-4 text-sm text-amber-800 dark:text-amber-200">
-            <div className="font-semibold mb-1">Before you send:</div>
+            <div className="font-semibold mb-1">{result.type === 'cfpb-complaint' ? 'Before you file:' : 'Before you send:'}</div>
             {result.instructions.map((i, idx) => <div key={idx}>• {i}</div>)}
           </div>
         </div>

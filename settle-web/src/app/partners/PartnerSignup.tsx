@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { getToken } from '@/lib/auth';
 
 const VERTICAL_OPTIONS = [
   { value: 'auto_dealer', label: 'Auto dealership' },
@@ -24,7 +25,7 @@ export default function PartnerSignup() {
   const [partner, setPartner] = useState<{ referralCode: string; referralPath: string } | null>(null);
 
   useEffect(() => {
-    setToken(localStorage.getItem('token') || localStorage.getItem('accessToken'));
+    setToken(getToken());
   }, []);
 
   async function submit(e: React.FormEvent) {

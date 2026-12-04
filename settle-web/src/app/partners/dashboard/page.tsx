@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { getToken } from '@/lib/auth';
 
 interface Dashboard {
   partner: { businessName: string; vertical: string; referralCode: string; referralPath: string };
@@ -23,7 +24,7 @@ export default function PartnerDashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const t = localStorage.getItem('token') || localStorage.getItem('accessToken');
+    const t = getToken();
     setToken(t);
     if (!t) { setLoading(false); return; }
     const api = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';

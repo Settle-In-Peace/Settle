@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { getToken } from '@/lib/auth';
 
 interface Tradeline {
   creditor: string;
@@ -43,7 +44,7 @@ export default function ReportImport() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setToken(localStorage.getItem('token') || localStorage.getItem('accessToken'));
+    setToken(getToken());
   }, []);
 
   if (!token) {

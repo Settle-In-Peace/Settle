@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { getToken } from '@/lib/auth';
 
 export default function ReferralAttach({ code, businessName }: { code: string; businessName: string }) {
   const [token, setToken] = useState<string | null>(null);
@@ -11,7 +12,7 @@ export default function ReferralAttach({ code, businessName }: { code: string; b
   const [error, setError] = useState('');
 
   useEffect(() => {
-    setToken(localStorage.getItem('token') || localStorage.getItem('accessToken'));
+    setToken(getToken());
   }, []);
 
   async function attach(e: React.FormEvent) {

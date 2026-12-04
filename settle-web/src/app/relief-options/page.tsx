@@ -155,9 +155,10 @@ export default async function ReliefOptionsPage() {
             Generate Your Letters
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400 mb-6">
-            Federal law gives you real paper weapons. Fill in the details once — we generate the
-            letter, you print it and send it certified mail. Letters are generated in your account
-            session and never stored on our servers.
+            Federal law gives you real paper tools. Fill in the details once — we generate the
+            document, you review it and send or file it yourself: letters go by certified mail,
+            and CFPB complaint packets are filed by you at consumerfinance.gov. Documents are
+            generated in your account session and never stored on our servers.
           </p>
           <LetterGenerator />
         </section>
