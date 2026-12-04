@@ -320,7 +320,7 @@ export default function CoachingPage() {
             <p className="mb-2 text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Financial Coaching</p>
             <h1 className="text-3xl font-bold text-zinc-950 dark:text-white">Build your path to financial peace</h1>
             <p className="mt-2 text-zinc-600 dark:text-zinc-400">
-              SI-powered coaching: budgeting tools, goal tracking, and an automated SI coach that knows your plan.
+              Coaching powered by SI — Super Intelligence, our automated software coach: budgeting tools, goal tracking, and an SI coach that knows your plan.
             </p>
           </header>
 
@@ -330,11 +330,21 @@ export default function CoachingPage() {
             <h2 className="text-xl font-bold text-zinc-950 dark:text-white">
               {pastDue ? 'Your coaching payment is past due' : 'Coaching membership'}
             </h2>
-            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            <div className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
               {pastDue
                 ? 'Update your payment method in the billing portal to keep your coaching tools and SI coach access.'
-                : 'Everything runs online — the SI coach answers in chat, anytime. Membership includes:'}
-            </p>
+                : (
+                  <>
+                    <p>Everything runs online — the SI coach answers in chat, anytime.</p>
+                    <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                      <strong>Fully automated — no human interaction.</strong> SI stands for Super Intelligence,
+                      our automated software coach. There are no human coaches, no live sessions, and no phone
+                      calls on any tier — the SI coach is software, not a person.
+                    </p>
+                    <p className="mt-2">Membership includes:</p>
+                  </>
+                )}
+            </div>
             {!pastDue && (
               <ul className="mt-4 space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
                 {coachingFeatures.map((feature) => (
@@ -363,7 +373,7 @@ export default function CoachingPage() {
                     <span className="text-3xl font-bold text-zinc-950 dark:text-white">$19</span>
                     <span className="text-zinc-600 dark:text-zinc-400">/month</span>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Coaching tools + SI coach chat.</p>
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Coaching tools + unlimited SI (Super Intelligence) coach chat — software only, no human coaching.</p>
                   <button
                     type="button"
                     disabled={submitting}
@@ -379,7 +389,7 @@ export default function CoachingPage() {
                     <span className="text-3xl font-bold text-zinc-950 dark:text-white">$49</span>
                     <span className="text-zinc-600 dark:text-zinc-400">/month</span>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Everything in Basic + priority SI coach responses.</p>
+                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Everything in Basic + priority responses from the automated SI coach. No human interaction on either tier.</p>
                   <button
                     type="button"
                     disabled={submitting}
@@ -410,10 +420,18 @@ export default function CoachingPage() {
             )}
 
             {!pastDue && (
+              <>
               <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
                 Start with a 30-day free trial — cancel anytime from your billing portal.
                 {signedIn ? ' Debt tracking and calculators stay free.' : ' Debt tracking and calculators are free with an account.'}
               </p>
+              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                The SI coach is an automated software service — it is not a human financial advisor,
+                credit counselor, or attorney, and its responses are general education, not personalized
+                financial, legal, or tax advice. For advice about your specific situation, consult a
+                licensed professional.
+              </p>
+              </>
             )}
           </section>
         </div>
