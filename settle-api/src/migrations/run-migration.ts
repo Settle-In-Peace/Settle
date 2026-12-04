@@ -57,6 +57,7 @@ import { CreateCreditMonitoringTables1700000000055 } from './1700000000055-Creat
 import { AddDirectoryClickTargets1700000000056 } from './1700000000056-AddDirectoryClickTargets';
 import { CreateReportImportTables1700000000057 } from './1700000000057-CreateReportImportTables';
 import { CreateReferralPartnerTables1700000000058 } from './1700000000058-CreateReferralPartnerTables';
+import { EnableRLSPublicTables1700000000059 } from './1700000000059-EnableRLSPublicTables';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -118,6 +119,7 @@ const migrations: MigrationConstructor[] = [
   AddDirectoryClickTargets1700000000056,
   CreateReportImportTables1700000000057,
   CreateReferralPartnerTables1700000000058,
+  EnableRLSPublicTables1700000000059,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {
