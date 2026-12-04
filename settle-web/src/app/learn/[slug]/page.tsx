@@ -7,6 +7,7 @@ import {
   getRelatedArticles,
   type ContentBlock,
 } from '../../../content/articles';
+import AuthBackLink from '@/components/AuthBackLink';
 
 // Pre-render every article at build time for SEO, and allow on-demand
 // rendering for slugs added after the build (nightly AI articles).
@@ -145,6 +146,7 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-white dark:bg-black">
+      <AuthBackLink />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

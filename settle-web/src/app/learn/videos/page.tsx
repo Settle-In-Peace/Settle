@@ -5,6 +5,7 @@ import {
   getVideoCategoryCounts,
   type Video,
 } from '../../../content/videos';
+import AuthBackLink from '@/components/AuthBackLink';
 
 export const metadata: Metadata = {
   title: 'Video Library — 60-Second Debt & Credit Education | Settle In Peace',
@@ -98,6 +99,7 @@ export default async function VideoLibraryPage({
 
   return (
     <div className="min-h-screen bg-white dark:bg-black">
+      <AuthBackLink />
       {/* Hero */}
       <section className="bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
+import AuthBackLink from '@/components/AuthBackLink';
 import {
   getAllVideoSlugs,
   getVideoBySlug,
@@ -196,6 +197,7 @@ export default async function VideoPage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-white dark:bg-black">
+      <AuthBackLink />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
