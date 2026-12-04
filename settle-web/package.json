@@ -14,7 +14,7 @@
   "dependencies": {
     "@settle/shared-sdk": "workspace:*",
     "@simplewebauthn/browser": "^13.3.0",
-    "@stripe/react-stripe-js": "^6.7.0",
+    "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^9.9.0",
     "jspdf": "^4.2.1",
     "next": "16.4.6",
