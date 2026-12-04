@@ -29,7 +29,7 @@ export class WebAuthnCredential {
   @Column({ type: 'bigint', default: 0 })
   counter: string;
 
-  @Column({ name: 'transports', type: 'simple-array', nullable: true })
+  @Column({ name: 'transports', type: 'text', array: true, nullable: true })
   transports?: string[];
 
   /** User-supplied label — "iPhone 15", "Work MacBook". */
