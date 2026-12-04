@@ -478,11 +478,17 @@ export class MyFreeScoreNowProvider implements CreditProvider {
   async getPlanDetails(planId?: string): Promise<Record<string, any>> {
     this.logger.log('getPlanDetails');
     const token = await this.authenticate();
-    const suffix = planId ? `/${encodeURIComponent(planId)}` : '/';
-    const res = await this.request(`${this.enrollmentBase}/plan-details${suffix}`, {
-      method: 'GET',
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    // Vendor: list = POST plan-details/ ; single plan = GET plan-details/{planId}.
+    const res = planId
+      ? await this.request(`${this.enrollmentBase}/plan-details/${encodeURIComponent(planId)}`, {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      : await this.request(`${this.enrollmentBase}/plan-details/`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({}),
+        });
     return res.json();
   }
 
