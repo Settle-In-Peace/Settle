@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { getAuthenticatedApi, getEsignSignatures, fetchSignedPdfObjectUrl, EsignSignatureRecord } from '../../lib/api';
 import { getStoredUser, isAuthenticated } from '../../lib/authUtils';
 import ComplianceDisclosure from '../../components/ComplianceDisclosure';
+import { PARTNER_PROGRAMS } from '@/content/partners';
 import ESignModal from '../../components/esign/ESignModal';
 
 interface PortalDocument {
@@ -196,6 +197,56 @@ export default function SettlementPage() {
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Partner programs */}
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-md p-8 mb-8">
+            <h2 className="text-xl font-bold text-black dark:text-white mb-2">Partner Programs</h2>
+            {PARTNER_PROGRAMS.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-6 text-center">
+                <span className="inline-block rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-900 dark:text-blue-300 mb-3">
+                  Coming soon
+                </span>
+                <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto">
+                  We are vetting debt settlement providers for our partner network now — checking state licensing,
+                  fee structures, and complaint histories before anyone earns a listing here. When the first
+                  programs launch, you'll be able to compare them side by side and enroll through this page.
+                </p>
+                <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto">
+                  In the meantime, everything in your <Link href="/relief-options" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">relief options toolkit</Link> — validation
+                  letters, dispute letters, goodwill letters, and the CFPB complaint builder — is free and works today.
+                  Many debts can be challenged or negotiated without a settlement company at all.
+                </p>
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 mt-4">
+                {PARTNER_PROGRAMS.map((program) => (
+                  <div key={program.slug} className="rounded-xl border border-zinc-200 p-5 dark:border-zinc-800">
+                    <h3 className="font-semibold text-black dark:text-white">{program.name}</h3>
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">{program.tagline}</p>
+                    <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{program.description}</p>
+                    <dl className="mt-3 space-y-1 text-xs text-zinc-500 dark:text-zinc-400">
+                      <div className="flex gap-2"><dt className="font-medium w-24">Fees</dt><dd>{program.feeModel}</dd></div>
+                      <div className="flex gap-2"><dt className="font-medium w-24">Min. debt</dt><dd>{program.minDebt}</dd></div>
+                      <div className="flex gap-2"><dt className="font-medium w-24">Program length</dt><dd>{program.programLength}</dd></div>
+                    </dl>
+                    {program.accreditations.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1">
+                        {program.accreditations.map((a) => (
+                          <span key={a} className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">{a}</span>
+                        ))}
+                      </div>
+                    )}
+                    <a
+                      href={program.signupHref}
+                      className="mt-4 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+                    >
+                      Check eligibility →
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* CTA */}
