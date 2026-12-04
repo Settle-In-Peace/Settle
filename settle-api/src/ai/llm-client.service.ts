@@ -11,6 +11,8 @@ export interface LlmChatOptions {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  /** Per-attempt timeout override for long-running extraction jobs. */
+  timeoutMs?: number;
   /** Request response_format: { type: 'json_object' } (OpenAI-compatible) */
   jsonMode?: boolean;
   /**
@@ -167,7 +169,7 @@ export class LlmClientService {
               : {}),
           },
           body: JSON.stringify(body),
-          signal: AbortSignal.timeout(this.timeoutMs),
+          signal: AbortSignal.timeout(options.timeoutMs ?? this.timeoutMs),
         });
 
         if (!res.ok) {

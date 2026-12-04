@@ -1,15 +1,20 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReportImport, ReportImportStatus, ParsedTradeline } from './entities/report-import.entity';
 import { Debt } from '../entities/debt.entity';
-import { LlmClientService, LlmNotConfiguredError } from '../ai/llm-client.service';
+import { LlmClientService, LlmNotConfiguredError, LlmUpstreamError } from '../ai/llm-client.service';
 import { ConfirmTradelineDto } from './dto/report-import.dto';
 import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
 import { ReferralStatus } from '../referral-partners/entities/referral.entity';
 import { Optional } from '@nestjs/common';
 
 const MAX_SOURCE_CHARS = 50_000;
+// Credit-report extraction is a long-form JSON generation job. The shared
+// si-gateway's free upstreams routinely exceed the generic 20s LLM timeout,
+// so this workflow gets a longer explicit budget (same production setting
+// used by sibling apps).
+const PARSE_TIMEOUT_MS = 60_000;
 
 const EXTRACTION_SYSTEM = `You are a credit-report tradeline extraction engine. You receive raw text extracted from a consumer credit report PDF (Equifax, Experian, TransUnion, or a merged tri-merge report) and return strict JSON only — no commentary, no markdown.
 
@@ -81,11 +86,16 @@ export class ReportImportService {
             content: `Credit report text${bureauHint ? ` (user says bureau: ${bureauHint})` : ''}:\n\n${source}`,
           },
         ],
-        { maxTokens: 4000, temperature: 0, userId },
+        { maxTokens: 4000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId },
       )) || {};
     } catch (err) {
       if (err instanceof LlmNotConfiguredError) throw err;
       this.logger.error(`report-import parse upstream error: ${err}`);
+      if (err instanceof LlmUpstreamError) {
+        throw new ServiceUnavailableException(
+          'Report parsing is temporarily unavailable — please try again in a few minutes.',
+        );
+      }
       throw new BadRequestException(
         'Could not parse this report — try a different bureau file or enter debts manually.',
       );

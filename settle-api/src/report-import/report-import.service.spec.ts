@@ -1,10 +1,10 @@
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { ReportImportService } from './report-import.service';
 import { ReportImport } from './entities/report-import.entity';
 import { Debt } from '../entities/debt.entity';
-import { LlmClientService } from '../ai/llm-client.service';
+import { LlmClientService, LlmUpstreamError } from '../ai/llm-client.service';
 
 const repo = () => ({
   find: jest.fn(),
@@ -49,6 +49,20 @@ describe('ReportImportService', () => {
     const out = await service.parse('u1', 'x'.repeat(500));
     expect(out.bureau).toBe('experian');
     expect(out.tradelines).toHaveLength(1); // len-1 creditor noise filtered out
+  });
+
+  it('uses the long extraction timeout for report parsing', async () => {
+    llm.chatJson.mockResolvedValue({
+      bureau: 'experian',
+      tradelines: [{ creditor: 'ABC BANK', accountType: 'credit card', balance: 1, originalAmount: null, status: null, paymentStatus: null, accountNumberMasked: null, dateOpened: null, lastPaymentDate: null, monthlyPayment: null }],
+    });
+    await service.parse('u1', 'x'.repeat(500));
+    expect(llm.chatJson.mock.calls[0][1]).toMatchObject({ timeoutMs: 60000 });
+  });
+
+  it('maps LLM infrastructure failure to 503 instead of blaming the report', async () => {
+    llm.chatJson.mockRejectedValue(new LlmUpstreamError('LLM upstream error: HTTP 502', 502));
+    await expect(service.parse('u1', 'x'.repeat(500))).rejects.toThrow(ServiceUnavailableException);
   });
 
   it('filters single-char creditor noise', async () => {

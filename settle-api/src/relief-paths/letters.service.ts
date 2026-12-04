@@ -199,9 +199,7 @@ ${summary}
 
 ${timeline} This concerns the account${acct} referenced in their communications.
 
-The company\'s conduct has caused me concrete harm: repeated collection pressure on a debt whose validity and amount remain unproven, time spent responding and documenting, and ongoing concern about inaccurate credit reporting affecting my ability to obtain housing, credit, and utilities.
-
-I have kept copies of all correspondence and notes of every contact, and can provide them on request.
+I am requesting review of the conduct described above. I can provide supporting documentation in my possession upon request.
 ────────────────────────────────────────
 (If the wizard limits length, keep the first and last paragraphs and trim the middle — never remove your documented facts.)
 
@@ -218,11 +216,11 @@ Do NOT include your full account number, SSN, or birthdate anywhere in the narra
       subject: `CFPB complaint packet — ${company}`,
       body,
       instructions: [
-        'File it yourself at consumerfinance.gov/complaint — there is no submission API; anyone claiming to file for you cannot do it legitimately',
-        'Attach your evidence in the wizard: the validation letter you sent, their responses (or lack of them), credit-report screenshots',
-        'The CFPB forwards the complaint to the company — most companies respond within 15 days, often with real action because the regulator is watching',
+        'File it yourself at consumerfinance.gov/complaint — Settle In Peace does not submit complaints for you',
+        'Attach evidence you actually have: the validation letter you sent, their responses (or lack of them), credit-report screenshots',
+        'The CFPB forwards the complaint to the company; the CFPB says companies generally respond within 15 days',
         'Keep the complaint reference number — if the company does not respond or the response is inadequate, that reference is the escalation record',
-        'Filing a complaint is free and your legal right — it cannot hurt your credit, and retaliation for it is itself a violation',
+        'Filing a complaint is free. Review every pasted statement for accuracy before submitting it.',
       ],
     };
   }
