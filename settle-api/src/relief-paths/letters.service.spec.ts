@@ -88,3 +88,38 @@ describe('Relief paths catalog', () => {
     expect(JSON.stringify(diy.cautions)).toContain('statute of limitations');
   });
 });
+
+describe('cfpb-complaint packets', () => {
+  it('generates a wizard-mapped complaint packet, not a letter', () => {
+    const svc = new (require('./letters.service').LettersService)();
+    const out = svc.generate('cfpb-complaint', {
+      senderName: 'Jane Doe',
+      senderAddress: '1 Main St',
+      senderCityStateZip: 'Springfield, IL 62701',
+      creditorName: 'Midland Credit Management',
+      accountRef: '8100',
+      productCategory: 'debt collection',
+      issueSummary: 'They keep calling about a debt I never owed and refused to validate after my letter.',
+      desiredResolution: 'Stop collection and remove any credit reporting',
+    });
+    expect(out.type).toBe('cfpb-complaint');
+    expect(out.body).toContain('consumerfinance.gov/complaint');
+    expect(out.body).toContain('STEP 4 — WHAT HAPPENED');
+    expect(out.body).toContain('never owed and refused to validate');
+    expect(out.body).toContain('Midland Credit Management');
+    expect(out.body).not.toContain('Sincerely');
+    expect(out.instructions.join(' ')).toContain('File it yourself');
+  });
+
+  it('uses safe defaults when optional complaint fields are missing', () => {
+    const svc = new (require('./letters.service').LettersService)();
+    const out = svc.generate('cfpb-complaint', {
+      senderName: 'Jane Doe',
+      senderAddress: '1 Main St',
+      senderCityStateZip: 'Springfield, IL 62701',
+      creditorName: 'Portfolio Recovery',
+    });
+    expect(out.body).toContain('debt collection');
+    expect(out.body).toContain('Validate or withdraw the claim');
+  });
+});

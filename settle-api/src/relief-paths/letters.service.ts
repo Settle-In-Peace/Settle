@@ -1,7 +1,11 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { LETTER_TEXT_VERSION } from './relief-paths.content';
 
-export type LetterType = 'debt-validation' | 'cease-communication' | 'hardship-request';
+export type LetterType =
+  | 'debt-validation'
+  | 'cease-communication'
+  | 'hardship-request'
+  | 'cfpb-complaint';
 
 export interface LetterInput {
   senderName: string;
@@ -12,6 +16,11 @@ export interface LetterInput {
   accountRef?: string; // last-4 or reference fragment, never a full account number
   amountReferenced?: string; // optional free-text amount as stated by collector
   date?: string; // ISO date string; defaults to today
+  // CFPB complaint wizard fields (cfpb-complaint type only)
+  productCategory?: string; // e.g. "credit card", "debt collection", "credit reporting"
+  issueSummary?: string; // what happened, user's own words — woven into the narrative
+  desiredResolution?: string; // e.g. "correct the report", "stop the calls", "refund"
+  companyContactDate?: string; // when the user first raised it with the company
 }
 
 export interface GeneratedLetter {
@@ -45,6 +54,8 @@ export class LettersService {
         return this.ceaseCommunication(input, date);
       case 'hardship-request':
         return this.hardshipRequest(input, date);
+      case 'cfpb-complaint':
+        return this.cfpbComplaint(input, date);
       default:
         throw new BadRequestException(`unknown letter type: ${type}`);
     }
@@ -146,6 +157,72 @@ ${this.footer()}`;
         'Send by USPS Certified Mail with Return Receipt',
         'IMPORTANT: cutting off contact leaves a lawsuit as the collector\'s main remaining remedy — understand this trade-off before sending',
         'Log every contact after they receive it — violations can carry statutory damages',
+      ],
+    };
+  }
+
+  /**
+   * CFPB complaint packet — NOT a letter. Structured content mapped to the
+   * consumerfinance.gov complaint wizard fields, which the user pastes in
+   * themselves. There is no complaint-submission API (the public CFPB API is
+   * read-only); self-service means the consumer files their own complaint.
+   */
+  private cfpbComplaint(input: LetterInput, date: string): GeneratedLetter {
+    const company = (input.collectorName?.trim() || input.creditorName).trim();
+    const product = input.productCategory?.trim() || 'debt collection';
+    const summary = input.issueSummary?.trim()
+      || 'The company is attempting to collect a debt I have disputed, and has not substantiated it despite my written request.';
+    const resolution = input.desiredResolution?.trim()
+      || 'Validate or withdraw the claim, correct any inaccurate credit reporting, and stop collection contact until resolved';
+    const acct = input.accountRef ? ` ending in ${input.accountRef}` : '';
+    const timeline = input.companyContactDate
+      ? `On or about ${input.companyContactDate}, I contacted the company about this matter.`
+      : 'I have raised this matter with the company directly.';
+    const body = `CFPB COMPLAINT PACKET — prepared ${date}
+File YOURSELF at https://www.consumerfinance.gov/complaint/ — each block below maps to a step in their wizard.
+
+────────────────────────────────────────
+STEP 1 — COMPANY
+Company name: ${company}
+(Use the company search in the wizard — pick the exact legal entity that appears on your letter or credit report.)
+
+STEP 2 — PRODUCT
+Product category: ${product}
+${product.toLowerCase().includes('collection') ? 'Sub-product: "I do not owe this debt" or "debt is not mine" — choose whichever matches your situation' : 'Choose the closest matching sub-product in the wizard'}
+
+STEP 3 — ISSUE
+${product.toLowerCase().includes('collection') ? 'Issue: "Attempts to collect debt not owed" or "Written notification about debt — didn\'t receive enough information to verify debt"' : 'Choose the closest matching issue — read the wizard options carefully'}
+
+STEP 4 — WHAT HAPPENED (paste this narrative — edit anything inaccurate):
+────────────────────────────────────────
+${summary}
+
+${timeline} This concerns the account${acct} referenced in their communications.
+
+The company\'s conduct has caused me concrete harm: repeated collection pressure on a debt whose validity and amount remain unproven, time spent responding and documenting, and ongoing concern about inaccurate credit reporting affecting my ability to obtain housing, credit, and utilities.
+
+I have kept copies of all correspondence and notes of every contact, and can provide them on request.
+────────────────────────────────────────
+(If the wizard limits length, keep the first and last paragraphs and trim the middle — never remove your documented facts.)
+
+STEP 5 — RESOLUTION REQUESTED
+${resolution}
+
+STEP 6 — YOUR INFORMATION
+Use your real name, current mailing address, and an email you actually read — the company\'s response and the CFPB\'s updates arrive there.
+Do NOT include your full account number, SSN, or birthdate anywhere in the narrative — the complaint becomes part of a public process.
+────────────────────────────────────────`;
+    return {
+      type: 'cfpb-complaint',
+      version: LETTER_TEXT_VERSION,
+      subject: `CFPB complaint packet — ${company}`,
+      body,
+      instructions: [
+        'File it yourself at consumerfinance.gov/complaint — there is no submission API; anyone claiming to file for you cannot do it legitimately',
+        'Attach your evidence in the wizard: the validation letter you sent, their responses (or lack of them), credit-report screenshots',
+        'The CFPB forwards the complaint to the company — most companies respond within 15 days, often with real action because the regulator is watching',
+        'Keep the complaint reference number — if the company does not respond or the response is inadequate, that reference is the escalation record',
+        'Filing a complaint is free and your legal right — it cannot hurt your credit, and retaliation for it is itself a violation',
       ],
     };
   }
