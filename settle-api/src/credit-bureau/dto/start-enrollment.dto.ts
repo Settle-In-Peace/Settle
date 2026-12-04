@@ -85,9 +85,10 @@ export class SendEnrollmentLinkDto {
   @IsString()
   subjectIdentifier: string;
 
+  /** Vendor schema: "Email" or "MDN" (Mobile Directory Number) — not `Sms`. */
   @IsOptional()
-  @IsIn(['Email', 'Sms'])
-  subjectType?: 'Email' | 'Sms';
+  @IsIn(['Email', 'MDN'])
+  subjectType?: 'Email' | 'MDN';
 
   @IsUrl({ require_protocol: true })
   redirectUrl: string;

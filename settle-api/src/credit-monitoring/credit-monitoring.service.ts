@@ -608,6 +608,55 @@ function firstArray(...candidates: any[]): Record<string, any>[] {
 }
 
 function normalizeReport(raw: Record<string, any>): NormalizedReport {
+  // Verified vendor shapes (.devin/mfsn-api-reference.md, 2026-12-03):
+  // 1B = top-level scoreData + reportData (counts only, no tradelines).
+  if (raw?.scoreData && typeof raw.scoreData === 'object') {
+    return {
+      score:
+        typeof raw.scoreData.score === 'number' ? raw.scoreData.score : undefined,
+      // The vendor 1B response does not identify the source bureau.
+      bureau: undefined,
+      tradelines: [],
+      inquiries: [],
+      publicRecords: [],
+    };
+  }
+
+  // 3B = data.providerViews[] with per-bureau summary/accounts/inquiries.
+  const providerViews = raw?.data?.providerViews;
+  if (Array.isArray(providerViews) && providerViews.length) {
+    const tradelines: Record<string, any>[] = [];
+    const inquiries: Record<string, any>[] = [];
+    const publicRecords: Record<string, any>[] = [];
+    let score: number | undefined;
+    let bureau: string | undefined;
+    for (const view of providerViews) {
+      if (!view || typeof view !== 'object') continue;
+      const summary =
+        view.summary && typeof view.summary === 'object' ? view.summary : {};
+      const cs =
+        summary.creditScore && typeof summary.creditScore === 'object'
+          ? summary.creditScore
+          : {};
+      if (score == null && typeof cs.score === 'number') {
+        score = cs.score;
+        bureau = view.provider ? String(view.provider).toLowerCase() : undefined;
+      }
+      for (const key of [
+        'revolvingAccounts',
+        'installmentAccounts',
+        'mortgageAccounts',
+        'otherAccounts',
+        'collections',
+      ]) {
+        if (Array.isArray(view[key])) tradelines.push(...view[key]);
+      }
+      if (Array.isArray(view.inquiries)) inquiries.push(...view.inquiries);
+      if (Array.isArray(view.publicRecords)) publicRecords.push(...view.publicRecords);
+    }
+    return { score, bureau, tradelines, inquiries, publicRecords };
+  }
+
   const d = dig(raw);
 
   const bureauScores = firstArray(
@@ -665,14 +714,25 @@ function parseMemberStatus(raw: Record<string, any>): {
   memberRef?: string;
 } {
   const d = (raw?.data ?? raw ?? {}) as Record<string, any>;
+  // Vendor shape: { is_enrolled, current_status, details: { member_id, is_active, ... } }
+  const details = (d.details ?? {}) as Record<string, any>;
   const flag =
-    d.is_member ?? d.isMember ?? d.member ?? d.enrolled ?? d.is_member_active;
-  const status = String(d.status ?? d.member_status ?? '').toLowerCase();
+    d.is_enrolled ??
+    d.is_member ??
+    d.isMember ??
+    d.member ??
+    d.enrolled ??
+    d.is_member_active ??
+    (typeof details.is_active === 'number' ? details.is_active === 1 : undefined);
+  const status = String(
+    d.current_status ?? d.status ?? d.member_status ?? '',
+  ).toLowerCase();
   const active =
     flag === true ||
     flag === 'true' ||
     flag === 1 ||
     /^(active|enrolled|member|paid)$/.test(status);
-  const memberRef = d.member_id ?? d.memberId ?? d.id ?? d.correlationId;
+  const memberRef =
+    details.member_id ?? d.member_id ?? d.memberId ?? d.id ?? d.correlationId;
   return { active, memberRef: memberRef ? String(memberRef) : undefined };
 }

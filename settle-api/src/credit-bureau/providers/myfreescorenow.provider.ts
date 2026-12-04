@@ -47,6 +47,12 @@ export interface MfsnStartEnrollmentResult {
   raw: Record<string, any>;
 }
 
+/**
+ * Vendor-documented billing frequencies (mfsn-api-reference.md §Payment).
+ * `yearly` is NOT a documented value — the annual term is `annually`.
+ */
+export type MfsnPaymentTerm = 'monthly' | 'quarterly' | 'halfyearly' | 'annually';
+
 export interface MfsnPaymentInput {
   correlationId: string;
   firstName: string;
@@ -56,15 +62,18 @@ export interface MfsnPaymentInput {
   billingZip: string;
   expiryMonth: number;
   expiryYear: number;
-  term: 'monthly' | 'yearly';
-  installment?: string;
+  term: MfsnPaymentTerm;
+  /** Vendor schema: required boolean — `false` for a standard payment. */
+  installment: boolean;
 }
 
 /** Thrown when MFSN credentials/base URL are not configured. Maps to HTTP 503 upstream. */
 export class MfsnNotConfiguredError extends Error {
-  constructor() {
+  constructor(missing: 'credentials' | 'clientToken' = 'credentials') {
     super(
-      'MyFreeScoreNow integration is not configured. Set MFSN_API_USER (or MFSN_API_EMAIL) and MFSN_API_PASSWORD.',
+      missing === 'clientToken'
+        ? 'MyFreeScoreNow 3B reports require MFSN_CLIENT_TOKEN (from the affiliate dashboard My Profile page) in addition to MFSN_API_USER/MFSN_API_PASSWORD.'
+        : 'MyFreeScoreNow integration is not configured. Set MFSN_API_USER (or MFSN_API_EMAIL) and MFSN_API_PASSWORD.',
     );
     this.name = 'MfsnNotConfiguredError';
   }
@@ -302,6 +311,41 @@ export class MyFreeScoreNowProvider implements CreditProvider {
     return res.json();
   }
 
+  /**
+   * Authenticated POST with form-encoded body (application/x-www-form-urlencoded).
+   * The vendor docs for fetch-3B-json and the 3B print endpoint repeatedly
+   * state that `email` and `client_token` "must be included in the form-data
+   * request". A UAT probe (2026-12-03) confirmed form-encoded bodies pass
+   * field validation upstream, so form-encoding is the documented + verified
+   * encoding for those endpoints.
+   */
+  private async authedPostForm(
+    path: string,
+    fields: Record<string, string>,
+    retried = false,
+  ): Promise<any> {
+    const token = await this.authenticate();
+    let res: Response;
+    try {
+      res = await this.request(path, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Authorization: `Bearer ${token}`,
+        },
+        body: new URLSearchParams(fields).toString(),
+      });
+    } catch (err) {
+      if (err instanceof MfsnUpstreamError && err.status === 401 && !retried) {
+        this.cachedToken = null;
+        this.tokenExpiresAt = 0;
+        return this.authedPostForm(path, fields, true);
+      }
+      throw err;
+    }
+    return res.json();
+  }
+
   // ── Auth ────────────────────────────────────────────────────────────────
 
   async authenticate(): Promise<string> {
@@ -381,12 +425,15 @@ export class MyFreeScoreNowProvider implements CreditProvider {
    * Step 2 — Send Link (SMFA). Emails (or SMS) the applicant a secure
    * verification link. Only valid for correlationIds whose DIT decision
    * was Approve.
+   *
+   * `subjectType` per vendor schema: "Email" or "MDN" (Mobile Directory
+   * Number) — `Sms` is NOT a documented value.
    */
   async sendEnrollmentLink(
     correlationId: string,
     opts: {
       subjectIdentifier: string;
-      subjectType?: 'Email' | 'Sms';
+      subjectType?: 'Email' | 'MDN';
       redirectUrl: string;
     },
     product: MfsnEnrollmentProduct = 'member',
@@ -481,13 +528,78 @@ export class MyFreeScoreNowProvider implements CreditProvider {
     });
   }
 
-  /** Full tri-bureau report for an enrolled member. Requires MFSN_CLIENT_TOKEN. */
+  /**
+   * Full tri-bureau report for an enrolled member. Requires MFSN_CLIENT_TOKEN.
+   * Vendor docs require form-data encoding for `email` + `client_token`.
+   * Success shape: `{ success, message, data: { providerViews: [...], id, reportType, generatedDate } }`.
+   */
   async getMember3BReport(memberEmail: string): Promise<Record<string, any>> {
     if (!this.clientToken) {
-      throw new MfsnNotConfiguredError();
+      throw new MfsnNotConfiguredError('clientToken');
     }
     this.logger.log('getMember3BReport');
-    return this.authedPost('/api/auth/fetch-3B-json', {
+    return this.authedPostForm('/api/auth/fetch-3B-json', {
+      email: memberEmail,
+      client_token: this.clientToken,
+    });
+  }
+
+  /**
+   * 3B report status for an enrolled member — whether a refresh is available
+   * and when the last report was generated.
+   * POST /api/auth/member/3B/status-check — `{ success, message, refresh_available, last_report_date }`.
+   */
+  async getMember3BStatus(memberEmail: string): Promise<Record<string, any>> {
+    if (!this.clientToken) {
+      throw new MfsnNotConfiguredError('clientToken');
+    }
+    this.logger.log('getMember3BStatus');
+    return this.authedPost('/api/auth/member/3B/status-check', {
+      email: memberEmail,
+      client_token: this.clientToken,
+    });
+  }
+
+  /**
+   * Refresh a member's tri-bureau report on demand.
+   * POST /api/auth/member/3B/refresh — `{ success, message, email, generated_at }`.
+   */
+  async refreshMember3BReport(memberEmail: string): Promise<Record<string, any>> {
+    if (!this.clientToken) {
+      throw new MfsnNotConfiguredError('clientToken');
+    }
+    this.logger.log('refreshMember3BReport');
+    return this.authedPost('/api/auth/member/3B/refresh', {
+      email: memberEmail,
+      client_token: this.clientToken,
+    });
+  }
+
+  /**
+   * Report-generation history for a member's tri-bureau reports.
+   * POST /api/auth/member/3B/check-history — `{ success, message, data: [{ id, report_generate_date }] }`.
+   */
+  async getMember3BHistory(memberEmail: string): Promise<Record<string, any>> {
+    if (!this.clientToken) {
+      throw new MfsnNotConfiguredError('clientToken');
+    }
+    this.logger.log('getMember3BHistory');
+    return this.authedPost('/api/auth/member/3B/check-history', {
+      email: memberEmail,
+      client_token: this.clientToken,
+    });
+  }
+
+  /**
+   * Printable (EPIC Pro) version of a member's tri-bureau report.
+   * POST /api/auth/3B/epicpro/print — vendor docs require form-data encoding.
+   */
+  async getMember3BPrint(memberEmail: string): Promise<Record<string, any>> {
+    if (!this.clientToken) {
+      throw new MfsnNotConfiguredError('clientToken');
+    }
+    this.logger.log('getMember3BPrint');
+    return this.authedPostForm('/api/auth/3B/epicpro/print', {
       email: memberEmail,
       client_token: this.clientToken,
     });
@@ -548,12 +660,226 @@ export class MyFreeScoreNowProvider implements CreditProvider {
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
+  // ── Response normalization (verified vendor shapes — mfsn-api-reference.md) ──
+
+  /** Vendor epoch integers: treat >1e12 as ms, otherwise seconds. */
+  private epochToDateString(value: unknown): string | undefined {
+    if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
+      return undefined;
+    }
+    const ms = value > 1e12 ? value : value * 1000;
+    const d = new Date(ms);
+    return Number.isNaN(d.getTime()) ? undefined : d.toISOString().slice(0, 10);
+  }
+
+  private normalizeBureau(value: unknown): CreditBureauScore['bureau'] {
+    const v = String(value ?? '').toLowerCase();
+    if (v.includes('equifax')) return 'equifax';
+    if (v.includes('experian')) return 'experian';
+    if (v.includes('transunion') || v.includes('trans union')) return 'transunion';
+    return 'unknown';
+  }
+
+  /**
+   * `summary` in a 3B providerView is documented as an object, but the vendor
+   * schema renders it as a stringified dump — parse defensively either way.
+   */
+  private coerceObject(value: unknown): Record<string, any> {
+    if (value && typeof value === 'object') return value as Record<string, any>;
+    if (typeof value === 'string') {
+      try {
+        const parsed = JSON.parse(value);
+        if (parsed && typeof parsed === 'object') return parsed;
+      } catch {
+        /* vendor sometimes ships python-style dumps — not safely parseable */
+      }
+    }
+    return {};
+  }
+
+  /** Map a vendor account object (any account bucket) onto our tradeline shape. */
+  private normalizeTradeline(
+    acct: Record<string, any>,
+    isCollection: boolean,
+  ): Record<string, any> {
+    return {
+      creditorName: acct.accountName ?? acct.creditorName ?? acct.psoName,
+      accountNumber: acct.accountNumber,
+      accountType: acct.accountType ?? acct.loanType?.description,
+      balance: acct.balanceAmount?.amount ?? acct.balance,
+      creditLimit: acct.creditLimitAmount?.amount ?? acct.creditLimit,
+      monthlyPayment: acct.monthlyPayment?.amount ?? acct.monthlyPaymentAmount,
+      status: acct.accountStatus ?? acct.accountRating,
+      openedDate: this.epochToDateString(acct.dateOpened) ?? acct.openedDate,
+      lastReported:
+        this.epochToDateString(acct.reportedDate) ?? acct.lastReported,
+      isCollection,
+      isNegative: typeof acct.isNegative === 'boolean' ? acct.isNegative : undefined,
+      pastDue: acct.pastDueAmount?.amount,
+      highCredit: acct.highCreditAmount?.amount,
+      late30Count: acct.late30Count,
+      late60Count: acct.late60Count,
+      late90Count: acct.late90Count,
+    };
+  }
+
+  private collectAccounts(
+    view: Record<string, any>,
+  ): { tradelines: Record<string, any>[]; collections: Record<string, any>[] } {
+    const tradelines: Record<string, any>[] = [];
+    const buckets: Array<[string, boolean]> = [
+      ['revolvingAccounts', false],
+      ['installmentAccounts', false],
+      ['mortgageAccounts', false],
+      ['otherAccounts', false],
+    ];
+    for (const [key, isCollection] of buckets) {
+      const list = view[key];
+      if (Array.isArray(list)) {
+        for (const acct of list) {
+          if (acct && typeof acct === 'object') {
+            tradelines.push(this.normalizeTradeline(acct, isCollection));
+          }
+        }
+      }
+    }
+    const collections: Record<string, any>[] = [];
+    if (Array.isArray(view.collections)) {
+      for (const acct of view.collections) {
+        if (acct && typeof acct === 'object') {
+          const normalized = this.normalizeTradeline(acct, true);
+          collections.push(normalized);
+          tradelines.push(normalized);
+        }
+      }
+    }
+    return { tradelines, collections };
+  }
+
+  private normalizeInquiry(item: Record<string, any>): Record<string, any> {
+    return {
+      inquiryDate:
+        this.epochToDateString(item.inquiryDate ?? item.date) ??
+        item.inquiryDate ??
+        item.date,
+      creditorName:
+        item.creditorName ?? item.subscriberName ?? item.name ?? item.inquiryType,
+      type: item.type ?? item.inquiryType,
+    };
+  }
+
   /**
    * Normalize the provider response into our internal schema.
-   * The exact response shape is confirmed incrementally as UAT calls land —
-   * the raw payload is always preserved in `rawResponse` for audit.
+   *
+   * Verified vendor shapes (`.devin/mfsn-api-reference.md`, 2026-12-03):
+   *  - 1B: `{ success, message, scoreData: { score, generatedDate },
+   *          reportData: { inquires, publicRecords, collectionCount,
+   *          chargeOffCount, totalNeagtiveItems, creditAvailable } }`
+   *    Note: reportData carries COUNTS only — no item-level tradelines.
+   *  - 3B: `{ success, message, data: { providerViews: [{ provider, summary,
+   *          revolvingAccounts[], installmentAccounts[], mortgageAccounts,
+   *          otherAccounts, inquiries[], collections[], publicRecords }],
+   *          id, reportType, generatedDate } }`
+   *
+   * The raw payload is always preserved in `rawResponse` for audit.
    */
   private normalizeResponse(raw: Record<string, any>): CreditPullResult {
+    // ── 3B shape: data.providerViews[] ──────────────────────────────────
+    const providerViews = raw?.data?.providerViews;
+    if (Array.isArray(providerViews) && providerViews.length) {
+      const scores: CreditBureauScore[] = [];
+      const tradelines: Record<string, any>[] = [];
+      const publicRecords: Record<string, any>[] = [];
+      const inquiries: Record<string, any>[] = [];
+      const warnings: string[] = [];
+
+      for (const view of providerViews) {
+        if (!view || typeof view !== 'object') continue;
+        const summary = this.coerceObject(view.summary);
+        const creditScore = this.coerceObject(summary.creditScore);
+        const scoreValue =
+          typeof creditScore.score === 'number' ? creditScore.score : undefined;
+        if (scoreValue != null) {
+          const ranges = Array.isArray(creditScore.scoreRanges)
+            ? creditScore.scoreRanges[0]
+            : undefined;
+          scores.push({
+            bureau: this.normalizeBureau(view.provider),
+            score: scoreValue,
+            scoreModel: creditScore.model ?? creditScore.scoreModel,
+            range:
+              ranges && typeof ranges === 'object'
+                ? { min: ranges.min ?? ranges.low, max: ranges.max ?? ranges.high }
+                : undefined,
+          });
+        }
+
+        const { tradelines: viewTradelines } = this.collectAccounts(view);
+        tradelines.push(...viewTradelines);
+
+        if (Array.isArray(view.inquiries)) {
+          for (const item of view.inquiries) {
+            if (item && typeof item === 'object') {
+              inquiries.push(this.normalizeInquiry(item));
+            }
+          }
+        }
+        if (Array.isArray(view.publicRecords)) {
+          for (const item of view.publicRecords) {
+            if (item && typeof item === 'object') publicRecords.push(item);
+          }
+        }
+        if (view.errorCode) {
+          const desc = Array.isArray(view.errorDescription)
+            ? view.errorDescription.join('; ')
+            : String(view.errorDescription ?? view.errorCode);
+          warnings.push(desc);
+        }
+      }
+
+      return {
+        providerRequestId: raw.data.id ?? raw.requestId,
+        scores,
+        tradelines,
+        publicRecords,
+        inquiries,
+        warnings,
+        rawResponse: raw,
+        reportDate:
+          this.epochToDateString(raw.data.generatedDate) ??
+          new Date().toISOString().slice(0, 10),
+      };
+    }
+
+    // ── 1B shape: scoreData + reportData (counts only) ──────────────────
+    if (raw?.scoreData && typeof raw.scoreData === 'object') {
+      const scores: CreditBureauScore[] = [];
+      if (typeof raw.scoreData.score === 'number') {
+        scores.push({
+          // The vendor 1B response does not identify the source bureau.
+          bureau: 'unknown',
+          score: raw.scoreData.score,
+        });
+      }
+      return {
+        providerRequestId: raw.requestId ?? raw.id,
+        scores,
+        // 1B reportData carries aggregate counts (inquires, publicRecords,
+        // collectionCount, chargeOffCount, totalNeagtiveItems, creditAvailable)
+        // — no item-level data. Counts are preserved in rawResponse.
+        tradelines: [],
+        publicRecords: [],
+        inquiries: [],
+        warnings: [],
+        rawResponse: raw,
+        reportDate:
+          typeof raw.scoreData.generatedDate === 'string'
+            ? raw.scoreData.generatedDate.slice(0, 10)
+            : new Date().toISOString().slice(0, 10),
+      };
+    }
+
+    // ── Legacy/generic fallback (pre-verification guessed shapes) ────────
     const data = raw.data ?? raw.result ?? raw;
     const bureaus = data.bureaus ?? data.creditBureaus ?? [];
     const tradelines = data.tradelines ?? data.accounts ?? data.tradeLines ?? [];
@@ -563,7 +889,7 @@ export class MyFreeScoreNowProvider implements CreditProvider {
 
     const scores = (Array.isArray(bureaus) ? bureaus : Object.values(bureaus)).map(
       (b: any): CreditBureauScore => ({
-        bureau: (b.bureau ?? b.name ?? '').toLowerCase(),
+        bureau: this.normalizeBureau(b.bureau ?? b.name),
         score: b.score ?? b.creditScore ?? 0,
         scoreModel: b.scoreModel ?? b.model,
         range: b.range ? { min: b.range.min, max: b.range.max } : undefined,

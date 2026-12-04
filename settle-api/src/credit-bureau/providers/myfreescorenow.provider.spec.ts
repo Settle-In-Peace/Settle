@@ -122,10 +122,157 @@ describe('MyFreeScoreNowProvider', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('pulls credit with a bearer token and normalizes the response', async () => {
+  it('normalizes the real vendor 1B shape (scoreData + reportData)', async () => {
     fetchMock
       .mockResolvedValueOnce(
         jsonResponse({ success: true, message: 'ok', token: 'tok-3' }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          message: 'Report retrieved',
+          scoreData: { score: 712, generatedDate: '2026-01-15' },
+          reportData: {
+            inquires: 2,
+            publicRecords: 0,
+            collectionCount: 1,
+            chargeOffCount: 0,
+            totalNeagtiveItems: 1,
+            creditAvailable: 4200,
+          },
+          isEligibleJson: null,
+        }),
+      );
+
+    const provider = new MyFreeScoreNowProvider(makeConfig());
+    const result = await provider.pullCredit(SAMPLE_REQUEST);
+
+    expect(result.scores).toEqual([{ bureau: 'unknown', score: 712 }]);
+    expect(result.reportDate).toBe('2026-01-15');
+    // 1B carries counts only — no item-level tradelines/inquiries
+    expect(result.tradelines).toEqual([]);
+    expect(result.rawResponse.reportData.collectionCount).toBe(1);
+
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe(
+      'https://uat-api.myfreescorenow.com/api/auth/enrollment/credit/getOneBReport',
+    );
+    expect((init.headers as Record<string, string>).Authorization).toBe(
+      'Bearer tok-3',
+    );
+    const payload = JSON.parse(init.body as string);
+    expect(payload).toEqual({ email: 'jane.doe@example.com' });
+  });
+
+  it('normalizes the real vendor 3B shape (data.providerViews)', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, message: 'ok', token: 'tok-3b' }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          success: true,
+          message: 'ok',
+          data: {
+            id: 'rep-9',
+            reportType: '3B',
+            generatedDate: 1768000000,
+            providerViews: [
+              {
+                provider: 'Experian',
+                summary: {
+                  creditScore: {
+                    score: 701,
+                    provider: 'Experian',
+                    scoreRanges: [],
+                    scoreReasons: [],
+                  },
+                },
+                revolvingAccounts: [
+                  {
+                    accountName: 'ACME Card',
+                    accountNumber: '****1234',
+                    accountStatus: 'Open',
+                    accountType: 'Revolving',
+                    balanceAmount: { amount: 1200, currency: 'USD' },
+                    creditLimitAmount: { amount: 5000, currency: 'USD' },
+                    monthlyPayment: { amount: 45, currency: 'USD' },
+                    dateOpened: 1600000000,
+                    reportedDate: 1767000000,
+                    isNegative: false,
+                    late30Count: 0,
+                  },
+                ],
+                installmentAccounts: [],
+                mortgageAccounts: null,
+                otherAccounts: null,
+                collections: [
+                  {
+                    accountName: 'COLLECTIONS R US',
+                    accountNumber: '****99',
+                    accountStatus: 'Collection',
+                    balanceAmount: { amount: 300, currency: 'USD' },
+                  },
+                ],
+                inquiries: [
+                  { creditorName: 'BANK CO', inquiryDate: 1766000000 },
+                ],
+                publicRecords: null,
+              },
+              {
+                provider: 'TransUnion',
+                summary: { creditScore: { score: 690 } },
+                revolvingAccounts: [],
+                inquiries: null,
+              },
+            ],
+          },
+        }),
+      );
+
+    const provider = new MyFreeScoreNowProvider(
+      makeConfig({ MFSN_CLIENT_TOKEN: 'ctok' }),
+    );
+    const result = await provider.pullCredit({
+      ...SAMPLE_REQUEST,
+      product: CreditReportProduct.THREE_B_REPORT,
+    });
+
+    expect(result.providerRequestId).toBe('rep-9');
+    expect(result.scores).toHaveLength(2);
+    expect(result.scores[0]).toMatchObject({ bureau: 'experian', score: 701 });
+    expect(result.scores[1]).toMatchObject({ bureau: 'transunion', score: 690 });
+    // 1 revolving + 1 collection tradeline
+    expect(result.tradelines).toHaveLength(2);
+    expect(result.tradelines[0]).toMatchObject({
+      creditorName: 'ACME Card',
+      balance: 1200,
+      creditLimit: 5000,
+      monthlyPayment: 45,
+      isCollection: false,
+    });
+    expect(result.tradelines[1]).toMatchObject({
+      creditorName: 'COLLECTIONS R US',
+      isCollection: true,
+    });
+    expect(result.inquiries[0].creditorName).toBe('BANK CO');
+    expect(result.reportDate).toMatch(/^2026-01/);
+
+    // fetch-3B-json must use form-data encoding per vendor docs
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe('https://uat-api.myfreescorenow.com/api/auth/fetch-3B-json');
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe(
+      'application/x-www-form-urlencoded',
+    );
+    const params = new URLSearchParams(init.body as string);
+    expect(params.get('email')).toBe('jane.doe@example.com');
+    expect(params.get('client_token')).toBe('ctok');
+  });
+
+  it('still normalizes legacy/generic shapes as a fallback', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, message: 'ok', token: 'tok-3x' }),
       )
       .mockResolvedValueOnce(
         jsonResponse({
@@ -144,16 +291,6 @@ describe('MyFreeScoreNowProvider', () => {
     expect(result.providerRequestId).toBe('req-1');
     expect(result.scores[0]).toMatchObject({ bureau: 'experian', score: 712 });
     expect(result.tradelines[0].creditorName).toBe('ACME Card');
-
-    const [url, init] = fetchMock.mock.calls[1];
-    expect(url).toBe(
-      'https://uat-api.myfreescorenow.com/api/auth/enrollment/credit/getOneBReport',
-    );
-    expect((init.headers as Record<string, string>).Authorization).toBe(
-      'Bearer tok-3',
-    );
-    const payload = JSON.parse(init.body as string);
-    expect(payload).toEqual({ email: 'jane.doe@example.com' });
   });
 
   it('re-authenticates once when the cached token is rejected (401)', async () => {
@@ -248,6 +385,111 @@ describe('MyFreeScoreNowProvider', () => {
     const provider = new MyFreeScoreNowProvider(makeConfig());
     await expect(provider.getMember3BReport('m@example.com')).rejects.toThrow(
       MfsnNotConfiguredError,
+    );
+    // error message should name the missing client token, not just API creds
+    await expect(
+      provider.getMember3BReport('m@example.com'),
+    ).rejects.toThrow(/MFSN_CLIENT_TOKEN/);
+  });
+
+  it('sendEnrollmentLink passes subjectType MDN through to the vendor payload', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, message: 'ok', token: 'tok-6' }),
+      )
+      .mockImplementation(async () => jsonResponse({ success: true }));
+
+    const provider = new MyFreeScoreNowProvider(makeConfig());
+    await provider.sendEnrollmentLink(
+      'corr-1',
+      {
+        subjectIdentifier: '5125550100',
+        subjectType: 'MDN',
+        redirectUrl: 'https://x.com/v',
+      },
+      'member',
+    );
+
+    const payload = JSON.parse(fetchMock.mock.calls[1][1].body as string);
+    expect(payload.subjectType).toBe('MDN');
+  });
+
+  it('submitPayment posts vendor-documented term + boolean installment', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, message: 'ok', token: 'tok-7' }),
+      )
+      .mockImplementation(async () => jsonResponse({ status: true }));
+
+    const provider = new MyFreeScoreNowProvider(makeConfig());
+    await provider.submitPayment(
+      {
+        correlationId: 'corr-1',
+        firstName: 'Test',
+        lastName: 'Member',
+        cardNumber: '4111111111111111',
+        cvv: '123',
+        billingZip: '78701',
+        expiryMonth: 1,
+        expiryYear: 2030,
+        term: 'annually',
+        installment: false,
+      },
+      'credit',
+    );
+
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe(
+      'https://uat-api.myfreescorenow.com/api/auth/enrollment/credit/payment',
+    );
+    const payload = JSON.parse(init.body as string);
+    expect(payload.term).toBe('annually');
+    expect(payload.installment).toBe(false);
+  });
+
+  it('3B status/refresh/history endpoints hit the documented member paths', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, message: 'ok', token: 'tok-8' }),
+      )
+      .mockImplementation(async () => jsonResponse({ success: true }));
+
+    const provider = new MyFreeScoreNowProvider(
+      makeConfig({ MFSN_CLIENT_TOKEN: 'ctok' }),
+    );
+    await provider.getMember3BStatus('m@example.com');
+    await provider.refreshMember3BReport('m@example.com');
+    await provider.getMember3BHistory('m@example.com');
+
+    const urls = fetchMock.mock.calls.slice(1).map((c) => c[0]);
+    expect(urls).toEqual([
+      'https://uat-api.myfreescorenow.com/api/auth/member/3B/status-check',
+      'https://uat-api.myfreescorenow.com/api/auth/member/3B/refresh',
+      'https://uat-api.myfreescorenow.com/api/auth/member/3B/check-history',
+    ]);
+    // these carry the client token in the JSON body per vendor schema
+    const payload = JSON.parse(fetchMock.mock.calls[1][1].body as string);
+    expect(payload.client_token).toBe('ctok');
+  });
+
+  it('3B print uses form-data encoding per vendor docs', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        jsonResponse({ success: true, message: 'ok', token: 'tok-9' }),
+      )
+      .mockImplementation(async () => jsonResponse({ success: true }));
+
+    const provider = new MyFreeScoreNowProvider(
+      makeConfig({ MFSN_CLIENT_TOKEN: 'ctok' }),
+    );
+    await provider.getMember3BPrint('m@example.com');
+
+    const [url, init] = fetchMock.mock.calls[1];
+    expect(url).toBe(
+      'https://uat-api.myfreescorenow.com/api/auth/3B/epicpro/print',
+    );
+    expect((init.headers as Record<string, string>)['Content-Type']).toBe(
+      'application/x-www-form-urlencoded',
     );
   });
 });

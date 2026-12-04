@@ -46,7 +46,11 @@ export interface CreditPullRequest {
 }
 
 export interface CreditBureauScore {
-  bureau: 'equifax' | 'experian' | 'transunion';
+  /**
+   * Source bureau. `unknown` covers single-bureau products whose vendor
+   * response does not identify the originating bureau (e.g. MFSN 1B).
+   */
+  bureau: 'equifax' | 'experian' | 'transunion' | 'unknown';
   score: number;
   scoreModel?: string;
   range?: { min: number; max: number };

@@ -1,4 +1,5 @@
 import {
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -45,12 +46,16 @@ export class EnrollmentPaymentDto {
   @Min(2024)
   expiryYear: number;
 
-  @IsIn(['monthly', 'yearly'])
-  term: 'monthly' | 'yearly';
+  /**
+   * Vendor-documented billing frequencies: monthly, quarterly, halfyearly,
+   * annually. `yearly` is NOT a documented value.
+   */
+  @IsIn(['monthly', 'quarterly', 'halfyearly', 'annually'])
+  term: 'monthly' | 'quarterly' | 'halfyearly' | 'annually';
 
-  @IsOptional()
-  @IsString()
-  installment?: string;
+  /** Vendor schema: required boolean — `false` for a standard payment. */
+  @IsBoolean()
+  installment: boolean;
 
   @IsOptional()
   @IsIn(MFSN_ENROLLMENT_PRODUCTS)
