@@ -235,6 +235,12 @@ export default function DashboardPage() {
                 Manage Debts
               </a>
               <a
+                href="/dashboard/credit"
+                className="block w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-center"
+              >
+                Credit Monitoring
+              </a>
+              <a
                 href="/settings"
                 className="block w-full py-2 px-4 bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md hover:bg-zinc-300 dark:hover:bg-zinc-600 text-center"
               >
@@ -283,6 +289,13 @@ export default function DashboardPage() {
               >
                 <span className="text-sm text-zinc-600 dark:text-zinc-400">Financial Coaching</span>
                 <span className="text-blue-600 dark:text-blue-400 font-medium">Open Coaching</span>
+              </a>
+              <a
+                href="/dashboard/credit"
+                className="flex items-center justify-between rounded-md -mx-2 px-2 py-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              >
+                <span className="text-sm text-zinc-600 dark:text-zinc-400">Credit Monitoring</span>
+                <span className="text-blue-600 dark:text-blue-400 font-medium">Track Score →</span>
               </a>
             </div>
           </div>
