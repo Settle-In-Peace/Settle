@@ -57,7 +57,7 @@ describe('ReportImportService', () => {
       tradelines: [{ creditor: 'ABC BANK', accountType: 'credit card', balance: 1, originalAmount: null, status: null, paymentStatus: null, accountNumberMasked: null, dateOpened: null, lastPaymentDate: null, monthlyPayment: null }],
     });
     await service.parse('u1', 'x'.repeat(500));
-    expect(llm.chatJson.mock.calls[0][1]).toMatchObject({ timeoutMs: 60000 });
+    expect(llm.chatJson.mock.calls[0][1]).toMatchObject({ timeoutMs: 60000, providerHint: 'gemini-free' });
   });
 
   it('maps LLM infrastructure failure to 503 instead of blaming the report', async () => {

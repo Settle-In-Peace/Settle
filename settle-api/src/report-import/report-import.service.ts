@@ -86,7 +86,16 @@ export class ReportImportService {
             content: `Credit report text${bureauHint ? ` (user says bureau: ${bureauHint})` : ''}:\n\n${source}`,
           },
         ],
-        { maxTokens: 4000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId },
+        {
+          maxTokens: 4000,
+          temperature: 0,
+          timeoutMs: PARSE_TIMEOUT_MS,
+          userId,
+          // Gemini's flash-lite free tier answers this extraction in seconds.
+          // OpenRouter's free reasoning models often burn their budget before
+          // emitting content, so prefer Gemini while retaining full failover.
+          providerHint: 'gemini-free',
+        },
       )) || {};
     } catch (err) {
       if (err instanceof LlmNotConfiguredError) throw err;

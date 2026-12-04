@@ -13,6 +13,12 @@ export interface LlmChatOptions {
   maxTokens?: number;
   /** Per-attempt timeout override for long-running extraction jobs. */
   timeoutMs?: number;
+  /**
+   * Preferred si-gateway provider name (for example `gemini-free`). Sent as
+   * X-SI-Provider; the gateway treats it as a reordering hint only and keeps
+   * the normal provider fallbacks. Ignored by non-SI OpenAI-compatible APIs.
+   */
+  providerHint?: string;
   /** Request response_format: { type: 'json_object' } (OpenAI-compatible) */
   jsonMode?: boolean;
   /**
@@ -161,6 +167,9 @@ export class LlmClientService {
             'Content-Type': 'application/json',
             // Shared si-gateway routing — harmless on providers that ignore it.
             'x-si-app': 'settle',
+            ...(options.providerHint
+              ? { 'x-si-provider': options.providerHint }
+              : {}),
             ...(options.userId
               ? { 'x-si-user': String(options.userId) }
               : {}),
