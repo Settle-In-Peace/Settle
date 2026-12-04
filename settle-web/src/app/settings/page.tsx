@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { startRegistration } from '@simplewebauthn/browser';
 import { getAuthenticatedApi } from '../../lib/api';
 import { getStoredToken, getStoredRefreshToken, getStoredUser, clearAuth, isAuthenticated } from '../../lib/authUtils';
-import FirebasePhoneVerify from '../../components/FirebasePhoneVerify';
 
 interface UserProfile {
   id: string;
@@ -445,21 +444,13 @@ export default function SettingsPage() {
                           Unverified
                         </span>
                         {!phoneOtpSent && (
-                          process.env.NEXT_PUBLIC_FIREBASE_API_KEY ? (
-                            <FirebasePhoneVerify
-                              phone={editForm.phone}
-                              token={getStoredToken()}
-                              onVerified={() => setUser(prev => prev ? { ...prev, phoneVerified: true } : prev)}
-                            />
-                          ) : (
-                            <button
-                              onClick={handleSendPhoneOtp}
-                              disabled={phoneVerifying}
-                              className="text-sm text-blue-600 hover:underline disabled:opacity-50"
-                            >
-                              {phoneVerifying ? 'Sending...' : 'Verify phone number'}
-                            </button>
-                          )
+                          <button
+                            onClick={handleSendPhoneOtp}
+                            disabled={phoneVerifying}
+                            className="text-sm text-blue-600 hover:underline disabled:opacity-50"
+                          >
+                            {phoneVerifying ? 'Sending...' : 'Verify phone number'}
+                          </button>
                         )}
                       </>
                     )}
