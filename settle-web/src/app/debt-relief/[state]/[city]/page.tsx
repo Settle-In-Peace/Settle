@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getStateBySlug } from '../../../../content/states';
 import { getAllCitySlugs, getCity, getCitiesByState } from '../../../../content/cities';
+import { getCfpbStateStats, getCfpbGeneratedAt } from '../../../../content/cfpb-stats';
 
 export function generateStaticParams() {
   return getAllCitySlugs();
@@ -182,6 +183,33 @@ export default async function CityDebtReliefPage({ params }: Props) {
             </p>
           </div>
         )}
+
+        {/* CFPB stats cross-reference — renders only when state data exists */}
+        {(() => {
+          const cfpb = getCfpbStateStats(s.abbr);
+          if (!cfpb || cfpb.totalComplaints === 0) return null;
+          const generatedAt = getCfpbGeneratedAt();
+          const fmtDate = new Date(`${generatedAt}T00:00:00`).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          });
+          return (
+            <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-4">
+              For wider context, consumers across {s.name} filed{' '}
+              <strong>{cfpb.totalComplaints.toLocaleString('en-US')} debt-collection
+              complaints</strong> with the federal Consumer Financial Protection Bureau in the twelve
+              months ending {fmtDate} — the {s.name} guide breaks down the most-reported issues and
+              most-complained-about companies.{' '}
+              <Link
+                href={`/debt-relief/${s.slug}`}
+                className="text-blue-600 dark:text-blue-400 underline"
+              >
+                See the {s.name} CFPB complaint data →
+              </Link>
+            </p>
+          );
+        })()}
 
         <h2 className="text-2xl font-black text-black dark:text-white mt-10 mb-4">
           Your debt relief options in {c.name}

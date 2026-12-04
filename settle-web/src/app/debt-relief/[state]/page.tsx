@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getAllStateSlugs, getStateBySlug, STATES } from '../../../content/states';
 import { getCitiesByState } from '../../../content/cities';
+import { getCfpbStateStats, getCfpbNational, getCfpbGeneratedAt } from '../../../content/cfpb-stats';
 
 export function generateStaticParams() {
   return getAllStateSlugs().map((state) => ({ state }));
@@ -185,6 +186,96 @@ export default async function StateDebtReliefPage({ params }: Props) {
             </p>
           </div>
         )}
+
+        {/* CFPB complaint stats — renders only when data exists for this state */}
+        {(() => {
+          const cfpb = getCfpbStateStats(s.abbr);
+          if (!cfpb || cfpb.totalComplaints === 0) return null;
+          const national = getCfpbNational();
+          const generatedAt = getCfpbGeneratedAt();
+          const sharePct =
+            national && national.totalComplaints > 0
+              ? ((cfpb.totalComplaints / national.totalComplaints) * 100).toFixed(1)
+              : null;
+          const fmtDate = new Date(`${generatedAt}T00:00:00`).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+          });
+          return (
+            <>
+              <h2 className="text-2xl font-black text-black dark:text-white mt-10 mb-4">
+                What {s.name} consumers report to the CFPB
+              </h2>
+              <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-4">
+                In the twelve months ending {fmtDate}, consumers in {s.name} filed{' '}
+                <strong>{cfpb.totalComplaints.toLocaleString('en-US')} complaints</strong> about debt
+                collection with the Consumer Financial Protection Bureau
+                {sharePct && national ? (
+                  <>
+                    {' '}— about {sharePct}% of the{' '}
+                    {national.totalComplaints.toLocaleString('en-US')} filed nationwide in the same
+                    period
+                  </>
+                ) : null}
+                .
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2 mb-4">
+                {cfpb.topIssues.length > 0 && (
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-5">
+                    <h3 className="font-bold text-black dark:text-white mb-2">
+                      Most-reported issues in {s.name}
+                    </h3>
+                    <ol className="list-decimal pl-5 space-y-1 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      {cfpb.topIssues.slice(0, 3).map((i) => (
+                        <li key={i.name}>
+                          {i.name}{' '}
+                          <span className="text-zinc-500 dark:text-zinc-500">
+                            ({i.count.toLocaleString('en-US')})
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+                {cfpb.topCompanies.length > 0 && (
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-5">
+                    <h3 className="font-bold text-black dark:text-white mb-2">
+                      Most-complained-about companies in {s.name}
+                    </h3>
+                    <ol className="list-decimal pl-5 space-y-1 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                      {cfpb.topCompanies.slice(0, 3).map((co) => (
+                        <li key={co.name}>
+                          {co.name}{' '}
+                          <span className="text-zinc-500 dark:text-zinc-500">
+                            ({co.count.toLocaleString('en-US')})
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-4">
+                Source:{' '}
+                <a
+                  href="https://www.consumerfinance.gov/data-research/consumer-complaints/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 dark:text-blue-400 underline"
+                >
+                  CFPB Consumer Complaint Database
+                </a>
+                , data as of {fmtDate}.
+              </p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed mb-4">
+                Complaint figures are unverified consumer allegations — the CFPB does not verify all
+                the facts alleged in each complaint, and a high complaint count is not proof of
+                wrongdoing by any company. This data is provided for general educational context only.
+              </p>
+            </>
+          );
+        })()}
 
         <h2 className="text-2xl font-black text-black dark:text-white mt-10 mb-4">
           Your debt relief options in {s.name}
