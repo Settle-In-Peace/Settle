@@ -47,6 +47,41 @@ export default function LearnPage() {
         </div>
       </section>
 
+      {/* Video library entry point */}
+      <section className="px-4 pt-12 bg-white dark:bg-black">
+        <div className="max-w-5xl mx-auto">
+          <Link
+            href="/learn/videos"
+            className="group flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-100 dark:border-zinc-800 p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all"
+          >
+            <div className="shrink-0 w-14 h-14 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center">
+              <svg
+                className="w-7 h-7 text-white"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="M8 5.14v14l11-7-11-7z" />
+              </svg>
+            </div>
+            <div className="flex-1">
+              <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wide mb-1">
+                New — Video Library
+              </p>
+              <h2 className="text-lg font-bold text-black dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                Debt and credit tactics in 90 seconds or less
+              </h2>
+              <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                Short videos, full transcripts, one concrete tactic each — all free.
+              </p>
+            </div>
+            <span className="shrink-0 text-blue-600 dark:text-blue-400 font-semibold text-sm">
+              Watch now →
+            </span>
+          </Link>
+        </div>
+      </section>
+
       {/* Featured article */}
       <section className="py-16 px-4 bg-white dark:bg-black">
         <div className="max-w-5xl mx-auto">
