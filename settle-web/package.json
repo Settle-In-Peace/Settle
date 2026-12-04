@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@settle/shared-sdk": "workspace:*",
-    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/browser": "^14.0.0",
     "@stripe/react-stripe-js": "^6.7.0",
     "@stripe/stripe-js": "^9.9.0",
     "jspdf": "^4.2.1",
