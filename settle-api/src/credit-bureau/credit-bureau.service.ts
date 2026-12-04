@@ -1,11 +1,14 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import {
+  InjectRepository } from '@nestjs/typeorm';
+import {
+  Repository } from 'typeorm';
 import {
   CreditProvider,
   CreditPullRequest,
@@ -17,14 +20,18 @@ import {
   MfsnUpstreamError,
   MyFreeScoreNowProvider,
 } from './providers/myfreescorenow.provider';
-import { SmartCreditProvider } from './providers/smartcredit.provider';
-import { PullCreditDto } from './dto/pull-credit.dto';
+import {
+  SmartCreditProvider } from './providers/smartcredit.provider';
+import {
+  PullCreditDto } from './dto/pull-credit.dto';
 import {
   SendEnrollmentLinkDto,
   StartEnrollmentDto,
 } from './dto/start-enrollment.dto';
-import { EnrollmentPaymentDto } from './dto/payment.dto';
-import { MemberReportDto } from './dto/member-report.dto';
+import {
+  EnrollmentPaymentDto } from './dto/payment.dto';
+import {
+  MemberReportDto } from './dto/member-report.dto';
 import {
   CreditReport,
   CreditReportStatus,
@@ -66,10 +73,17 @@ export class CreditBureauService {
 
   /** Translate provider errors into HTTP semantics. */
   private translateError(err: unknown): never {
-    if (
-      err instanceof MfsnNotConfiguredError ||
-      err instanceof MfsnUpstreamError
-    ) {
+    if (err instanceof MfsnNotConfiguredError) {
+      throw new ServiceUnavailableException((err as Error).message);
+    }
+    if (err instanceof MfsnUpstreamError) {
+      // Truthful semantics: an upstream 4xx is a REJECTION of the submitted
+      // data (declined card, identity data refused), not a service outage —
+      // surface it as a 400 so consumers get the vendor's reason instead of
+      // a misleading "unavailable". Real outages/timeouts stay 503.
+      if (err.status && err.status >= 400 && err.status < 500) {
+        throw new BadRequestException((err as Error).message);
+      }
       throw new ServiceUnavailableException((err as Error).message);
     }
     throw err;
