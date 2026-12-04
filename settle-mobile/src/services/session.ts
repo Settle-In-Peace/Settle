@@ -159,6 +159,50 @@ export async function removeToken(): Promise<void> {
   await AsyncStorage.removeItem(USER_KEY).catch(() => {});
 }
 
+// ---- session-expired notifications -----------------------------------------
+
+type SessionExpiredListener = () => void;
+const sessionExpiredListeners = new Set<SessionExpiredListener>();
+
+/**
+ * Subscribe to "the stored session is confirmed dead" — the refresh token was
+ * rejected (401/403) or is itself expired, so every authenticated request
+ * will keep failing. App.tsx routes back to the login stack on this event;
+ * without it a server-revoked session (password reset elsewhere, account
+ * deletion on another device) stranded the user on screens that can only
+ * show errors until they manually logged out.
+ */
+export function onSessionExpired(listener: SessionExpiredListener): () => void {
+  sessionExpiredListeners.add(listener);
+  return () => {
+    sessionExpiredListeners.delete(listener);
+  };
+}
+
+/**
+ * Clear dead credentials and notify listeners. Only invoked on CONFIRMED
+ * auth death — never on network/5xx blips (those keep the session).
+ */
+async function killSession(expectedRefreshToken: string | null): Promise<void> {
+  const [currentRefresh, currentAccess] = await Promise.all([
+    getRefreshToken().catch(() => null),
+    getToken().catch(() => null),
+  ]);
+  // A concurrent login may have already stored a NEW pair — only clear when
+  // the rejected credential is still what's on disk.
+  if (expectedRefreshToken && currentRefresh !== expectedRefreshToken) return;
+  // Nothing stored = already signed out; no churn, nothing to announce.
+  if (!currentRefresh && !currentAccess) return;
+  await removeToken().catch(() => {});
+  sessionExpiredListeners.forEach((cb) => {
+    try {
+      cb();
+    } catch {
+      /* a bad listener must not break the refresh path */
+    }
+  });
+}
+
 // ---- refresh --------------------------------------------------------------
 
 let refreshing: Promise<string | null> | null = null;
@@ -168,14 +212,19 @@ let refreshing: Promise<string | null> | null = null;
  * share one request — critical because the server rotates (revokes) the
  * presented refresh token, so a second concurrent call would 401.
  * Returns null when the refresh token is absent/expired/revoked (real
- * sign-out); THROWS on network/5xx so callers can decide (usually: keep the
- * stale token and mark the session unverified).
+ * sign-out — credentials are cleared and listeners notified); THROWS on
+ * network/5xx so callers can decide (usually: keep the stale token and mark
+ * the session unverified).
  */
 export function refreshTokens(): Promise<string | null> {
   if (!refreshing) {
     refreshing = (async () => {
       const refreshToken = await getRefreshToken();
-      if (!refreshToken || isJwtExpired(refreshToken)) return null;
+      if (!refreshToken || isJwtExpired(refreshToken)) {
+        // Session can't be recovered — converge to signed-out.
+        await killSession(refreshToken);
+        return null;
+      }
       // Bounded wait — every API request awaits this via getFreshToken, so a
       // stalled socket without a timeout would hang the whole app's network.
       const controller = new AbortController();
@@ -193,7 +242,10 @@ export function refreshTokens(): Promise<string | null> {
       }
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        if (res.status === 401 || res.status === 403) return null; // revoked — real sign-out
+        if (res.status === 401 || res.status === 403) {
+          await killSession(refreshToken); // revoked — real sign-out
+          return null;
+        }
         throw new Error(`Token refresh failed: ${res.status}`);
       }
       if (!data?.accessToken) return null;

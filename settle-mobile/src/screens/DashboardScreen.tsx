@@ -20,7 +20,8 @@ function getDisplayName(user: User | null): string {
   if (user.firstName || user.lastName) {
     return `${user.firstName || ''} ${user.lastName || ''}`.trim();
   }
-  return user.name || user.email.split('@')[0];
+  // A malformed cached profile (missing email) must not crash the render.
+  return user.name || user.email?.split('@')[0] || 'there';
 }
 
 interface DashboardScreenProps {

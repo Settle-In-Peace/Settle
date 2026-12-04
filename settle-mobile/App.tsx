@@ -7,7 +7,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SplashScreen from 'expo-splash-screen';
 import AppNavigator from './src/navigation/AppNavigator';
 import OnboardingScreen, { ONBOARD_KEY } from './src/screens/OnboardingScreen';
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { restoreSession, User } from './src/services/auth';
+import { onSessionExpired } from './src/services/session';
 import { colors } from './src/theme/colors';
 
 // Keep the native splash up until the stored session + onboarding flag resolve.
@@ -56,6 +58,12 @@ export default function App() {
   // the app boots into last-known state instead of signing the user out.
   const [unverified, setUnverified] = useState(false);
 
+  // A server-revoked session (password reset on another device, account
+  // deletion, refresh-token rotation expiry) surfaces here once the refresh
+  // is actually rejected — converge to the login stack instead of leaving
+  // the user stranded on screens that can only fail.
+  useEffect(() => onSessionExpired(() => setUser(null)), []);
+
   useEffect(() => {
     async function init() {
       // Boot must ALWAYS settle — a thrown restore (corrupted storage, edge
@@ -89,22 +97,24 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {!onboarded ? (
-        <OnboardingScreen onDone={() => setOnboarded(true)} />
-      ) : (
-        <View style={styles.app}>
-          {unverified && (
-            <View style={styles.offline}>
-              <Text style={styles.offlineText}>
-                You&apos;re offline — showing saved data.
-              </Text>
-            </View>
-          )}
-          <NavigationContainer linking={linking}>
-            <AppNavigator user={user} setUser={setUser} />
-          </NavigationContainer>
-        </View>
-      )}
+      <ErrorBoundary>
+        {!onboarded ? (
+          <OnboardingScreen onDone={() => setOnboarded(true)} />
+        ) : (
+          <View style={styles.app}>
+            {unverified && (
+              <View style={styles.offline}>
+                <Text style={styles.offlineText}>
+                  You&apos;re offline — showing saved data.
+                </Text>
+              </View>
+            )}
+            <NavigationContainer linking={linking}>
+              <AppNavigator user={user} setUser={setUser} />
+            </NavigationContainer>
+          </View>
+        )}
+      </ErrorBoundary>
     </SafeAreaProvider>
   );
 }

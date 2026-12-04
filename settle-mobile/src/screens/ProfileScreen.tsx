@@ -16,7 +16,8 @@ function getDisplayName(user: User | null): string {
   if (user.firstName || user.lastName) {
     return `${user.firstName || ''} ${user.lastName || ''}`.trim();
   }
-  return user.name || user.email.split('@')[0];
+  // A malformed cached profile (missing email) must not crash the render.
+  return user.name || user.email?.split('@')[0] || 'there';
 }
 
 export default function ProfileScreen({ user, setUser, navigation }: ProfileScreenProps & { navigation?: any }) {
@@ -27,8 +28,13 @@ export default function ProfileScreen({ user, setUser, navigation }: ProfileScre
   const nav = navigation ?? hookNav;
 
   async function handleLogout() {
-    await logout();
-    setUser(null);
+    try {
+      await logout();
+    } finally {
+      // Even if storage cleanup throws, route to the login stack — a stuck
+      // session is worse than a stale cached profile.
+      setUser(null);
+    }
   }
 
   async function confirmDelete() {
