@@ -18,8 +18,11 @@ export class RegisterDto {
   @IsOptional()
   lastName?: string;
 
-  @IsOptional()
-  phone?: string;
+  @IsNotEmpty({ message: 'Phone number is required' })
+  @Matches(/^\+?[0-9][0-9\s().-]{6,19}$/, {
+    message: 'Phone number must include a country code and contain only valid phone characters',
+  })
+  phone: string;
 
   @IsOptional()
   @IsBoolean()

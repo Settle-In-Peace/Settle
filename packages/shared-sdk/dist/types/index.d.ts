@@ -4,6 +4,8 @@ export interface User {
     name: string;
     role: string;
     phone?: string;
+    phoneVerified?: boolean;
+    phoneVerifiedAt?: string;
     address?: string;
     createdAt: string;
     updatedAt: string;
@@ -22,7 +24,7 @@ export interface RegisterData {
     email: string;
     password: string;
     name: string;
-    phone?: string;
+    phone: string;
 }
 export interface ApiError {
     message: string;

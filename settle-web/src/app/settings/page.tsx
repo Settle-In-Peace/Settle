@@ -14,6 +14,7 @@ interface UserProfile {
   lastName?: string;
   phone?: string;
   phoneVerified?: boolean;
+  phoneVerifiedAt?: string;
   emailVerified?: boolean;
   emailNotifications?: boolean;
   smsNotifications?: boolean;
@@ -115,6 +116,19 @@ export default function SettingsPage() {
     }
   }, [activeTab, fetchSessions]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('verifyPhone') === '1') {
+      setActiveTab('security');
+      const otpAlreadySent = params.get('otpSent') === '1';
+      setPhoneOtpSent(otpAlreadySent);
+      if (otpAlreadySent) {
+        setPhoneVerifyInfo('Enter the verification code we texted to your phone. If it does not arrive, use Resend code below.');
+      }
+    }
+  }, []);
+
   const handleLogout = async () => {
     const refreshToken = getStoredRefreshToken();
     if (refreshToken) {
@@ -158,7 +172,7 @@ export default function SettingsPage() {
     setPhoneVerifyInfo('');
     try {
       const apiCall = getApiCall();
-      const res = await apiCall<{ success: boolean; message: string; devCode?: string }>('/auth/send-phone-otp', { method: 'POST' });
+      const res = await apiCall<{ success: boolean; message: string; devCode?: string }>('/auth/phone/send-verification', { method: 'POST' });
       if (res.success) {
         setPhoneOtpSent(true);
         setPhoneVerifyInfo(res.devCode
@@ -301,7 +315,7 @@ export default function SettingsPage() {
     setPhoneVerifyError('');
     try {
       const apiCall = getApiCall();
-      const res = await apiCall<{ success: boolean; message: string }>('/auth/verify-phone-otp', {
+      const res = await apiCall<{ success: boolean; message: string }>('/auth/phone/verify', {
         method: 'POST',
         body: JSON.stringify({ code: phoneOtpCode }),
       });
@@ -520,6 +534,92 @@ export default function SettingsPage() {
           <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-md p-6">
             <h2 className="text-lg font-semibold mb-4 text-black dark:text-white">Security Settings</h2>
             <div className="space-y-4">
+              <div className="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-md">
+                <div className="flex items-center justify-between mb-2">
+                  <div>
+                    <p className="font-medium text-black dark:text-white">Phone Verification</p>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                      Verify your phone number with a one-time SMS code
+                    </p>
+                  </div>
+                  {user?.phoneVerified ? (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 text-xs font-medium rounded-full">
+                      Verified
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 px-2 py-1 bg-amber-100 dark:bg-amber-900 text-amber-700 dark:text-amber-300 text-xs font-medium rounded-full">
+                      Unverified
+                    </span>
+                  )}
+                </div>
+
+                {!user?.phone ? (
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    Add a phone number in Profile Settings first, then return here to verify it.
+                  </p>
+                ) : user?.phoneVerified ? (
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    {user.phone} is verified{user.phoneVerifiedAt ? ` as of ${new Date(user.phoneVerifiedAt).toLocaleDateString()}` : ''}.
+                  </p>
+                ) : (
+                  <div className="mt-3 space-y-3">
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                      We&apos;ll send a 6-digit code to <strong className="text-zinc-800 dark:text-zinc-200">{user.phone}</strong>.
+                    </p>
+                    {phoneOtpSent && (
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        value={phoneOtpCode}
+                        onChange={(e) => setPhoneOtpCode(e.target.value.replace(/\D/g, ''))}
+                        placeholder="Enter 6-digit code"
+                        className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-900 dark:text-white text-center text-lg tracking-widest font-bold"
+                      />
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {phoneOtpSent ? (
+                        <>
+                          <button
+                            onClick={handleVerifyPhoneOtp}
+                            disabled={phoneVerifying || phoneOtpCode.length !== 6}
+                            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm disabled:opacity-50"
+                          >
+                            {phoneVerifying ? 'Verifying...' : 'Verify Phone'}
+                          </button>
+                          <button
+                            onClick={handleSendPhoneOtp}
+                            disabled={phoneVerifying}
+                            className="px-4 py-2 border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 rounded-md text-sm disabled:opacity-50"
+                          >
+                            Resend code
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          onClick={handleSendPhoneOtp}
+                          disabled={phoneVerifying}
+                          className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm disabled:opacity-50"
+                        >
+                          {phoneVerifying ? 'Sending...' : 'Send verification code'}
+                        </button>
+                      )}
+                    </div>
+                    {phoneVerifyInfo && (
+                      <div className="p-2 bg-blue-50 dark:bg-blue-950 border border-blue-200 dark:border-blue-800 rounded text-sm text-blue-700 dark:text-blue-300">
+                        {phoneVerifyInfo}
+                      </div>
+                    )}
+                    {phoneVerifyError && (
+                      <div className="p-2 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded text-sm text-red-700 dark:text-red-300">
+                        {phoneVerifyError}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <div className="flex items-center justify-between p-4 bg-zinc-50 dark:bg-zinc-800 rounded-md">
                 <div>
                   <p className="font-medium text-black dark:text-white">Change Password</p>

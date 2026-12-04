@@ -12,6 +12,16 @@ type RegisterScreenProps = NativeStackScreenProps<AuthStackParamList, 'Register'
   setUser: (user: User | null) => void;
 };
 
+// Mirrors the web registration rule: international numbers need a leading
+// plus; US/Canada local and national formats are accepted and normalized by
+// the API to E.164.
+function isValidPhoneInput(value: string): boolean {
+  const trimmed = value.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (trimmed.startsWith('+')) return /^[1-9]\d{7,14}$/.test(digits);
+  return /^1\d{10}$/.test(digits) || /^[2-9]\d{9}$/.test(digits);
+}
+
 export default function RegisterScreen({ navigation, setUser }: RegisterScreenProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,6 +48,10 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
 
   async function handleRegister(wantPasskey: boolean) {
     setError('');
+    if (!isValidPhoneInput(phone)) {
+      setError('Enter a valid phone number with country code (for example +1 555 123 4567).');
+      return;
+    }
     setLoading(true);
     try {
       const response = await register({ email, password, name, phone });
@@ -153,10 +167,10 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
 
         <Input label="Full name" placeholder="Jane Doe" value={name} onChangeText={setName} />
         <Input label="Email" placeholder="you@example.com" value={email} onChangeText={setEmail} keyboardType="email-address" />
-        <Input label="Phone (optional)" placeholder="(555) 123-4567" value={phone} onChangeText={setPhone} />
+        <Input label="Phone (required)" placeholder="+1 555 123 4567" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         <Input label="Password" placeholder="8+ chars, upper, lower, number, symbol" value={password} onChangeText={setPassword} secureTextEntry />
 
-        <Button title={loading ? 'Creating...' : 'Create Account'} onPress={() => handleRegister(false)} disabled={loading || !email || !password || !name} />
+        <Button title={loading ? 'Creating...' : 'Create Account'} onPress={() => handleRegister(false)} disabled={loading || !email || !password || !name || !phone.trim()} />
 
         {isPasskeySupported() && (
           <>
@@ -168,7 +182,7 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
             <Button
               title="Create Account with Passkey"
               onPress={() => handleRegister(true)}
-              disabled={loading || !email || !password || !name}
+              disabled={loading || !email || !password || !name || !phone.trim()}
             />
             <Text style={styles.passkeyHint}>
               After email verification, Face ID sets up a passkey so you can sign in without a password.

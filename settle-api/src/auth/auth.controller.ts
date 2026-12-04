@@ -142,10 +142,28 @@ export class AuthController {
     return this.authService.sendPhoneOtp(req.user.sub);
   }
 
+  // Canonical phone-verification route. send-phone-otp remains as a backward-
+  // compatible alias for clients already using it.
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 3, ttl: 60000 } }) // 3 per minute
+  @Post('phone/send-verification')
+  async sendPhoneVerification(@Request() req) {
+    return this.authService.sendPhoneOtp(req.user.sub);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 per minute
   @Post('verify-phone-otp')
   async verifyPhoneOtp(@Request() req, @Body() body: { code: string }) {
+    return this.authService.verifyPhoneOtp(req.user.sub, body.code);
+  }
+
+  // Canonical phone-verification route. verify-phone-otp remains as a
+  // backward-compatible alias for clients already using it.
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 per minute
+  @Post('phone/verify')
+  async verifyPhoneVerification(@Request() req, @Body() body: { code: string }) {
     return this.authService.verifyPhoneOtp(req.user.sub, body.code);
   }
 

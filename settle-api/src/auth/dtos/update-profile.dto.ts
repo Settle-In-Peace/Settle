@@ -1,4 +1,4 @@
-import { IsBoolean, IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsOptional, IsString, Matches } from 'class-validator';
 
 export class UpdateProfileDto {
   @IsOptional()
@@ -15,6 +15,9 @@ export class UpdateProfileDto {
 
   @IsOptional()
   @IsString()
+  @Matches(/^\+?[0-9][0-9\s().-]{6,19}$/, {
+    message: 'Phone number must include a country code and contain only valid phone characters',
+  })
   phone?: string;
 
   @IsOptional()

@@ -69,6 +69,8 @@ export class WebAuthnService {
       user: {
         id: user.id, email: user.email, role: payload.role,
         firstName: payload.firstName, lastName: payload.lastName, phone: payload.phone,
+        phoneVerified: user.phoneVerified ?? false,
+        phoneVerifiedAt: user.phoneVerifiedAt,
         createdAt: (user as any).createdAt,
       },
     };

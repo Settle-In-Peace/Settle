@@ -7,7 +7,7 @@ interface InputProps extends TextInputProps {
   value: string;
   onChangeText: (text: string) => void;
   secureTextEntry?: boolean;
-  keyboardType?: 'default' | 'email-address' | 'numeric' | 'decimal-pad';
+  keyboardType?: 'default' | 'email-address' | 'numeric' | 'decimal-pad' | 'phone-pad';
 }
 
 export function Input({ label, placeholder, value, onChangeText, secureTextEntry, keyboardType = 'default' }: InputProps) {

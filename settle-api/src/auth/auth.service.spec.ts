@@ -29,7 +29,7 @@ jest.mock('../email/email.service', () => ({
 // Mock TelnyxService to avoid loading the Telnyx SDK in tests
 jest.mock('./telnyx.service', () => ({
   TelnyxService: jest.fn().mockImplementation(() => ({
-    sendSms: jest.fn().mockResolvedValue(true),
+    sendOTP: jest.fn().mockResolvedValue({ success: true }),
   })),
 }));
 
@@ -41,6 +41,7 @@ describe('AuthService', () => {
   let jwtService: any;
   let activitiesService: any;
   let emailService: any;
+  let telnyxService: any;
   let webAuthnService: any;
 
   beforeEach(async () => {
@@ -73,6 +74,9 @@ describe('AuthService', () => {
     webAuthnService = {
       removeAllCredentials: jest.fn().mockResolvedValue({ success: true }),
     };
+    telnyxService = {
+      sendOTP: jest.fn().mockResolvedValue({ success: true }),
+    };
     emailService = {
       sendVerificationEmail: jest.fn().mockResolvedValue(true),
       sendPasswordResetEmail: jest.fn().mockResolvedValue(true),
@@ -89,7 +93,7 @@ describe('AuthService', () => {
         { provide: JwtService, useValue: jwtService },
         { provide: ActivitiesService, useValue: activitiesService },
         { provide: EmailService, useValue: emailService },
-        { provide: TelnyxService, useValue: { sendSms: jest.fn().mockResolvedValue(true) } },
+        { provide: TelnyxService, useValue: telnyxService },
         { provide: WebAuthnService, useValue: webAuthnService },
       ],
     }).compile();
@@ -131,6 +135,7 @@ describe('AuthService', () => {
         const dto: RegisterDto = {
           email: 'new@test.com',
           password: 'StrongP@ss1',
+          phone: '+15551234567',
           firstName: 'New',
           lastName: 'User',
         };
@@ -149,9 +154,53 @@ describe('AuthService', () => {
         const dto: RegisterDto = {
           email: 'dup@test.com',
           password: 'StrongP@ss1',
+          phone: '+15551234567',
         };
 
         await expect(service.register(dto)).rejects.toThrow(UnauthorizedException);
+      });
+
+      it('rejects registration without a phone number', async () => {
+        usersRepository.findOne.mockResolvedValue(null);
+
+        const dto = {
+          email: 'missing-phone@test.com',
+          password: 'StrongP@ss1',
+        } as RegisterDto;
+
+        await expect(service.register(dto)).rejects.toThrow(BadRequestException);
+        expect(usersRepository.save).not.toHaveBeenCalled();
+      });
+
+      it('rejects registration with an ambiguous or invalid phone number', async () => {
+        usersRepository.findOne.mockResolvedValue(null);
+
+        const dto: RegisterDto = {
+          email: 'bad-phone@test.com',
+          password: 'StrongP@ss1',
+          phone: '12345',
+        };
+
+        await expect(service.register(dto)).rejects.toThrow(BadRequestException);
+        expect(usersRepository.save).not.toHaveBeenCalled();
+      });
+
+      it('normalizes a formatted US phone number before saving', async () => {
+        usersRepository.findOne.mockResolvedValue(null);
+        const createdUser = { id: 'new-user-id', email: 'phone@test.com', role: 'customer' };
+        usersRepository.create.mockReturnValue(createdUser);
+        usersRepository.save.mockResolvedValue(createdUser);
+
+        const result = await service.register({
+          email: 'phone@test.com',
+          password: 'StrongP@ss1',
+          phone: '(555) 123-4567',
+        });
+
+        expect(result.success).toBe(true);
+        expect(usersRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({ phone: '+15551234567' }),
+        );
       });
     });
 
@@ -272,6 +321,7 @@ describe('AuthService', () => {
       const dto: RegisterDto = {
         email: 'pw1@test.com',
         password: 'alllowercase1!',
+        phone: '+15551234567',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -283,6 +333,7 @@ describe('AuthService', () => {
       const dto: RegisterDto = {
         email: 'pw2@test.com',
         password: 'ALLUPPERCASE1!',
+        phone: '+15551234567',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -294,6 +345,7 @@ describe('AuthService', () => {
       const dto: RegisterDto = {
         email: 'pw3@test.com',
         password: 'NoNumbersHere!',
+        phone: '+15551234567',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -305,6 +357,7 @@ describe('AuthService', () => {
       const dto: RegisterDto = {
         email: 'pw4@test.com',
         password: 'NoSpecialChar1',
+        phone: '+15551234567',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -316,6 +369,7 @@ describe('AuthService', () => {
       const dto: RegisterDto = {
         email: 'pw5@test.com',
         password: 'Sh0rt!',
+        phone: '+15551234567',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -330,6 +384,7 @@ describe('AuthService', () => {
       const dto: RegisterDto = {
         email: 'pw6@test.com',
         password: 'Str0ngP@ss!',
+        phone: '+15551234567',
       };
 
       const result = await service.register(dto);
@@ -394,9 +449,97 @@ describe('AuthService', () => {
     });
   });
 
+  // ═════════════════════════════════════════════════════════════════════
+  // 4. PHONE OTP VERIFICATION
+  // ═════════════════════════════════════════════════════════════════════
+  describe('phone OTP verification', () => {
+    it('normalizes the account phone, stores a bounded OTP, and sends it through Telnyx', async () => {
+      const user = await createMockUser({ phone: '(555) 123-4567' });
+      usersRepository.findOne.mockResolvedValue(user);
+      usersRepository.update.mockResolvedValue(true);
+
+      const result = await service.sendPhoneOtp(user.id);
+
+      expect(result.success).toBe(true);
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        user.id,
+        expect.objectContaining({
+          phone: '+15551234567',
+          phoneOtpCode: expect.stringMatching(/^\d{6}$/),
+          phoneOtpExpires: expect.any(Date),
+          phoneOtpAttempts: 0,
+        }),
+      );
+      expect(telnyxService.sendOTP).toHaveBeenCalledWith('+15551234567', expect.stringMatching(/^\d{6}$/));
+    });
+
+    it('rejects sending a phone OTP when the stored phone cannot be normalized', async () => {
+      const user = await createMockUser({ phone: '12345' });
+      usersRepository.findOne.mockResolvedValue(user);
+
+      await expect(service.sendPhoneOtp(user.id)).rejects.toThrow(BadRequestException);
+      expect(telnyxService.sendOTP).not.toHaveBeenCalled();
+    });
+
+    it('marks phoneVerified and phoneVerifiedAt after a correct code', async () => {
+      const user = await createMockUser({
+        phone: '+15551234567',
+        phoneOtpCode: '123456',
+        phoneOtpExpires: new Date(Date.now() + 60000),
+        phoneOtpAttempts: 0,
+      });
+      const queryBuilder = {
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue(user),
+      };
+      usersRepository.createQueryBuilder.mockReturnValue(queryBuilder);
+      usersRepository.update.mockResolvedValue(true);
+
+      const result = await service.verifyPhoneOtp(user.id, '123456');
+
+      expect(result.success).toBe(true);
+      expect(usersRepository.update).toHaveBeenCalledWith(
+        user.id,
+        expect.objectContaining({
+          phoneOtpCode: null,
+          phoneOtpExpires: null,
+          phoneOtpAttempts: 0,
+          phoneVerified: true,
+          phoneVerifiedAt: expect.any(Date),
+        }),
+      );
+      expect(activitiesService.createActivity).toHaveBeenCalledWith(
+        user.id,
+        'phone_verified',
+        'User verified phone number',
+        { phone: '+15551234567' },
+      );
+    });
+
+    it('increments attempts and rejects an incorrect phone code', async () => {
+      const user = await createMockUser({
+        phone: '+15551234567',
+        phoneOtpCode: '123456',
+        phoneOtpExpires: new Date(Date.now() + 60000),
+        phoneOtpAttempts: 2,
+      });
+      const queryBuilder = {
+        addSelect: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        getOne: jest.fn().mockResolvedValue(user),
+      };
+      usersRepository.createQueryBuilder.mockReturnValue(queryBuilder);
+      usersRepository.update.mockResolvedValue(true);
+
+      await expect(service.verifyPhoneOtp(user.id, '000000')).rejects.toThrow(UnauthorizedException);
+      expect(usersRepository.update).toHaveBeenCalledWith(user.id, { phoneOtpAttempts: 3 });
+    });
+  });
+
 
   // ═════════════════════════════════════════════════════════════════════
-  // 4. ACCOUNT ERASURE / RESET SESSION INVALIDATION
+  // 5. ACCOUNT ERASURE / RESET SESSION INVALIDATION
   // ═════════════════════════════════════════════════════════════════════
   describe('account erasure lifecycle', () => {
     it('scrubs direct PII, frees the email, revokes refresh sessions, and removes passkeys', async () => {

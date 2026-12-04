@@ -38,6 +38,9 @@ export class User {
   @Column({ name: 'phone_verified', type: 'boolean', default: false, nullable: true })
   phoneVerified?: boolean;
 
+  @Column({ name: 'phone_verified_at', type: 'timestamp', nullable: true })
+  phoneVerifiedAt?: Date;
+
   @Column({ name: 'phone_otp_code', length: 10, nullable: true, select: false })
   phoneOtpCode?: string;
 

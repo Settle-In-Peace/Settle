@@ -103,7 +103,7 @@ export interface RegisterData {
   name?: string;
   firstName?: string;
   lastName?: string;
-  phone?: string;
+  phone: string;
 }
 
 export async function register(data: RegisterData): Promise<AuthResponse> {

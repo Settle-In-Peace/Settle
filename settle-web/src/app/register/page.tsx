@@ -22,6 +22,15 @@ import { API_URL } from '@/lib/apiUrl';
 const safeNextPath = (v: string | null): string | null =>
   v && v.startsWith('/') && !v.startsWith('//') && !/[\s\\]/.test(v) ? v : null;
 
+// Accept international numbers with a leading plus, plus US/Canada local or
+// national formats. The API normalizes these to E.164 before storing/sending.
+const isValidPhoneInput = (value: string): boolean => {
+  const trimmed = value.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  if (trimmed.startsWith('+')) return /^[1-9]\d{7,14}$/.test(digits);
+  return /^1\d{10}$/.test(digits) || /^[2-9]\d{9}$/.test(digits);
+};
+
 export default function RegisterPage() {
   return (
     <Suspense fallback={<LoadingSpinner />}>
@@ -40,6 +49,7 @@ function RegisterContent() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [info, setInfo] = useState('');
@@ -61,6 +71,11 @@ function RegisterContent() {
 
     if (!isValidEmail(email)) {
       setError('Please enter a valid email');
+      return;
+    }
+
+    if (!isValidPhoneInput(phone)) {
+      setError('Please enter a valid phone number. Use your country code (for example +1 555 123 4567).');
       return;
     }
 
@@ -95,7 +110,7 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password, firstName, lastName }),
+        body: JSON.stringify({ email, password, firstName, lastName, phone: phone.trim() }),
       });
 
       if (response.success && response.accessToken) {
@@ -104,7 +119,7 @@ function RegisterContent() {
         setInfo('Account created! You can now add a passkey for faster login.');
         router.push(postSignupPath);
       } else if (response.success && response.requiresVerification && response.email) {
-        const query = new URLSearchParams({ mode: 'otp', email: response.email, sent: '1' });
+        const query = new URLSearchParams({ mode: 'otp', email: response.email, sent: '1', registered: '1' });
         if (response.devCode) query.set('devCode', response.devCode);
         if (next) query.set('next', next);
         router.push(`/login?${query.toString()}`);
@@ -132,6 +147,11 @@ function RegisterContent() {
       return;
     }
 
+    if (!isValidPhoneInput(phone)) {
+      setError('Please enter a valid phone number. Use your country code (for example +1 555 123 4567).');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -149,7 +169,7 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password: tempPassword, firstName, lastName }),
+        body: JSON.stringify({ email, password: tempPassword, firstName, lastName, phone: phone.trim() }),
       });
 
       if (!regRes.success) {
@@ -158,7 +178,7 @@ function RegisterContent() {
       }
 
       if (regRes.requiresVerification && regRes.email) {
-        const query = new URLSearchParams({ mode: 'otp', email: regRes.email, sent: '1' });
+        const query = new URLSearchParams({ mode: 'otp', email: regRes.email, sent: '1', registered: '1' });
         if (regRes.devCode) query.set('devCode', regRes.devCode);
         if (next) query.set('next', next);
         router.push(`/login?${query.toString()}`);
@@ -271,6 +291,22 @@ function RegisterContent() {
               required
               className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
             />
+          </div>
+
+          <div>
+            <label className="block mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Phone Number</label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              required
+              placeholder="+1 555 123 4567"
+              autoComplete="tel"
+              className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
+            />
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              Required for account security. We&apos;ll text you a verification code after email verification.
+            </p>
           </div>
 
           <div>

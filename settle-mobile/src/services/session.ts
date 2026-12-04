@@ -32,6 +32,8 @@ export interface User {
   name?: string;
   role?: string;
   phone?: string;
+  phoneVerified?: boolean;
+  phoneVerifiedAt?: string;
   createdAt?: string;
 }
 

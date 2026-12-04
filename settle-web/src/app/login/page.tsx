@@ -22,6 +22,16 @@ const redirectByRole = (role?: string) => {
   return '/dashboard';
 };
 
+// Phone verification is a soft post-login prompt, not a hard login block:
+// existing users land on Security Settings once and can still navigate away.
+const redirectAfterAuth = (user?: any, phoneOtpSent = false) => {
+  const role = user?.role || 'customer';
+  if (role === 'customer' && !user?.phoneVerified) {
+    return `/settings?verifyPhone=1${phoneOtpSent ? '&otpSent=1' : ''}`;
+  }
+  return redirectByRole(user?.role);
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<AuthMode>('password');
@@ -100,7 +110,7 @@ export default function LoginPage() {
       if (response.success && response.accessToken) {
         storeAuth(response.accessToken, response.user, response.refreshToken);
         trackLogin('password');
-        router.push(redirectByRole(response.user?.role));
+        router.push(redirectAfterAuth(response.user));
       } else if (response.success && response.requiresVerification) {
         setMode('otp');
         setOtpSent(true);
@@ -162,7 +172,7 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await apiCall<{ success: boolean; accessToken?: string; refreshToken?: string; user?: any; error?: string }>('/auth/verify-otp', {
+      const response = await apiCall<{ success: boolean; accessToken?: string; refreshToken?: string; user?: any; requiresPhoneVerification?: boolean; phoneVerificationSent?: boolean; error?: string }>('/auth/verify-otp', {
         method: 'POST',
         body: JSON.stringify({ email, code: otpCode }),
       });
@@ -170,7 +180,7 @@ export default function LoginPage() {
       if (response.success && response.accessToken) {
         storeAuth(response.accessToken, response.user, response.refreshToken);
         trackLogin('otp');
-        router.push(redirectByRole(response.user?.role));
+        router.push(redirectAfterAuth(response.user, !!response.phoneVerificationSent));
       } else {
         setError(response.error || 'Invalid code');
       }
@@ -218,7 +228,7 @@ export default function LoginPage() {
       if (result.success) {
         storeAuth(result.accessToken, result.user, result.refreshToken);
         trackLogin('passkey');
-        router.push(redirectByRole(result.user?.role));
+        router.push(redirectAfterAuth(result.user));
       } else if (result.error?.includes('No passkey registered')) {
         setError('No passkey found for this email. Register a passkey from your account settings first, or use password/OTP login.');
       } else if (result.error?.includes('challenge mismatch')) {

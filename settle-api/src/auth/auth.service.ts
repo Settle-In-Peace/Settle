@@ -175,6 +175,8 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: user.phone,
+        phoneVerified: user.phoneVerified ?? false,
+        phoneVerifiedAt: user.phoneVerifiedAt,
         createdAt: user.createdAt,
       },
     };
@@ -206,6 +208,8 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: user.phone,
+        phoneVerified: user.phoneVerified ?? false,
+        phoneVerifiedAt: user.phoneVerifiedAt,
         createdAt: user.createdAt,
       },
     };
@@ -309,6 +313,11 @@ export class AuthService {
       );
     }
 
+    const normalizedPhone = this.normalizePhoneNumber(registerDto.phone);
+    if (!normalizedPhone) {
+      throw new BadRequestException('A valid phone number with country code is required.');
+    }
+
     const existingUser = await this.usersRepository.findOne({ 
       where: { email: registerDto.email } 
     });
@@ -326,7 +335,7 @@ export class AuthService {
       password: hashedPassword,
       firstName: registerDto.firstName,
       lastName: registerDto.lastName,
-      phone: registerDto.phone,
+      phone: normalizedPhone,
       role: 'customer',
       emailVerified: false,
     });
@@ -481,6 +490,31 @@ export class AuthService {
     return /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(password);
   }
 
+  /**
+   * Normalize common user-entered phone formats to E.164. Numbers without an
+   * explicit country code are treated as US/Canada only when they are 10 or
+   * 11 digits; longer international numbers must include the leading plus so
+   * the country code is unambiguous.
+   */
+  private normalizePhoneNumber(phone?: string | null): string | null {
+    if (!phone || typeof phone !== 'string') return null;
+    const trimmed = phone.trim();
+    if (!trimmed) return null;
+
+    const digits = trimmed.replace(/\D/g, '');
+    if (!digits) return null;
+
+    if (trimmed.startsWith('+')) {
+      return /^[1-9]\d{7,14}$/.test(digits) ? `+${digits}` : null;
+    }
+
+    // US/Canada local or national format: (555) 123-4567 or 1-555-123-4567.
+    if (/^1\d{10}$/.test(digits)) return `+${digits}`;
+    if (/^[2-9]\d{9}$/.test(digits)) return `+1${digits}`;
+
+    return null;
+  }
+
   private generateSecureToken(): string {
     // Generate a cryptographically secure random token
     const array = new Uint32Array(8);
@@ -556,17 +590,30 @@ export class AuthService {
       }
     }
 
-    // Reset phone verification if phone number changed
-    const phoneChanged = updateProfileDto.phone && updateProfileDto.phone !== user.phone;
+    // Reset phone verification if phone number changed. Common formatting is
+    // normalized to E.164 before it is stored or sent to Telnyx.
+    const normalizedPhone = updateProfileDto.phone === undefined
+      ? undefined
+      : this.normalizePhoneNumber(updateProfileDto.phone);
+    if (updateProfileDto.phone !== undefined && !normalizedPhone) {
+      throw new BadRequestException('Phone number must include a valid country code.');
+    }
+    const phoneChanged = normalizedPhone !== undefined && normalizedPhone !== user.phone;
 
     await this.usersRepository.update(userId, {
       firstName: updateProfileDto.firstName,
       lastName: updateProfileDto.lastName,
       email: updateProfileDto.email,
-      phone: updateProfileDto.phone,
+      phone: normalizedPhone,
       emailNotifications: updateProfileDto.emailNotifications,
       smsNotifications: updateProfileDto.smsNotifications,
-      ...(phoneChanged ? { phoneVerified: false } : {}),
+      ...(phoneChanged ? {
+        phoneVerified: false,
+        phoneVerifiedAt: null,
+        phoneOtpCode: null,
+        phoneOtpExpires: null,
+        phoneOtpAttempts: 0,
+      } : {}),
     });
 
     // Log profile update activity
@@ -603,6 +650,7 @@ export class AuthService {
       emailVerificationToken: null,
       emailVerificationExpires: null,
       phoneVerified: false,
+      phoneVerifiedAt: null,
       phoneOtpCode: null,
       phoneOtpExpires: null,
       phoneOtpAttempts: 0,
@@ -732,8 +780,21 @@ export class AuthService {
       { email: user.email },
     );
 
+    // Once email ownership is proven, kick off phone ownership verification
+    // for accounts that have a phone but have not verified it yet. This is
+    // deliberately non-blocking: a carrier/provider hiccup must not prevent
+    // the completed email verification sign-in.
+    const phoneVerificationSent = !user.emailVerified && !!user.phone && !user.phoneVerified;
+    if (phoneVerificationSent) {
+      this.sendPhoneOtp(user.id).catch((err) =>
+        this.logger.warn(`Post-email-verification SMS OTP failed for user ${user.id}: ${err instanceof Error ? err.message : err}`),
+      );
+    }
+
     return {
       success: true,
+      requiresPhoneVerification: !!user.phone && !user.phoneVerified,
+      phoneVerificationSent,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
       expiresIn: tokens.expiresIn,
@@ -744,6 +805,8 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: user.phone,
+        phoneVerified: user.phoneVerified ?? false,
+        phoneVerifiedAt: user.phoneVerifiedAt,
         createdAt: user.createdAt,
       },
     };
@@ -761,21 +824,26 @@ export class AuthService {
     if (!user.phone) {
       throw new BadRequestException('No phone number on file. Please add a phone number first.');
     }
+    const normalizedPhone = this.normalizePhoneNumber(user.phone);
+    if (!normalizedPhone) {
+      throw new BadRequestException('Phone number must include a valid country code before it can be verified.');
+    }
 
     const code = crypto.randomInt(100000, 999999).toString();
     const expires = new Date();
     expires.setMinutes(expires.getMinutes() + 10);
 
     await this.usersRepository.update(userId, {
+      phone: normalizedPhone,
       phoneOtpCode: code,
       phoneOtpExpires: expires,
       phoneOtpAttempts: 0,
     });
 
-    const result = await this.telnyxService.sendOTP(user.phone, code);
+    const result = await this.telnyxService.sendOTP(normalizedPhone, code);
 
     if (!process.env.TELNYX_API_KEY || !process.env.TELNYX_FROM_NUMBER) {
-      this.logger.log(`[DEV SMS] Phone OTP for ${user.phone}: ${code}`);
+      this.logger.log(`[DEV SMS] Phone OTP for ${normalizedPhone}: ${code}`);
       return { success: true, message: 'Verification code sent (dev mode)', devCode: process.env.NODE_ENV === 'development' ? code : undefined };
     }
 
@@ -821,6 +889,7 @@ export class AuthService {
       phoneOtpExpires: null,
       phoneOtpAttempts: 0,
       phoneVerified: true,
+      phoneVerifiedAt: new Date(),
     });
 
     await this.activitiesService.createActivity(
