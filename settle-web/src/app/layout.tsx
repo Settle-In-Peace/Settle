@@ -18,9 +18,9 @@ const geistMono = Geist_Mono({
 
 const SITE_URL = "https://settleinpeace.com";
 const SITE_NAME = "Settle In Peace";
-const DEFAULT_TITLE = "Settle In Peace — Compare Debt Relief Providers Side-by-Side";
+const DEFAULT_TITLE = "Settle In Peace — SI-Powered Credit Dispute Engine & Debt Relief Marketplace";
 const DEFAULT_DESCRIPTION =
-  "The first marketplace for debt relief. Take a free 2-minute assessment, compare providers and their fees side by side, and choose your path to financial peace. No pressure, no obligation.";
+  "Import your credit report and let SI flag questionable items, draft field-specific dispute letters, and mail them certified — you approve everything. Plus a free debt-relief assessment that compares providers side by side.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
