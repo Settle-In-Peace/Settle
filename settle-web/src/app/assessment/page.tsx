@@ -175,7 +175,7 @@ export default function AssessmentPage() {
           </div>
           <h1 className="text-3xl font-bold text-black dark:text-white mb-4">You&apos;re on your way to peace.</h1>
           <p className="text-zinc-600 dark:text-zinc-400 mb-8 text-lg">
-            We&apos;ve matched your profile with qualified debt relief providers. Check your options now.
+            Your assessment is in. Compare your debt relief options — and see what you can do yourself today, free.
           </p>
           <div className="space-y-3">
             {matchCheckoutUrl && (
@@ -190,7 +190,7 @@ export default function AssessmentPage() {
               onClick={() => leadId && router.push(`/compare?leadId=${encodeURIComponent(leadId)}`)}
               className="block w-full py-3 px-6 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 text-lg"
             >
-              See Your Provider Matches →
+              Compare Your Options →
             </button>
             <button
               onClick={() => router.push('/register')}

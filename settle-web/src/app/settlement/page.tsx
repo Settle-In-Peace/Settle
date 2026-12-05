@@ -161,7 +161,7 @@ export default function SettlementPage() {
             </div>
             <h1 className="text-3xl font-bold text-black dark:text-white mb-4">Debt Settlement Program</h1>
             <p className="text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto">
-              You're not enrolled in a debt settlement program yet. Take the free assessment to get matched with a provider who can help you negotiate and settle your debts for less than you owe.
+              You're not enrolled in a debt settlement program yet. Take the free assessment to understand your options — and see what you can do yourself today with our free tools.
             </p>
           </div>
 
@@ -253,7 +253,7 @@ export default function SettlementPage() {
           <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-8 text-center text-white mb-8">
             <h2 className="text-2xl font-bold mb-4">Ready to get started?</h2>
             <p className="text-blue-100 mb-6 max-w-xl mx-auto">
-              Take the free assessment and get matched with a provider today. No credit check, no obligation.
+              Take the free assessment and compare your options. No credit check, no obligation.
             </p>
             <Link
               href="/assessment"
