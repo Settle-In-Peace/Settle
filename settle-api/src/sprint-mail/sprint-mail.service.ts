@@ -17,6 +17,7 @@ import { BUREAU_ADDRESSES } from '../disputes/dispute-letters.service';
 import { DisputesService } from '../disputes/disputes.service';
 import { DisputeLetter } from '../disputes/entities/dispute-letter.entity';
 import { DisputeRoundStatus } from '../disputes/entities/dispute-round.entity';
+import { EmailService } from '../email/email.service';
 import { LobAddress, LobService } from './lob.service';
 import { SprintMailStripeService } from './sprint-mail-stripe.service';
 import { SprintMailLetter, SprintMailLetterStatus } from './entities/sprint-mail-letter.entity';
@@ -99,6 +100,7 @@ export class SprintMailService {
     private readonly disputes: DisputesService,
     private readonly lob: LobService,
     private readonly stripe: SprintMailStripeService,
+    private readonly email: EmailService,
     @InjectRepository(SprintMailOrder) private readonly ordersRepo: Repository<SprintMailOrder>,
     @InjectRepository(SprintMailLetter) private readonly lettersRepo: Repository<SprintMailLetter>,
     @InjectRepository(User) private readonly usersRepo: Repository<User>,
@@ -417,11 +419,44 @@ export class SprintMailService {
     );
 
     const result = await this.submitOrder(order.id);
+    await this.alertOwnerPaidOrder(order, result);
     return { handled: true, fulfilled: true, ...result };
+  }
+
+  /**
+   * Demand-gated fulfillment: while Lob is in test mode, paid orders are
+   * queued (order stays PAID, letters stay PAID) instead of creating
+   * test letters that never mail. Retry submission once LOB_ENV=live.
+   * Set SPRINT_MAIL_TEST_FULFILL=true to allow test-mode letters.
+   */
+  private get allowTestFulfill(): boolean {
+    return (this.configService.get<string>('SPRINT_MAIL_TEST_FULFILL') || '').trim().toLowerCase() === 'true';
+  }
+
+  private async alertOwnerPaidOrder(order: SprintMailOrder, result: { submitted: number; failed: number; queued?: boolean }) {
+    const to = (this.configService.get<string>('OWNER_ALERT_EMAIL') || '').trim();
+    if (!to) return;
+    const amount = `$${(order.priceCents / 100).toFixed(2)}`;
+    const status = result.queued
+      ? 'QUEUED — Lob is still in test mode. Add a payment method at dashboard.lob.com/billing/payments, then flip LOB_API_KEY/LOB_ENV to live and retry submission.'
+      : `submitted ${result.submitted} letter(s), ${result.failed} failed`;
+    try {
+      await this.email.sendEmail(
+        to,
+        `Sprint Mail order paid — ${amount}`,
+        `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap">A customer paid ${amount} for Sprint Mail.\nOrder: ${order.id}\nStatus: ${status}</pre>`,
+      );
+    } catch (err) {
+      this.logger.warn(`owner alert email failed: ${err instanceof Error ? err.message : err}`);
+    }
   }
 
   private async submitOrder(orderId: string) {
     this.lob.assertConfigured();
+    if (this.lob.environment !== 'live' && !this.allowTestFulfill) {
+      this.logger.warn(`Sprint Mail order ${orderId} paid but Lob is in ${this.lob.environment} mode — queued until live`);
+      return { orderId, submitted: 0, failed: 0, queued: true };
+    }
     const order = await this.ordersRepo.findOne({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Sprint Mail order not found');
     const letters = await this.lettersRepo.find({ where: { orderId }, order: { createdAt: 'ASC' } });
