@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Modal,
   Share,
   Pressable,
   KeyboardAvoidingView,
@@ -23,6 +24,12 @@ import {
   generateRound,
   markRoundSent,
 } from '../services/disputes';
+import {
+  AcknowledgmentStatus,
+  fetchAcknowledgmentStatus,
+  isAckRequiredError,
+  signAcknowledgment,
+} from '../services/acknowledgments';
 import { getStoredUser } from '../services/auth';
 
 export default function DisputeRoundScreen() {
@@ -45,6 +52,13 @@ export default function DisputeRoundScreen() {
   const [generating, setGenerating] = useState(false);
   const [sending, setSending] = useState(false);
   const [notice, setNotice] = useState('');
+
+  // acknowledgment gate (server enforces 'acknowledgment_required' on generate)
+  const [ackStatus, setAckStatus] = useState<AcknowledgmentStatus | null>(null);
+  const [showAckGate, setShowAckGate] = useState(false);
+  const [ackChecks, setAckChecks] = useState<boolean[]>([false, false, false, false]);
+  const [ackName, setAckName] = useState('');
+  const [signing, setSigning] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -89,9 +103,39 @@ export default function DisputeRoundScreen() {
       setNotice(`${res.letters?.length ?? 0} letter${(res.letters?.length ?? 0) === 1 ? '' : 's'} generated.`);
       await load();
     } catch (e: any) {
-      setNotice(e?.response?.data?.message || 'Letter generation failed.');
+      if (isAckRequiredError(e)) {
+        // Server-side no-lawsuit gate: the consumer acknowledgment must be
+        // signed before the first packet generation. Open the signing sheet.
+        const status = await fetchAcknowledgmentStatus().catch(() => null);
+        setAckStatus(status);
+        setShowAckGate(true);
+      } else {
+        setNotice(e?.response?.data?.message || 'Letter generation failed.');
+      }
     } finally {
       setGenerating(false);
+    }
+  }
+
+  async function handleAckSign() {
+    const name = ackName.trim();
+    if (!name.includes(' ')) {
+      setNotice('Type your full legal name — first and last.');
+      return;
+    }
+    setSigning(true);
+    setNotice('');
+    try {
+      const status = await signAcknowledgment(name);
+      setAckStatus(status);
+      setShowAckGate(false);
+      // Seamless continuation — the generation the user asked for proceeds
+      // without a second tap (same UX as the web gate).
+      await handleGenerate();
+    } catch (e: any) {
+      setNotice(e?.response?.data?.message || 'Signature failed — try again.');
+    } finally {
+      setSigning(false);
     }
   }
 
@@ -201,6 +245,44 @@ export default function DisputeRoundScreen() {
             ) : null}
           </>
         )}
+
+        <Modal visible={showAckGate} animationType="slide">
+          <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+            <Text style={styles.title}>{ackStatus?.title || 'Consumer Acknowledgment'}</Text>
+            <Text style={styles.helpText}>{ackStatus?.intro || ''}</Text>
+            {(ackStatus?.statements || []).map((statement, i) => (
+              <Pressable
+                key={i}
+                style={styles.ackRow}
+                onPress={() =>
+                  setAckChecks((prev) => prev.map((v, j) => (j === i ? !v : v)))
+                }
+              >
+                <View style={[styles.checkbox, ackChecks[i] && styles.checkboxOn]}>
+                  {ackChecks[i] ? <Text style={styles.check}>✓</Text> : null}
+                </View>
+                <Text style={styles.ackText}>{statement}</Text>
+              </Pressable>
+            ))}
+            <Text style={styles.helpText}>{ackStatus?.closing || ''}</Text>
+            <Input
+              placeholder="Type your full legal name to sign"
+              value={ackName}
+              onChangeText={setAckName}
+              autoCapitalize="words"
+            />
+            <Button
+              title={signing ? 'Signing…' : 'Sign acknowledgment'}
+              onPress={handleAckSign}
+              disabled={signing || ackChecks.some((v) => !v) || !ackName.trim().includes(' ')}
+            />
+            <View style={{ height: 8 }} />
+            <Button title="Cancel" onPress={() => setShowAckGate(false)} variant="outline" />
+            <Text style={styles.ackFoot}>
+              Recorded with your typed name, timestamp, and IP address as a compliance record.
+            </Text>
+          </ScrollView>
+        </Modal>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -228,4 +310,19 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
     lineHeight: 17,
   },
+  ackRow: { flexDirection: 'row', gap: 10, marginBottom: 12, alignItems: 'flex-start' },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  check: { color: colors.white, fontWeight: '800', fontSize: 13 },
+  ackText: { flex: 1, fontSize: 14, color: colors.text, lineHeight: 20 },
+  ackFoot: { fontSize: 11, color: colors.textMuted, textAlign: 'center', marginTop: 12, lineHeight: 16 },
 });
