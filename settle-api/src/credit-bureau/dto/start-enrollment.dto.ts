@@ -56,8 +56,12 @@ export class StartEnrollmentDto {
   })
   number: string;
 
+  // Optional in the body — the consumer controller always overrides this
+  // with the authenticated account email (identity comes from the JWT,
+  // never the client). Retained optional for the staff-gated controller.
+  @IsOptional()
   @IsEmail()
-  email: string;
+  email?: string;
 
   @IsUrl({ require_protocol: true }, { message: 'consentURL must be a valid URL' })
   consentURL: string;

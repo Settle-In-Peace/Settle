@@ -95,9 +95,15 @@ export class CreditBureauService {
   async startEnrollment(dto: StartEnrollmentDto) {
     const provider = this.requireConfigured();
     const { product, ...input } = dto;
+    // Email is optional on the DTO because the consumer controller injects it
+    // from the JWT — but the vendor call genuinely requires one. Enforce at
+    // the service boundary so neither path can reach the provider without it.
+    if (!input.email) {
+      throw new BadRequestException('email is required for enrollment');
+    }
     try {
       return await provider.startEnrollment(
-        input,
+        input as typeof input & { email: string },
         product ?? 'member',
       );
     } catch (err) {
