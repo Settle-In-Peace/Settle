@@ -182,6 +182,20 @@ export default function LetterGenerator() {
             <div className="font-semibold mb-1">{result.type === 'cfpb-complaint' ? 'Before you file:' : 'Before you send:'}</div>
             {result.instructions.map((i, idx) => <div key={idx}>• {i}</div>)}
           </div>
+
+          <div className="mt-4 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-5">
+            <h4 className="font-semibold text-emerald-900 dark:text-emerald-100">The letter is step one. What happens next is on your credit report.</h4>
+            <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-200">
+              Whether the collector validates, deletes, or goes quiet — the proof shows up in your credit file over the next 30–45 days.
+              Credit monitoring watches it for you: $1 for a 7-day trial through our credit bureau partner, cancel anytime.
+            </p>
+            <a
+              href="/dashboard/credit"
+              className="mt-3 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors"
+            >
+              Watch what happens to my report →
+            </a>
+          </div>
         </div>
       )}
     </div>
