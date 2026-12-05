@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CreditBureauModule } from '../credit-bureau/credit-bureau.module';
+import { ReferralPartnersModule } from '../referral-partners/referral-partners.module';
 import { User } from '../entities/user.entity';
 import { CreditMonitorAlert } from './entities/credit-monitor-alert.entity';
 import { CreditMonitorEnrollment } from './entities/credit-monitor-enrollment.entity';
@@ -17,6 +18,7 @@ import { CreditMonitoringService } from './credit-monitoring.service';
       User,
     ]),
     CreditBureauModule,
+    ReferralPartnersModule,
   ],
   controllers: [CreditMonitoringController],
   providers: [CreditMonitoringService],

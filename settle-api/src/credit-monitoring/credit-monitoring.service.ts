@@ -12,6 +12,8 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsNull, LessThan, Or, Repository } from 'typeorm';
 import { CreditBureauService } from '../credit-bureau/credit-bureau.service';
+import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
+import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
 import { User } from '../entities/user.entity';
 import {
   CreditMonitorAlert,
@@ -71,6 +73,7 @@ export class CreditMonitoringService {
     private readonly users: Repository<User>,
     private readonly creditBureau: CreditBureauService,
     private readonly config: ConfigService,
+    private readonly referralPartners: ReferralPartnersService,
   ) {}
 
   private get refreshIntervalDays(): number {
@@ -174,6 +177,10 @@ export class CreditMonitoringService {
     if (memberActive) {
       enrollment.status = 'active';
       enrollment = await this.enrollments.save(enrollment);
+      void this.referralPartners.recordProgressEvent(
+        userId,
+        ReferralMilestoneType.MONITORING_ENROLLED,
+      );
       // Best-effort first pull so the dashboard has data immediately.
       try {
         await this.refreshEnrollment(enrollment.id);
@@ -269,8 +276,15 @@ export class CreditMonitoringService {
     );
 
     enrollment.lastPulledAt = snapshot.pulledAt;
-    if (enrollment.status === 'pending') enrollment.status = 'active';
+    const activatedFromPending = enrollment.status === 'pending';
+    if (activatedFromPending) enrollment.status = 'active';
     await this.enrollments.save(enrollment);
+    if (activatedFromPending) {
+      void this.referralPartners.recordProgressEvent(
+        enrollment.userId,
+        ReferralMilestoneType.MONITORING_ENROLLED,
+      );
+    }
 
     if (previous) {
       await this.emitDiffAlerts(enrollmentId, previous, snapshot);

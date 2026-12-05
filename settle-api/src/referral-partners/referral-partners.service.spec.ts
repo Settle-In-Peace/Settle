@@ -4,6 +4,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ReferralPartnersService } from './referral-partners.service';
 import { ReferralPartner, PartnerVertical } from './entities/referral-partner.entity';
 import { Referral, ReferralStatus } from './entities/referral.entity';
+import { ReferralMilestone } from './entities/referral-milestone.entity';
 
 const repo = () => ({
   find: jest.fn(),
@@ -16,15 +17,18 @@ describe('ReferralPartnersService', () => {
   let service: ReferralPartnersService;
   let partnersRepo: ReturnType<typeof repo>;
   let referralsRepo: ReturnType<typeof repo>;
+  let milestonesRepo: ReturnType<typeof repo>;
 
   beforeEach(async () => {
     partnersRepo = repo();
     referralsRepo = repo();
+    milestonesRepo = repo();
     const moduleRef = await Test.createTestingModule({
       providers: [
         ReferralPartnersService,
         { provide: getRepositoryToken(ReferralPartner), useValue: partnersRepo },
         { provide: getRepositoryToken(Referral), useValue: referralsRepo },
+        { provide: getRepositoryToken(ReferralMilestone), useValue: milestonesRepo },
       ],
     }).compile();
     service = moduleRef.get(ReferralPartnersService);
@@ -66,9 +70,24 @@ describe('ReferralPartnersService', () => {
 
   it('attach is idempotent per consumer', async () => {
     partnersRepo.findOne.mockResolvedValue({ id: 'p1', status: 'active' });
-    referralsRepo.findOne.mockResolvedValue({ id: 'r1' });
+    referralsRepo.findOne.mockResolvedValue({ id: 'r1', consentToShare: true });
     const out = await service.attachConsumer('SIP-ABC', 'consumer-1', { consentToShare: true });
     expect(out.duplicate).toBe(true);
+    expect(referralsRepo.save).not.toHaveBeenCalled();
+  });
+
+  it('repeat attach can upgrade private linkage to consent but never silently revokes', async () => {
+    partnersRepo.findOne.mockResolvedValue({ id: 'p1', status: 'active' });
+    const existing = { id: 'r1', consentToShare: false };
+    referralsRepo.findOne.mockResolvedValue(existing);
+    const granted = await service.attachConsumer('SIP-ABC', 'consumer-1', { consentToShare: true });
+    expect(granted.consentToShare).toBe(true);
+    expect(referralsRepo.save).toHaveBeenCalledTimes(1);
+
+    referralsRepo.save.mockClear();
+    existing.consentToShare = true;
+    const unchanged = await service.attachConsumer('SIP-ABC', 'consumer-1', { consentToShare: false });
+    expect(unchanged.consentToShare).toBe(true);
     expect(referralsRepo.save).not.toHaveBeenCalled();
   });
 
@@ -103,5 +122,40 @@ describe('ReferralPartnersService', () => {
   it('recordMilestone never throws on repo failure', async () => {
     referralsRepo.find.mockRejectedValue(new Error('db down'));
     await expect(service.recordMilestone('c1', ReferralStatus.CREDIT_READY)).resolves.toBeUndefined();
+  });
+
+  it('partner referrals expose consented milestone rows only', async () => {
+    partnersRepo.findOne.mockResolvedValue({
+      id: 'p1', userId: 'partner-user', businessName: 'B', vertical: 'auto_dealer', referralCode: 'SIP-XYZ', status: 'active',
+    });
+    referralsRepo.find.mockResolvedValue([
+      {
+        id: 'r1', partnerId: 'p1', consumerUserId: 'c1', consumerFirstName: 'Ana', consentToShare: true,
+        balance: 9999, createdAt: new Date('2026-01-01'),
+      },
+    ]);
+    milestonesRepo.find.mockResolvedValue([
+      {
+        id: 'm1', referralId: 'r1', partnerId: 'p1', userId: 'c1', type: 'items_deleted',
+        metadata: { totalDeleted: 2 }, createdAt: new Date('2026-01-02'),
+      },
+    ]);
+    const out = await service.listPartnerReferrals('partner-user');
+    expect(out.referrals).toHaveLength(1);
+    expect(out.referrals[0].displayName).toBe('Ana');
+    expect(out.referrals[0].milestones[0]).toMatchObject({ type: 'items_deleted', metadata: { totalDeleted: 2 } });
+    expect(JSON.stringify(out.referrals[0])).not.toMatch(/balance|score|9999|creditor/);
+  });
+
+  it('consumer can revoke progress sharing with audit timestamps', async () => {
+    const referral = {
+      id: 'r1', consumerUserId: 'c1', consentToShare: true,
+      consentGrantedAt: new Date('2026-01-01'), consentRevokedAt: undefined, consentUpdatedAt: undefined,
+    };
+    referralsRepo.findOne.mockResolvedValue(referral);
+    const out = await service.setConsumerSharing('c1', 'r1', false);
+    expect(out.consentToShare).toBe(false);
+    expect(out.consentRevokedAt).toBeInstanceOf(Date);
+    expect(referralsRepo.save).toHaveBeenCalledWith(referral);
   });
 });

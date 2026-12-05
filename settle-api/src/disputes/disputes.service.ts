@@ -11,6 +11,8 @@ import { DisputeRound, DisputeRoundStatus } from './entities/dispute-round.entit
 import { DisputeLetter, DisputeLetterType } from './entities/dispute-letter.entity';
 import { ReportImport, ParsedTradeline } from '../report-import/entities/report-import.entity';
 import { ConsumerIdentity, DisputeLettersService } from './dispute-letters.service';
+import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
+import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
 
 const BUREAUS = ['equifax', 'experian', 'transunion'];
 const TERMINAL_STATUSES = [
@@ -247,6 +249,7 @@ export class DisputesService {
     @InjectRepository(DisputeLetter) private readonly lettersRepo: Repository<DisputeLetter>,
     @InjectRepository(ReportImport) private readonly importsRepo: Repository<ReportImport>,
     private readonly letters: DisputeLettersService,
+    private readonly referralPartners: ReferralPartnersService,
   ) {}
 
   listItems(userId: string) {
@@ -544,6 +547,11 @@ export class DisputesService {
     round.status = DisputeRoundStatus.SENT;
     round.responseDeadline = new Date(sent.getTime() + 35 * 24 * 60 * 60 * 1000);
     await this.roundsRepo.save(round);
+    void this.referralPartners.recordProgressEvent(
+      userId,
+      ReferralMilestoneType.DISPUTE_ROUND_SENT,
+      { roundNumber: round.roundNumber },
+    );
 
     const letters = await this.lettersRepo.find({ where: { userId, roundId } });
     for (const letter of letters) {
@@ -566,6 +574,16 @@ export class DisputesService {
       item.notes = [item.notes, notes].filter(Boolean).join('\n\nOutcome note: ');
     }
     const saved = await this.itemsRepo.save(item);
+    if (outcome === DisputeItemStatus.RESOLVED_DELETED) {
+      const totalDeleted = await this.itemsRepo.count({
+        where: { userId, status: DisputeItemStatus.RESOLVED_DELETED },
+      });
+      void this.referralPartners.recordProgressEvent(
+        userId,
+        ReferralMilestoneType.ITEMS_DELETED,
+        { totalDeleted },
+      );
+    }
     if (TERMINAL_STATUSES.includes(outcome)) await this.maybeCompleteRounds(userId, itemId);
     return saved;
   }
@@ -589,6 +607,11 @@ export class DisputesService {
       if (!open) {
         round.status = DisputeRoundStatus.COMPLETED;
         await this.roundsRepo.save(round);
+        void this.referralPartners.recordProgressEvent(
+          userId,
+          ReferralMilestoneType.DISPUTE_ROUND_COMPLETED,
+          { roundNumber: round.roundNumber },
+        );
       }
     }
   }

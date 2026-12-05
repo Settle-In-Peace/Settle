@@ -9,6 +9,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReferralPartner, PartnerVertical } from './entities/referral-partner.entity';
 import { Referral, ReferralStatus } from './entities/referral.entity';
+import {
+  ReferralMilestone,
+  ReferralMilestoneType,
+} from './entities/referral-milestone.entity';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I/L/O/0/1 confusion
 
@@ -18,6 +22,11 @@ function generateCode(): string {
     out += CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)];
   }
   return `SIP-${out}`;
+}
+
+function firstNameOnly(value?: string): string | undefined {
+  const first = value?.trim().split(/\s+/)[0];
+  return first ? first.slice(0, 60) : undefined;
 }
 
 const STATUS_ORDER: ReferralStatus[] = [
@@ -36,6 +45,8 @@ export class ReferralPartnersService {
     private readonly partnersRepo: Repository<ReferralPartner>,
     @InjectRepository(Referral)
     private readonly referralsRepo: Repository<Referral>,
+    @InjectRepository(ReferralMilestone)
+    private readonly milestonesRepo: Repository<ReferralMilestone>,
   ) {}
 
   async signupPartner(
@@ -113,13 +124,34 @@ export class ReferralPartnersService {
     const existing = await this.referralsRepo.findOne({
       where: { partnerId: partner.id, consumerUserId },
     });
-    if (existing) return { attached: true, duplicate: true };
+    if (existing) {
+      // A repeat visit must not silently revoke sharing just because the form
+      // checkbox starts unchecked. But an explicit checked box can upgrade a
+      // prior private linkage into consent; settings remains the revocation UI.
+      let changed = false;
+      if (opts.consentToShare && !existing.consentToShare) {
+        changed = true;
+        const now = new Date();
+        existing.consentToShare = true;
+        existing.consentGrantedAt = now;
+        existing.consentUpdatedAt = now;
+        existing.consentRevokedAt = null;
+      }
+      if (opts.firstName && !existing.consumerFirstName) {
+        changed = true;
+        existing.consumerFirstName = firstNameOnly(opts.firstName);
+      }
+      if (changed) await this.referralsRepo.save(existing);
+      return { attached: true, duplicate: true, consentToShare: existing.consentToShare };
+    }
     await this.referralsRepo.save(
       this.referralsRepo.create({
         partnerId: partner.id,
         consumerUserId,
         consentToShare: !!opts.consentToShare,
-        consumerFirstName: opts.firstName?.slice(0, 60),
+        consentGrantedAt: opts.consentToShare ? new Date() : null,
+        consentUpdatedAt: new Date(),
+        consumerFirstName: firstNameOnly(opts.firstName),
         status: ReferralStatus.REGISTERED,
         milestones: [{ status: ReferralStatus.REGISTERED, at: new Date().toISOString() }],
       }),
@@ -161,12 +193,243 @@ export class ReferralPartnersService {
     };
   }
 
+
+  private sanitizeMilestoneMetadata(input?: Record<string, unknown>): Record<string, number> {
+    const out: Record<string, number> = {};
+    const roundNumber = Number(input?.roundNumber);
+    if (Number.isInteger(roundNumber) && roundNumber > 0 && roundNumber < 100) {
+      out.roundNumber = roundNumber;
+    }
+    const totalDeleted = Number(input?.totalDeleted);
+    if (Number.isInteger(totalDeleted) && totalDeleted >= 0 && totalDeleted < 10000) {
+      out.totalDeleted = totalDeleted;
+    }
+    return out;
+  }
+
+  private async advanceLegacyStatus(referral: Referral, status: ReferralStatus) {
+    if (STATUS_ORDER.indexOf(status) <= STATUS_ORDER.indexOf(referral.status)) return;
+    referral.status = status;
+    referral.milestones = [
+      ...(referral.milestones || []),
+      { status, at: new Date().toISOString() },
+    ];
+    await this.referralsRepo.save(referral);
+  }
+
+  /**
+   * Record a coarse progress event for every partner attribution on this
+   * consumer. This is write-only pipeline state; partner reads still filter on
+   * current consent, so a consumer who never opts in is never exposed as a row.
+   * Metadata is aggressively whitelisted to round/count integers only.
+   */
+  async recordProgressEvent(
+    consumerUserId: string,
+    type: ReferralMilestoneType,
+    metadataInput?: Record<string, unknown>,
+  ) {
+    try {
+      const metadata = this.sanitizeMilestoneMetadata(metadataInput);
+      const referrals = await this.referralsRepo.find({ where: { consumerUserId } });
+      for (const referral of referrals) {
+        const prior = await this.milestonesRepo.find({
+          where: { referralId: referral.id, type },
+          order: { createdAt: 'DESC' },
+        });
+
+        if (
+          (type === ReferralMilestoneType.REPORT_IMPORTED ||
+            type === ReferralMilestoneType.MONITORING_ENROLLED) &&
+          prior.length > 0
+        ) {
+          continue;
+        }
+        if (
+          (type === ReferralMilestoneType.DISPUTE_ROUND_SENT ||
+            type === ReferralMilestoneType.DISPUTE_ROUND_COMPLETED) &&
+          metadata.roundNumber &&
+          prior.some((m) => m.metadata?.roundNumber === metadata.roundNumber)
+        ) {
+          continue;
+        }
+        if (type === ReferralMilestoneType.ITEMS_DELETED) {
+          const maxPrior = prior.reduce(
+            (max, m) => Math.max(max, Number(m.metadata?.totalDeleted || 0)),
+            0,
+          );
+          if ((metadata.totalDeleted || 0) <= maxPrior) continue;
+        }
+
+        await this.milestonesRepo.save(
+          this.milestonesRepo.create({
+            userId: consumerUserId,
+            partnerId: referral.partnerId,
+            referralId: referral.id,
+            type,
+            metadata,
+          }),
+        );
+
+        if (type === ReferralMilestoneType.REPORT_IMPORTED) {
+          await this.advanceLegacyStatus(referral, ReferralStatus.DEBTS_TRACKED);
+        }
+        if (
+          type === ReferralMilestoneType.DISPUTE_ROUND_SENT ||
+          type === ReferralMilestoneType.DISPUTE_ROUND_COMPLETED
+        ) {
+          await this.advanceLegacyStatus(referral, ReferralStatus.LETTERS_SENT);
+        }
+        if (type === ReferralMilestoneType.ITEMS_DELETED) {
+          await this.advanceLegacyStatus(referral, ReferralStatus.CREDIT_READY);
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`recordProgressEvent failed for ${consumerUserId}: ${err}`);
+    }
+  }
+
+  /** Consumer settings: every partner attribution and its current consent state. */
+  async listConsumerSharing(consumerUserId: string) {
+    const referrals = await this.referralsRepo.find({
+      where: { consumerUserId },
+      order: { createdAt: 'DESC' },
+    });
+    const partners = await Promise.all(
+      referrals.map((r) => this.partnersRepo.findOne({ where: { id: r.partnerId } })),
+    );
+    return referrals.map((referral, index) => ({
+      referralId: referral.id,
+      partnerId: referral.partnerId,
+      businessName: partners[index]?.businessName || 'Referring partner',
+      vertical: partners[index]?.vertical || 'other',
+      consentToShare: referral.consentToShare,
+      consentGrantedAt: referral.consentGrantedAt,
+      consentRevokedAt: referral.consentRevokedAt,
+      consentUpdatedAt: referral.consentUpdatedAt,
+    }));
+  }
+
+  /** Consumer-controlled consent switch. Revoking is immediate and lossless. */
+  async setConsumerSharing(consumerUserId: string, referralId: string, consentToShare: boolean) {
+    const referral = await this.referralsRepo.findOne({
+      where: { id: referralId, consumerUserId },
+    });
+    if (!referral) throw new NotFoundException('Referral sharing preference not found');
+    if (referral.consentToShare !== consentToShare) {
+      const now = new Date();
+      referral.consentToShare = consentToShare;
+      referral.consentUpdatedAt = now;
+      if (consentToShare) {
+        referral.consentGrantedAt = now;
+        referral.consentRevokedAt = null;
+      } else {
+        referral.consentRevokedAt = now;
+      }
+      await this.referralsRepo.save(referral);
+    }
+    return {
+      referralId: referral.id,
+      consentToShare: referral.consentToShare,
+      consentGrantedAt: referral.consentGrantedAt,
+      consentRevokedAt: referral.consentRevokedAt,
+      consentUpdatedAt: referral.consentUpdatedAt,
+    };
+  }
+
+  private async consentedReferralRows(partnerId: string) {
+    const referrals = await this.referralsRepo.find({
+      where: { partnerId, consentToShare: true },
+      order: { createdAt: 'DESC' },
+    });
+    const milestones = referrals.length
+      ? await this.milestonesRepo.find({
+          where: { partnerId },
+          order: { createdAt: 'ASC' },
+        })
+      : [];
+    return referrals.map((referral) => ({
+      referralId: referral.id,
+      displayName: referral.consumerFirstName || 'Referred customer',
+      since: referral.createdAt,
+      milestones: milestones
+        .filter((m) => m.referralId === referral.id)
+        .map((m) => ({
+          type: m.type,
+          metadata: m.metadata || {},
+          at: m.createdAt,
+        })),
+    }));
+  }
+
+  /** Boomerang pipeline rows — consented consumers only, milestone statuses only. */
+  async listPartnerReferrals(userId: string) {
+    const partner = await this.getMyPartner(userId);
+    return {
+      partner: {
+        businessName: partner.businessName,
+        vertical: partner.vertical,
+        referralCode: partner.referralCode,
+        referralPath: `/r/${partner.referralCode}`,
+      },
+      referrals: await this.consentedReferralRows(partner.id),
+    };
+  }
+
+  /** Recent re-engage events. `days` is bounded to keep this an alert feed. */
+  async partnerAlerts(userId: string, days = 30) {
+    const partner = await this.getMyPartner(userId);
+    const boundedDays = Math.min(Math.max(Number(days) || 30, 1), 180);
+    const cutoff = new Date(Date.now() - boundedDays * 24 * 60 * 60 * 1000);
+    const rows = await this.consentedReferralRows(partner.id);
+    const alerts = rows.flatMap((row) =>
+      row.milestones
+        .filter((m) => new Date(m.at) >= cutoff)
+        .map((m) => ({
+          referralId: row.referralId,
+          displayName: row.displayName,
+          type: m.type,
+          metadata: m.metadata,
+          at: m.at,
+          action: 'Re-engage now',
+        })),
+    );
+    alerts.sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
+    return { days: boundedDays, alerts };
+  }
+
+  async partnerStats(userId: string) {
+    const partner = await this.getMyPartner(userId);
+    const referrals = await this.referralsRepo.find({ where: { partnerId: partner.id } });
+    const consented = referrals.filter((r) => r.consentToShare);
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+    const monthMilestones = await this.milestonesRepo.find({ where: { partnerId: partner.id } });
+    const activeCutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+    const activeReferralIds = new Set(
+      monthMilestones
+        .filter((m) => m.createdAt >= activeCutoff)
+        .map((m) => m.referralId),
+    );
+    return {
+      totalReferrals: referrals.length,
+      sharingProgress: consented.length,
+      anonymous: referrals.length - consented.length,
+      active: activeReferralIds.size,
+      milestonesThisMonth: monthMilestones.filter((m) => m.createdAt >= monthStart).length,
+      reengageAlerts30d: (await this.partnerAlerts(userId, 30)).alerts.length,
+    };
+  }
+
   /**
    * Milestone hook — called by other modules (report import, letter
    * generation) when a referred consumer makes progress. Never throws:
    * attribution must never break the consumer's own workflow.
    */
   async recordMilestone(consumerUserId: string, status: ReferralStatus) {
+    if (status === ReferralStatus.DEBTS_TRACKED) {
+      void this.recordProgressEvent(consumerUserId, ReferralMilestoneType.REPORT_IMPORTED);
+    }
     try {
       const referrals = await this.referralsRepo.find({ where: { consumerUserId } });
       for (const r of referrals) {

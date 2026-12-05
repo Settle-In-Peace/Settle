@@ -39,6 +39,17 @@ export class Referral {
   @Column({ type: 'boolean', default: false, name: 'consent_to_share' })
   consentToShare: boolean;
 
+  /** When progress-sharing consent was most recently granted. */
+  @Column({ type: 'timestamp', nullable: true, name: 'consent_granted_at' })
+  consentGrantedAt?: Date | null;
+
+  /** Revocation is explicit and auditable; revocation immediately hides rows. */
+  @Column({ type: 'timestamp', nullable: true, name: 'consent_revoked_at' })
+  consentRevokedAt?: Date | null;
+
+  @Column({ type: 'timestamp', nullable: true, name: 'consent_updated_at' })
+  consentUpdatedAt?: Date | null;
+
   /** First name only — never full PII on the partner dashboard. */
   @Column({ type: 'varchar', length: 60, name: 'consumer_first_name', nullable: true })
   consumerFirstName?: string;

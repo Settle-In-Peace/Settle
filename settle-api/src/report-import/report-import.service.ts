@@ -6,7 +6,7 @@ import { Debt } from '../entities/debt.entity';
 import { LlmClientService, LlmNotConfiguredError, LlmUpstreamError } from '../ai/llm-client.service';
 import { ConfirmTradelineDto } from './dto/report-import.dto';
 import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
-import { ReferralStatus } from '../referral-partners/entities/referral.entity';
+import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
 import { Optional } from '@nestjs/common';
 
 const MAX_SOURCE_CHARS = 50_000;
@@ -193,7 +193,7 @@ export class ReportImportService {
     await this.importsRepo.save(record);
 
     if (this.referralPartners) {
-      void this.referralPartners.recordMilestone(userId, ReferralStatus.DEBTS_TRACKED);
+      void this.referralPartners.recordProgressEvent(userId, ReferralMilestoneType.REPORT_IMPORTED);
     }
 
     return { created, skipped, total: selected.length };

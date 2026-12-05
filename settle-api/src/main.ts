@@ -19,6 +19,10 @@ async function bootstrap() {
   const isRawBodyWebhookRoute = (path: string) =>
     path === '/stripe/webhook' ||
     path === '/api/v1/stripe/webhook' ||
+    path === '/sprint-mail/stripe-webhook' ||
+    path === '/api/v1/sprint-mail/stripe-webhook' ||
+    path === '/sprint-mail/lob-webhook' ||
+    path === '/api/v1/sprint-mail/lob-webhook' ||
     path.startsWith('/telnyx/webhooks') ||
     path.startsWith('/dialer/webhooks') ||
     path.startsWith('/lead-vendors/import/webhook') ||

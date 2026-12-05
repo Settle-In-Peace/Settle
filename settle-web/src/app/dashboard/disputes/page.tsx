@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
 import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
+import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
 
 type ItemStatus =
   | 'identified'
@@ -115,6 +116,7 @@ export default function DisputesDashboardPage() {
   const router = useRouter();
   const [items, setItems] = useState<DisputeItem[]>([]);
   const [rounds, setRounds] = useState<DisputeRound[]>([]);
+  const [sprintOrders, setSprintOrders] = useState<SprintMailOrder[]>([]);
   const [imports, setImports] = useState<ReportImportRecord[]>([]);
   const [summary, setSummary] = useState<DisputeSummary | null>(null);
   const [hasReportAccess, setHasReportAccess] = useState<boolean | null>(null);
@@ -139,16 +141,18 @@ export default function DisputesDashboardPage() {
 
   const load = async () => {
     const api = getAuthenticatedApi();
-    const [itemRows, roundRows, importRows, summaryRow, monitoringStatus] = await Promise.all([
+    const [itemRows, roundRows, importRows, summaryRow, monitoringStatus, sprintOrderRows] = await Promise.all([
       api<DisputeItem[]>('/disputes/items', { method: 'GET' }),
       api<DisputeRound[]>('/disputes/rounds', { method: 'GET' }),
       api<ReportImportRecord[]>('/report-import', { method: 'GET' }).catch(() => null),
       api<DisputeSummary>('/disputes/summary', { method: 'GET' }).catch(() => null),
       api<CreditMonitoringGateStatus>('/credit-monitoring/status', { method: 'GET' }).catch(() => null),
+      api<SprintMailOrder[]>('/sprint-mail/orders', { method: 'GET' }).catch(() => []),
     ]);
     setItems(Array.isArray(itemRows) ? itemRows : []);
     setRounds(Array.isArray(roundRows) ? roundRows : []);
     setImports(Array.isArray(importRows) ? importRows : []);
+    setSprintOrders(Array.isArray(sprintOrderRows) ? sprintOrderRows : []);
     setSummary(summaryRow);
 
     const completedImport = Boolean(
@@ -205,6 +209,7 @@ export default function DisputesDashboardPage() {
   );
   const deletedCount = items.filter((item) => item.status === 'resolved_deleted').length;
   const activeDeadlines = rounds.filter((round) => round.responseDeadline && round.status === 'sent');
+  const sprintOrderForRound = (roundId: string) => sprintOrders.find((order) => order.roundId === roundId && !['draft', 'failed'].includes(order.status));
 
   const run = async (label: string, fn: () => Promise<void>) => {
     setBusy(label);
@@ -373,7 +378,7 @@ export default function DisputesDashboardPage() {
             <p className="text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Free consumer-directed software</p>
             <h1 className="mt-2 text-3xl font-bold text-black dark:text-white">Credit dispute workspace</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              SI analyzes negative items and drafts letters for your review. You decide what is accurate, print or download the letters, and send them yourself. No outcome is promised.
+              SI analyzes negative items and drafts letters for your review. You decide what is accurate, print or download the letters free, or explicitly choose the Sprint Mail print-and-certified-mail service. No outcome is promised.
             </p>
           </div>
           <div className="rounded-xl border border-zinc-200 bg-white p-4 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
@@ -410,7 +415,7 @@ export default function DisputesDashboardPage() {
               <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
                 <li>You choose the items and strategy.</li>
                 <li>You review and edit the facts before mailing.</li>
-                <li>You send letters yourself and keep certified-mail proof.</li>
+                <li>You choose free self-mailing or explicit Sprint Mail fulfillment and keep certified-mail tracking proof.</li>
                 <li>You record the bureau or furnisher response.</li>
               </ul>
             </div>
@@ -493,10 +498,15 @@ export default function DisputesDashboardPage() {
                       Created {dateLabel(round.createdAt)}{round.sentAt ? ` · mailed ${dateLabel(round.sentAt)}` : ''}
                       {round.responseDeadline ? <span className="font-semibold text-blue-600 dark:text-blue-400"> · bureau response due by {dateLabel(round.responseDeadline)}</span> : ''}
                     </p>
+                    {sprintOrderForRound(round.id) ? (
+                      <p className="mt-2 text-xs font-medium text-blue-700 dark:text-blue-300">
+                        Sprint Mail {sprintOrderForRound(round.id)?.status.replace(/_/g, ' ')} — this round is marked mailed automatically when USPS/Lob reports the mailing event.
+                      </p>
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Link href={`/dashboard/disputes/print/${round.id}`} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Review / print packet</Link>
-                    {round.status === 'draft' ? <button onClick={() => markSent(round)} disabled={busy === `sent-${round.id}`} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">Mark mailed</button> : null}
+                    {round.status === 'draft' && !sprintOrderForRound(round.id) ? <button onClick={() => markSent(round)} disabled={busy === `sent-${round.id}`} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">Mark mailed</button> : null}
                   </div>
                 </div>
               ))}
@@ -508,6 +518,16 @@ export default function DisputesDashboardPage() {
             </p>
           )}
         </section>
+
+        {sprintOrders.length > 0 ? (
+          <section className="mb-8">
+            <div className="mb-4">
+              <h2 className="font-semibold text-black dark:text-white">Sprint Mail tracking</h2>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Printing and USPS Certified Mail tracking for packets you chose to have mailed. Tracking is factual mail status only; it does not predict or affect any bureau response.</p>
+            </div>
+            <SprintMailOrderList orders={sprintOrders} />
+          </section>
+        ) : null}
 
         <section className="grid gap-4 lg:grid-cols-5">
           {STATUS_COLUMNS.map((column) => (

@@ -6,6 +6,17 @@ import { startRegistration } from '@simplewebauthn/browser';
 import { getAuthenticatedApi } from '../../lib/api';
 import { getStoredToken, getStoredRefreshToken, getStoredUser, clearAuth, isAuthenticated } from '../../lib/authUtils';
 
+interface ReferralSharingPreference {
+  referralId: string;
+  partnerId: string;
+  businessName: string;
+  vertical: string;
+  consentToShare: boolean;
+  consentGrantedAt?: string;
+  consentRevokedAt?: string;
+  consentUpdatedAt?: string;
+}
+
 interface UserProfile {
   id: string;
   email: string;
@@ -46,6 +57,10 @@ export default function SettingsPage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [sessions, setSessions] = useState<{ id: string; userAgent?: string; ipAddress?: string; createdAt: string; isCurrent: boolean }[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sharingPrefs, setSharingPrefs] = useState<ReferralSharingPreference[]>([]);
+  const [sharingLoading, setSharingLoading] = useState(false);
+  const [sharingSaving, setSharingSaving] = useState<string | null>(null);
+  const [sharingError, setSharingError] = useState('');
 
   const checkPasskeyStatus = useCallback(async () => {
     try {
@@ -75,6 +90,42 @@ export default function SettingsPage() {
     }
   }, []);
 
+  const fetchSharingPrefs = useCallback(async () => {
+    try {
+      setSharingLoading(true);
+      setSharingError('');
+      const apiCall = getApiCall();
+      const res = await apiCall<ReferralSharingPreference[]>('/referral-partners/my-sharing', { method: 'GET' });
+      setSharingPrefs(Array.isArray(res) ? res : []);
+    } catch {
+      setSharingPrefs([]);
+      setSharingError('Progress-sharing preferences are unavailable right now.');
+    } finally {
+      setSharingLoading(false);
+    }
+  }, []);
+
+  const handleSharingToggle = async (pref: ReferralSharingPreference, consentToShare: boolean) => {
+    try {
+      setSharingSaving(pref.referralId);
+      setSharingError('');
+      const apiCall = getApiCall();
+      await apiCall(`/referral-partners/my-sharing/${pref.referralId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ consentToShare }),
+      });
+      setSharingPrefs((current) => current.map((item) => (
+        item.referralId === pref.referralId ? { ...item, consentToShare } : item
+      )));
+      setSuccessMessage(consentToShare ? 'Progress sharing enabled' : 'Progress sharing turned off');
+      setTimeout(() => setSuccessMessage(''), 3000);
+    } catch {
+      setSharingError('Could not update progress sharing. Please try again.');
+    } finally {
+      setSharingSaving(null);
+    }
+  };
+
   useEffect(() => {
     if (typeof window !== 'undefined' && !isAuthenticated()) {
       router.push('/login');
@@ -100,6 +151,7 @@ export default function SettingsPage() {
           smsNotifications: response.smsNotifications ?? false,
         });
         checkPasskeyStatus();
+        fetchSharingPrefs();
       } catch (err) {
         setError('Failed to load profile');
       } finally {
@@ -108,7 +160,7 @@ export default function SettingsPage() {
     };
 
     fetchProfile();
-  }, [router]);
+  }, [router, fetchSharingPrefs]);
 
   useEffect(() => {
     if (activeTab === 'security') {
@@ -371,8 +423,8 @@ export default function SettingsPage() {
 
         {/* Tabs */}
         <div className="border-b border-zinc-200 dark:border-zinc-800 mb-6">
-          <nav className="flex space-x-8">
-            {['profile', 'security', 'notifications', 'danger'].map((tab) => (
+          <nav className="flex space-x-8 overflow-x-auto whitespace-nowrap">
+            {['profile', 'security', 'notifications', 'privacy', 'danger'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
@@ -785,6 +837,51 @@ export default function SettingsPage() {
                 {savingNotifications ? 'Saving...' : 'Save Preferences'}
               </button>
             </div>
+          </div>
+        )}
+
+        {/* Privacy / referral progress sharing */}
+        {activeTab === 'privacy' && (
+          <div className="bg-white dark:bg-zinc-900 rounded-lg shadow-md p-6">
+            <h2 className="text-lg font-semibold mb-4 text-black dark:text-white">Progress sharing</h2>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
+              If you joined through a referring business, you control whether they can see coarse progress milestones.
+              Sharing is limited to statuses such as report imported, monitoring active, dispute round sent or completed,
+              and number of items deleted. They never see your credit report, score, balances, creditor names, account details,
+              or dispute notes. You can turn sharing off anytime.
+            </p>
+            {sharingError && (
+              <div className="mb-4 p-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded text-sm text-red-700 dark:text-red-300">
+                {sharingError}
+              </div>
+            )}
+            {sharingLoading ? (
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading sharing preferences...</p>
+            ) : sharingPrefs.length === 0 ? (
+              <div className="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-md text-sm text-zinc-600 dark:text-zinc-400">
+                Your account is not linked to a referring partner.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {sharingPrefs.map((pref) => (
+                  <label key={pref.referralId} className="flex items-center justify-between gap-4 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-md cursor-pointer">
+                    <div>
+                      <p className="font-medium text-black dark:text-white">Share progress milestones with {pref.businessName}</p>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                        Only milestone statuses and counts are shared. Revocable anytime.
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={pref.consentToShare}
+                      disabled={sharingSaving === pref.referralId}
+                      onChange={(e) => handleSharingToggle(pref, e.target.checked)}
+                      className="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 disabled:opacity-50"
+                    />
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

@@ -95,6 +95,7 @@ import { CreditMonitorAlert } from './credit-monitoring/entities/credit-monitor-
 import { ReportImport } from './report-import/entities/report-import.entity';
 import { ReferralPartner } from './referral-partners/entities/referral-partner.entity';
 import { Referral } from './referral-partners/entities/referral.entity';
+import { ReferralMilestone } from './referral-partners/entities/referral-milestone.entity';
 import { DialerModule } from './dialer/dialer.module';
 import { LeadVendorsModule } from './lead-vendors/lead-vendors.module';
 import { PaymentProcessorsModule } from './payment-processors/payment-processors.module';
@@ -110,6 +111,9 @@ import { DisputesModule } from './disputes/disputes.module';
 import { DisputeItem } from './disputes/entities/dispute-item.entity';
 import { DisputeRound } from './disputes/entities/dispute-round.entity';
 import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
+import { SprintMailModule } from './sprint-mail/sprint-mail.module';
+import { SprintMailOrder } from './sprint-mail/entities/sprint-mail-order.entity';
+import { SprintMailLetter } from './sprint-mail/entities/sprint-mail-letter.entity';
 
 @Module({
   imports: [
@@ -194,11 +198,14 @@ import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
         ReportImport,
         ReferralPartner,
         Referral,
+        ReferralMilestone,
         CreditMonitorSnapshot,
         CreditMonitorAlert,
         DisputeItem,
         DisputeRound,
         DisputeLetter,
+        SprintMailOrder,
+        SprintMailLetter,
       ],
       synchronize: false,
       logging: process.env.NODE_ENV === 'development',
@@ -303,6 +310,7 @@ import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
     WebAuthnModule,
     SeatsModule,
     DisputesModule,
+    SprintMailModule,
   ],
   controllers: [AppController],
   providers: [

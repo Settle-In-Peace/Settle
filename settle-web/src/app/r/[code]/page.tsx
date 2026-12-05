@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import ReferralAttach from './ReferralAttach';
 
 export const metadata: Metadata = {
-  title: 'You were referred — free credit recovery tools | Settle In Peace',
+  title: 'You were referred — free self-service credit tools | Settle In Peace',
   description:
-    'A business you trust referred you here because credit got in the way. Free self-service tools: understand your options, import your credit report, generate your own letters, and follow a guided recovery path.',
+    'A business you trust referred you here because credit got in the way. Free self-service tools: understand your options, import your credit report, generate your own letters, and follow guided next steps.',
   robots: { index: false },
 };
 
@@ -24,12 +24,14 @@ const VERTICAL_CONTEXT: Record<string, string> = {
   auto_dealer: "they couldn't finance you today",
   real_estate: 'credit stood between you and the home',
   mortgage: "your application couldn't go forward yet",
+  loan_officer: "your loan application couldn't go forward yet",
   attorney: 'rebuilding after bankruptcy starts now',
   landlord: 'your application was held back by credit',
   lender: "your loan couldn't be approved yet",
   insurance: 'credit is costing you money on premiums',
   home_improvement: "financing couldn't cover your project",
   credit_union: 'they had to say no — this time',
+  tax_prep: 'credit obstacles can get in the way of the plans you made at tax time',
   other: 'credit got in the way',
 };
 
@@ -49,8 +51,8 @@ export default async function ReferralLandingPage({ params }: { params: Promise<
         <p className="mt-6 text-lg text-slate-300">
           Here's the part most people never hear: that doesn't have to be the end of it.
           Settle In Peace is a free, self-service platform that walks you through getting your credit
-          life back in order — the same tools professionals use, without their fees. And when you're
-          ready, you can go back and finish what you started.
+          life back in order — the same tools professionals use, without their fees. If you choose progress sharing, they can know when you complete
+          milestones — never your report, score, balances, or account details.
         </p>
 
         <div className="mt-10 rounded-xl border border-slate-800 bg-slate-900/60 p-8">
@@ -59,7 +61,7 @@ export default async function ReferralLandingPage({ params }: { params: Promise<
             <li><span className="text-emerald-400">✓</span> A plain-English menu of every real debt-relief path — nonprofit counseling, hardship programs, validation letters, settlement math, bankruptcy — with honest trade-offs for each</li>
             <li><span className="text-emerald-400">✓</span> Credit-report import: upload your report, and your debts organize themselves</li>
             <li><span className="text-emerald-400">✓</span> Letter generators for the legal rights you already have (validation, cease-communication, hardship) — you print, sign, and mail them yourself</li>
-            <li><span className="text-emerald-400">✓</span> A guided path from where you are to credit-ready — and the milestones to prove it</li>
+            <li><span className="text-emerald-400">✓</span> A guided path with clear milestones that show the steps you have completed</li>
           </ul>
           <p className="mt-5 text-xs text-slate-500">
             Self-service means you act for yourself — we provide tools and information, not legal or

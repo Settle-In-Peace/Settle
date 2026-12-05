@@ -8,12 +8,14 @@ const VERTICAL_OPTIONS = [
   { value: 'auto_dealer', label: 'Auto dealership' },
   { value: 'real_estate', label: 'Real estate' },
   { value: 'mortgage', label: 'Mortgage broker / lender' },
+  { value: 'loan_officer', label: 'Loan officer' },
   { value: 'attorney', label: 'Attorney (bankruptcy / consumer)' },
   { value: 'landlord', label: 'Landlord / property management' },
   { value: 'lender', label: 'Lender / financing company' },
   { value: 'insurance', label: 'Insurance agency' },
   { value: 'home_improvement', label: 'Solar / home improvement' },
   { value: 'credit_union', label: 'Credit union / community bank' },
+  { value: 'tax_prep', label: 'Tax preparation' },
   { value: 'other', label: 'Other' },
 ];
 

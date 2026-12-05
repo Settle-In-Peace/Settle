@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, UseGuards, Request } from '@nestjs/common';
 import {
   IsString,
   IsOptional,
@@ -49,6 +49,11 @@ class AttachDto {
   firstName?: string;
 }
 
+class SharingDto {
+  @IsBoolean()
+  consentToShare!: boolean;
+}
+
 @Controller('referral-partners')
 export class ReferralPartnersController {
   constructor(private readonly service: ReferralPartnersService) {}
@@ -85,5 +90,19 @@ export class ReferralPartnersController {
   @UseGuards(JwtAuthGuard)
   dashboard(@Request() req) {
     return this.service.dashboard(req.user.sub);
+  }
+
+  /** Consumer settings — list referral-sharing consent state. */
+  @Get('my-sharing')
+  @UseGuards(JwtAuthGuard)
+  mySharing(@Request() req) {
+    return this.service.listConsumerSharing(req.user.sub);
+  }
+
+  /** Consumer settings — grant or revoke progress sharing with one referrer. */
+  @Patch('my-sharing/:referralId')
+  @UseGuards(JwtAuthGuard)
+  setMySharing(@Request() req, @Param('referralId') referralId: string, @Body() dto: SharingDto) {
+    return this.service.setConsumerSharing(req.user.sub, referralId, dto.consentToShare);
   }
 }

@@ -7,7 +7,7 @@ import { getToken } from '@/lib/auth';
 export default function ReferralAttach({ code, businessName }: { code: string; businessName: string }) {
   const [token, setToken] = useState<string | null>(null);
   const [firstName, setFirstName] = useState('');
-  const [consent, setConsent] = useState(true);
+  const [consent, setConsent] = useState(false);
   const [state, setState] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
 
@@ -78,10 +78,11 @@ export default function ReferralAttach({ code, businessName }: { code: string; b
       <label className="mt-4 flex items-start gap-3 text-sm text-slate-300">
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
         <span>
-          Share my progress milestones (signed up → tracking debts → taking action → credit-ready) with{' '}
-          <strong>{businessName}</strong> so they know when I&apos;m ready to come back. They never see my
-          credit report, scores, balances, or account details — and I can keep everything private by
-          leaving this unchecked.
+          Share only my progress milestones (for example: report imported, monitoring active, dispute
+          round sent or completed, and number of items deleted) with <strong>{businessName}</strong> so
+          they know when to check in with me. They never see my credit report, score, balances, creditor
+          names, account details, or dispute notes. This is optional, off by default, and I can revoke it
+          anytime in Settings.
         </span>
       </label>
       {state === 'error' && <p className="mt-3 text-sm text-red-400">{error}</p>}

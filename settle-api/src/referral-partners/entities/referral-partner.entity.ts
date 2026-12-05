@@ -11,12 +11,14 @@ export enum PartnerVertical {
   AUTO_DEALER = 'auto_dealer',
   REAL_ESTATE = 'real_estate',
   MORTGAGE = 'mortgage',
+  LOAN_OFFICER = 'loan_officer',
   ATTORNEY = 'attorney',
   LANDLORD = 'landlord',
   LENDER = 'lender',
   INSURANCE = 'insurance',
   HOME_IMPROVEMENT = 'home_improvement',
   CREDIT_UNION = 'credit_union',
+  TAX_PREP = 'tax_prep',
   OTHER = 'other',
 }
 
