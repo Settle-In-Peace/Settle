@@ -481,3 +481,11 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - dependabot: 8 open vulns (1 critical cross-spawn = WINDOWS-ONLY, irrelevant on linux/mac; 2 dompurify med/high XSS bypass — dompurify NOT found in settle-web src, likely transitive; ws DoS x2). Backlog, not urgent.
 - VIDEO LIBRARY: owner interested (savings hacks/credit secrets). Proposal delivered: faceless 60-90s shorts, product-led content ending at free tools, /learn/videos + transcript pages. Awaiting greenlight.
 - OWNER NOTE: owner hand-edits login/page.tsx — absorbed into 2fe7000, tree clean.
+
+## 2026-12-04/05 late session — lead landings
+- DEPLOYED web (aaeaceab): credit-monitoring bridge after letter generation — peak-intent capture, honest 30-45d framing, trial terms at decision point.
+- DEPLOYED api: settlement-qualification factors live — every new lead now carries settleQualified/settleDebtOk/settlePhoneOk/settleStateOk in mlFactors (NDR $10k+/valid-phone/not-OR-VT-WV-CT rules). Verified on-box.
+- funnel honesty shipped earlier: no "matched today" claims, no "1:1 coaching" contradiction. PARTNER_PROGRAMS registry live (empty = coming-soon card).
+- VIDEO: pilot #1 rendered end-to-end (docs/marketing/video-library/, PRODUCTION.md documents pipeline). gen-video.py PATCHED — auto-fit text width for vertical frames. Narrations vo1-vo3 secured (HeyGen Janet 4270665fc47f44aa989c093bb3dc2b99); HeyGen free speech allowance EXHAUSTED — vo4/vo5 blocked till renewal or ElevenLabs key. YouTube channel = owner-login blocker.
+- CRITICAL OPEN OWNER DECISION: $19 priority-match fee live in prod with no fulfillment (payment → db row flip, no provider notification exists). Recommended disabling (remove STRIPE_PRICE_MATCH_FEE from oracle .env). Owner informed multiple times, no decision yet.
+- Bureau question answered: bureau-direct APIs are lender-decisioning only (credentialing+inspection+minimums); consumer monitoring stays reseller (MFSN now, Array is the future upgrade eval). No action.
