@@ -49,6 +49,15 @@ interface ReportImportRecord {
   bureau: string;
   createdAt: string;
   tradelines: unknown[];
+  status?: 'parsed' | 'confirmed' | 'failed';
+  confirmedAt?: string | null;
+}
+
+interface CreditMonitoringGateStatus {
+  enrolled?: boolean;
+  enrollment?: {
+    status?: 'pending' | 'active' | 'paused' | 'cancelled' | 'unenrolled';
+  } | null;
 }
 
 interface DisputeSummary {
@@ -108,6 +117,7 @@ export default function DisputesDashboardPage() {
   const [rounds, setRounds] = useState<DisputeRound[]>([]);
   const [imports, setImports] = useState<ReportImportRecord[]>([]);
   const [summary, setSummary] = useState<DisputeSummary | null>(null);
+  const [hasReportAccess, setHasReportAccess] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -129,16 +139,33 @@ export default function DisputesDashboardPage() {
 
   const load = async () => {
     const api = getAuthenticatedApi();
-    const [itemRows, roundRows, importRows, summaryRow] = await Promise.all([
+    const [itemRows, roundRows, importRows, summaryRow, monitoringStatus] = await Promise.all([
       api<DisputeItem[]>('/disputes/items', { method: 'GET' }),
       api<DisputeRound[]>('/disputes/rounds', { method: 'GET' }),
-      api<ReportImportRecord[]>('/report-import', { method: 'GET' }).catch(() => []),
+      api<ReportImportRecord[]>('/report-import', { method: 'GET' }).catch(() => null),
       api<DisputeSummary>('/disputes/summary', { method: 'GET' }).catch(() => null),
+      api<CreditMonitoringGateStatus>('/credit-monitoring/status', { method: 'GET' }).catch(() => null),
     ]);
     setItems(Array.isArray(itemRows) ? itemRows : []);
     setRounds(Array.isArray(roundRows) ? roundRows : []);
     setImports(Array.isArray(importRows) ? importRows : []);
     setSummary(summaryRow);
+
+    const completedImport = Boolean(
+      importRows?.some((record) => record.status === 'confirmed' || Boolean(record.confirmedAt)),
+    );
+    const monitoringEnrollment = Boolean(
+      monitoringStatus?.enrolled &&
+        ['active', 'pending'].includes(monitoringStatus.enrollment?.status ?? ''),
+    );
+    // If either lightweight access check fails, fail open rather than locking
+    // someone out because of a transient API error — this is a UX gate, not a
+    // security boundary.
+    if (completedImport || monitoringEnrollment) {
+      setHasReportAccess(true);
+    } else if (importRows !== null && monitoringStatus !== null) {
+      setHasReportAccess(false);
+    }
   };
 
   useEffect(() => {
@@ -287,6 +314,55 @@ export default function DisputesDashboardPage() {
 
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center bg-zinc-50 text-zinc-600 dark:bg-black dark:text-zinc-400">Loading dispute workspace...</div>;
+  }
+
+  if (hasReportAccess === false) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-black">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="rounded-2xl border border-blue-200 bg-white p-6 shadow-sm dark:border-blue-900 dark:bg-zinc-950 sm:p-8">
+            <p className="text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">First step</p>
+            <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-tight text-black dark:text-white sm:text-4xl">
+              Your dispute engine starts with your credit report
+            </h1>
+            <p className="mt-4 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400 sm:text-base">
+              SI analyzes the actual accounts, balances, dates, and furnishers on your credit report to identify items you may choose to review or dispute. Before this workspace opens, choose how you want your report brought into your account.
+            </p>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+              Both paths are consumer-directed. Importing a report you obtain yourself is free; monitoring is a paid membership billed by MyFreeScoreNow. No deletion, score increase, or bureau outcome is promised.
+            </p>
+
+            <div className="mt-8 grid gap-5 md:grid-cols-2">
+              <section className="flex h-full flex-col rounded-xl border border-zinc-200 bg-zinc-50 p-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Free option</p>
+                <h2 className="mt-2 text-xl font-bold text-black dark:text-white">Import your report PDF</h2>
+                <p className="mt-3 flex-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                  Download your Equifax, Experian, and TransUnion reports from{' '}
+                  <a href="https://www.annualcreditreport.com" target="_blank" rel="noopener noreferrer" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">
+                    annualcreditreport.com
+                  </a>
+                  , the free federally authorized source, then upload a PDF here for parsing and your confirmation.
+                </p>
+                <Link href="/report-import" className="mt-6 inline-flex items-center justify-center rounded-lg bg-emerald-600 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-700">
+                  Import my report free
+                </Link>
+              </section>
+
+              <section className="flex h-full flex-col rounded-xl border border-zinc-200 bg-zinc-50 p-6 dark:border-zinc-800 dark:bg-zinc-900">
+                <p className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">Monitoring option</p>
+                <h2 className="mt-2 text-xl font-bold text-black dark:text-white">Enroll in credit monitoring</h2>
+                <p className="mt-3 flex-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                  Enroll through the credit bureau partner to make your report available for monitoring inside SI. $1 trial, then $29.90/mo unless you cancel — membership and recurring billing are provided and processed by MyFreeScoreNow.
+                </p>
+                <Link href="/dashboard/credit" className="mt-6 inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">
+                  Review monitoring enrollment
+                </Link>
+              </section>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

@@ -69,6 +69,12 @@ interface CreditMonitoringStatus {
   refreshIntervalDays?: number;
 }
 
+interface ReportImportAccessRecord {
+  id: string;
+  status?: 'parsed' | 'confirmed' | 'failed';
+  confirmedAt?: string | null;
+}
+
 interface Activity {
   id: string;
   type: string;
@@ -134,6 +140,7 @@ export default function DashboardPage() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [progress, setProgress] = useState<DebtProgress | null>(null);
   const [creditStatus, setCreditStatus] = useState<CreditMonitoringStatus | null>(null);
+  const [reportImports, setReportImports] = useState<ReportImportAccessRecord[]>([]);
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(true);
@@ -239,10 +246,11 @@ export default function DashboardPage() {
     const loadDashboardData = async () => {
       setDataLoading(true);
       const apiCall = getAuthenticatedApi();
-      const [progressResult, activitiesResult, creditResult] = await Promise.allSettled([
+      const [progressResult, activitiesResult, creditResult, importsResult] = await Promise.allSettled([
         apiCall<DebtProgress>('/debts/progress', { method: 'GET' }),
         apiCall<Activity[]>('/activities', { method: 'GET' }),
         apiCall<CreditMonitoringStatus>('/credit-monitoring/status', { method: 'GET' }),
+        apiCall<ReportImportAccessRecord[]>('/report-import', { method: 'GET' }),
       ]);
 
       if (cancelled) return;
@@ -253,6 +261,11 @@ export default function DashboardPage() {
           : [],
       );
       setCreditStatus(creditResult.status === 'fulfilled' ? creditResult.value : null);
+      setReportImports(
+        importsResult.status === 'fulfilled' && Array.isArray(importsResult.value)
+          ? importsResult.value
+          : [],
+      );
       setDataLoading(false);
     };
 
@@ -273,7 +286,23 @@ export default function DashboardPage() {
     return creditStatus.enrollment?.status === 'active' ? 'active' : 'pending';
   }, [creditStatus]);
 
+  const hasReportAccess = useMemo(() => {
+    const completedImport = reportImports.some((record) => record.status === 'confirmed' || Boolean(record.confirmedAt));
+    const monitoringEnrollment =
+      creditStatus?.enrolled === true && ['active', 'pending'].includes(creditStatus.enrollment?.status ?? '');
+    return completedImport || monitoringEnrollment;
+  }, [creditStatus, reportImports]);
+
   const hero = useMemo(() => {
+    if (!hasReportAccess) {
+      return {
+        step: 'Step 1 · Get your credit report',
+        title: 'Import your report or enroll in monitoring',
+        body: 'SI uses your actual credit report to identify accounts and negative items you may choose to review or dispute. Start with a free report import, or choose credit monitoring: $1 trial, then $29.90/mo, billed by MyFreeScoreNow.',
+        primary: { href: '/report-import', label: 'Import your report free' },
+        secondary: { href: '/dashboard/credit', label: 'Review credit monitoring' },
+      };
+    }
     if (debtCount === 0) {
       return {
         step: 'Step 1 · Build your snapshot',
@@ -308,16 +337,16 @@ export default function DashboardPage() {
       primary: { href: '/relief-options#letter-generator', label: 'Generate your letters' },
       secondary: { href: '/relief-options', label: 'Compare relief options' },
     };
-  }, [creditState, debtCount]);
+  }, [creditState, debtCount, hasReportAccess]);
 
   const journeySteps = useMemo(() => {
     const pastLettersStep = creditState === 'pending' || creditState === 'active';
     return [
       {
         title: 'Build your snapshot',
-        description: 'Import your report or add debts',
-        complete: debtCount > 0,
-        current: debtCount === 0,
+        description: 'Import your report, enroll in monitoring, or add debts',
+        complete: hasReportAccess,
+        current: !hasReportAccess,
       },
       {
         title: 'Take paper action',
@@ -332,7 +361,7 @@ export default function DashboardPage() {
         current: creditState === 'pending' || creditState === 'active',
       },
     ];
-  }, [creditState, debtCount]);
+  }, [creditState, debtCount, hasReportAccess]);
 
   if (loading) {
     return (
