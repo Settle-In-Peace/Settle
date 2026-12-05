@@ -12,6 +12,7 @@ import { EmailService } from '../email/email.service';
 import { CloseFlowService } from '../close-flow/close-flow.service';
 import { SETTLE_SITE } from '../close-flow/site.config';
 import type { IntakeResult } from '../close-flow/close-flow.service';
+import { qualifyForSettlementAffiliate, settlementQualificationFactors } from './settlement-qualification';
 
 @Injectable()
 export class LeadsService {
@@ -59,11 +60,16 @@ export class LeadsService {
       this.logger.error(`ML scoring failed, falling back to rule-based: ${error}`);
     }
 
+    // Settlement-affiliate validity (NDR-style rules) — encoded as numeric
+    // factors so unqualified leads are visibly flagged before any partner sale.
+    const settleQ = qualifyForSettlementAffiliate(data);
+    const mergedFactors = { ...(mlFactors ?? {}), ...settlementQualificationFactors(settleQ) };
+
     const lead = this.leadsRepository.create({
       ...data,
       qualityScore: score,
       mlScore,
-      mlFactors,
+      mlFactors: mergedFactors,
       mlTier,
       status: score >= 40 ? 'available' : 'new',
       expiresAt,
