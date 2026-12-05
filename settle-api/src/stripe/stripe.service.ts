@@ -8,6 +8,7 @@ import { Provider } from '../entities/provider.entity';
 import { Lead } from '../entities/lead.entity';
 import { User } from '../entities/user.entity';
 import { CoachingSubscription } from '../entities/coaching-subscription.entity';
+import { SmsAlertSubscription } from '../sms-alerts/entities/sms-alert-subscription.entity';
 import { Org } from '../seats/org.entity';
 import { SeatPlan } from '../seats/seat-plan.entity';
 import { EmailService } from '../email/email.service';
@@ -99,6 +100,8 @@ export class StripeService {
     private providersRepository: Repository<Provider>,
     @InjectRepository(CoachingSubscription)
     private coachingSubscriptionsRepository: Repository<CoachingSubscription>,
+    @InjectRepository(SmsAlertSubscription)
+    private smsAlertSubscriptionsRepository: Repository<SmsAlertSubscription>,
     @InjectRepository(Org)
     private orgsRepository: Repository<Org>,
     private closeFlow: CloseFlowService,
@@ -416,6 +419,49 @@ export class StripeService {
     if (!user) throw new NotFoundException('User not found');
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3025';
     return this.createCoachingCheckoutSession(user, frontendUrl);
+  }
+
+  // ---------------------------------------------------------------------------
+  // SMS dispute alerts — flat monthly consumer add-on. The Stripe Price object
+  // is intentionally env-configured (STRIPE_PRICE_SMS_ALERTS); no inline price
+  // is created here because production billing objects are lead-controlled.
+  // ---------------------------------------------------------------------------
+
+  async createSmsAlertsCheckoutSession(
+    user: User,
+    phone: string,
+  ): Promise<Stripe.Checkout.Session> {
+    const priceId = this.configService.get<string>('STRIPE_PRICE_SMS_ALERTS');
+    if (!priceId) {
+      throw new BadRequestException(
+        'Stripe price ID not configured for SMS alerts (env var STRIPE_PRICE_SMS_ALERTS).',
+      );
+    }
+    const userId = user.id;
+    if (!userId) throw new BadRequestException('Authenticated user ID is required');
+    const dbUser = (await this.usersRepository.findOne({ where: { id: userId } })) ?? user;
+    const customerId = await this.ensureUserCustomer(dbUser);
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3025';
+
+    return this.stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      metadata: {
+        type: 'sms_alerts_subscription',
+        userId,
+        phone,
+      },
+      subscription_data: {
+        metadata: {
+          type: 'sms_alerts_subscription',
+          userId,
+          phone,
+        },
+      },
+      success_url: `${frontendUrl}/dashboard/disputes?sms_alerts=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${frontendUrl}/dashboard/disputes?sms_alerts=cancelled`,
+    });
   }
 
   // ---------------------------------------------------------------------------
@@ -819,6 +865,29 @@ export class StripeService {
         break;
       }
 
+      case 'sms_alerts_subscription': {
+        const userId = session.metadata?.userId;
+        const phone = session.metadata?.phone;
+        const subscriptionId = typeof session.subscription === 'string' ? session.subscription : undefined;
+        if (!userId || !subscriptionId) {
+          this.logger.warn(`sms_alerts_subscription checkout missing metadata: ${JSON.stringify(session.metadata)}`);
+          break;
+        }
+        const subscription = await this.stripe.subscriptions.retrieve(subscriptionId) as Stripe.Subscription;
+        await this.upsertSmsAlertSubscription(
+          userId,
+          subscriptionId,
+          subscription.status,
+          phone,
+          new Date(),
+        );
+        if (typeof session.customer === 'string') {
+          await this.usersRepository.update(userId, { stripeCustomerId: session.customer });
+        }
+        this.logger.log(`User ${userId} subscribed to SMS dispute alerts`);
+        break;
+      }
+
       default:
         this.logger.warn(`checkout.session.completed with unknown/missing type: ${JSON.stringify(session.metadata)}`);
     }
@@ -887,6 +956,19 @@ export class StripeService {
       });
       await this.upsertCoachingSubscription(userId, subscription.id, subscription.status);
       this.logger.log(`User ${userId} coaching subscription updated: ${subscription.status}`);
+      return;
+    }
+
+    if (type === 'sms_alerts_subscription') {
+      const userId = subscription.metadata?.userId;
+      if (!userId) return;
+      await this.upsertSmsAlertSubscription(
+        userId,
+        subscription.id,
+        subscription.status,
+        subscription.metadata?.phone,
+      );
+      this.logger.log(`User ${userId} SMS alerts subscription updated: ${subscription.status}`);
       return;
     }
 
@@ -967,6 +1049,21 @@ export class StripeService {
       return;
     }
 
+    if (type === 'sms_alerts_subscription') {
+      const userId = subscription.metadata?.userId;
+      if (!userId) return;
+      await this.upsertSmsAlertSubscription(
+        userId,
+        subscription.id,
+        'canceled',
+        subscription.metadata?.phone,
+        undefined,
+        new Date(),
+      );
+      this.logger.log(`User ${userId} SMS alerts subscription canceled`);
+      return;
+    }
+
     this.logger.log(`subscription.deleted with no recognized type metadata: ${subscription.id}`);
   }
 
@@ -1044,6 +1141,44 @@ export class StripeService {
     }
 
     this.logger.warn(`invoice.payment_failed with no recognized type metadata: ${invoice.id}`);
+  }
+
+  /**
+   * SMS-alert billing ledger update. This never re-enables alerts after a STOP
+   * or manual disable: entitlement requires both an active Stripe status and
+   * the product-side alertsEnabled flag in sms_alert_subscriptions.
+   */
+  private async upsertSmsAlertSubscription(
+    userId: string,
+    stripeSubscriptionId: string,
+    status: string,
+    phone?: string,
+    startedAt?: Date,
+    canceledAt?: Date,
+  ): Promise<void> {
+    let row = await this.smsAlertSubscriptionsRepository.findOne({
+      where: { stripeSubscriptionId },
+    });
+    if (!row) {
+      row = await this.smsAlertSubscriptionsRepository.findOne({ where: { userId } });
+    }
+    row = row || this.smsAlertSubscriptionsRepository.create({ userId, phone: phone || '' });
+    row.userId = userId;
+    row.stripeSubscriptionId = stripeSubscriptionId;
+    row.status = status;
+    if (phone) row.phone = phone;
+    if (startedAt && !row.startedAt) row.startedAt = startedAt;
+    // Active Stripe status may arrive either at checkout completion or later
+    // as incomplete→active. Product opt-out always wins; re-consent requires a
+    // new checkout, which clears optedOutAt before the webhook completes.
+    if (!row.optedOutAt && row.consentAt && ['active', 'trialing'].includes(status)) {
+      row.alertsEnabled = true;
+    }
+    if (canceledAt) {
+      row.canceledAt = canceledAt;
+      row.alertsEnabled = false;
+    }
+    await this.smsAlertSubscriptionsRepository.save(row);
   }
 
   private async upsertCoachingSubscription(

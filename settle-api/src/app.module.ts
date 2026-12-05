@@ -114,6 +114,10 @@ import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
 import { SprintMailModule } from './sprint-mail/sprint-mail.module';
 import { SprintMailOrder } from './sprint-mail/entities/sprint-mail-order.entity';
 import { SprintMailLetter } from './sprint-mail/entities/sprint-mail-letter.entity';
+import { AcknowledgmentsModule } from './acknowledgments/acknowledgments.module';
+import { SmsAlertsModule } from './sms-alerts/sms-alerts.module';
+import { SmsAlertSubscription } from './sms-alerts/entities/sms-alert-subscription.entity';
+import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
 
 @Module({
   imports: [
@@ -206,6 +210,8 @@ import { SprintMailLetter } from './sprint-mail/entities/sprint-mail-letter.enti
         DisputeLetter,
         SprintMailOrder,
         SprintMailLetter,
+        SmsAlertSubscription,
+        SmsAlertLog,
       ],
       synchronize: false,
       logging: process.env.NODE_ENV === 'development',
@@ -311,6 +317,8 @@ import { SprintMailLetter } from './sprint-mail/entities/sprint-mail-letter.enti
     SeatsModule,
     DisputesModule,
     SprintMailModule,
+    SmsAlertsModule,
+    AcknowledgmentsModule,
   ],
   controllers: [AppController],
   providers: [

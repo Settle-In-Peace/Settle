@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -13,6 +13,7 @@ import { ReportImport, ParsedTradeline } from '../report-import/entities/report-
 import { ConsumerIdentity, DisputeLettersService } from './dispute-letters.service';
 import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
 import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
+import { AcknowledgmentsService } from '../acknowledgments/acknowledgments.service';
 
 const BUREAUS = ['equifax', 'experian', 'transunion'];
 const TERMINAL_STATUSES = [
@@ -250,6 +251,7 @@ export class DisputesService {
     @InjectRepository(ReportImport) private readonly importsRepo: Repository<ReportImport>,
     private readonly letters: DisputeLettersService,
     private readonly referralPartners: ReferralPartnersService,
+    private readonly acknowledgments: AcknowledgmentsService,
   ) {}
 
   listItems(userId: string) {
@@ -480,6 +482,16 @@ export class DisputesService {
   }
 
   async generateRoundLetters(userId: string, roundId: string, consumer: ConsumerIdentity, itemIds?: string[]) {
+    // No-lawsuit gate: letter generation is the one place the platform can
+    // be mistaken for doing the work FOR the user, so the signed consumer
+    // acknowledgment (self-service, no promised outcome, user reviews and
+    // decides) is a hard precondition. Browsing, manual entry, and free
+    // tools stay ungated. The error code is machine-readable so the web
+    // client can open the acknowledgment screen instead of a dead error.
+    const acknowledged = await this.acknowledgments.hasCurrentAcknowledgment(userId);
+    if (!acknowledged) {
+      throw new ForbiddenException('acknowledgment_required');
+    }
     const round = await this.getRound(userId, roundId);
     const whereItems = await this.itemsRepo.find({ where: { userId } });
     const eligible = whereItems.filter((item) => {

@@ -55,15 +55,29 @@ export class EsignSignature {
   signatureMethod: string;
 
   /** The fully rendered signed PDF. bytea keeps the artifact next to its
-   *  audit row — no external storage dependency. */
-  @Column({ name: 'signed_pdf', type: 'bytea' })
-  signedPdf: Buffer;
+   *  audit row — no external storage dependency. Nullable: text-only
+   *  signings (e.g. the consumer acknowledgment) have no PDF artifact — the
+   *  canonical signed text lives in document_text instead. */
+  @Column({ name: 'signed_pdf', type: 'bytea', nullable: true })
+  signedPdf?: Buffer | null;
 
   @Column({ name: 'document_sha256', type: 'varchar', length: 64 })
   documentSha256: string;
 
-  @Column({ name: 'signed_pdf_sha256', type: 'varchar', length: 64 })
-  signedPdfSha256: string;
+  @Column({ name: 'signed_pdf_sha256', type: 'varchar', length: 64, nullable: true })
+  signedPdfSha256?: string | null;
+
+  /** Version tag of the canonical text that was signed (e.g. ack text v1).
+   *  When the text changes, signers must re-sign the new version — old rows
+   *  stay immutable. */
+  @Column({ name: 'text_version', type: 'varchar', length: 40, nullable: true })
+  textVersion?: string | null;
+
+  /** The exact canonical document text the signer affirmed, when the signed
+   *  artifact is text rather than a file. Stored so the signer (and auditors)
+   *  can later see precisely what was signed. */
+  @Column({ name: 'document_text', type: 'text', nullable: true })
+  documentText?: string | null;
 
   @Column({ name: 'audit_sha256', type: 'varchar', length: 64 })
   auditSha256: string;

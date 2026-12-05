@@ -7,6 +7,7 @@ import {
   CommunicationLog,
   CommunicationStatus,
 } from '../entities/communication-log.entity';
+import { SmsAlertsService } from '../sms-alerts/sms-alerts.service';
 
 /**
  * Telnyx webhook payload — loosely typed since Telnyx sends varying fields
@@ -52,6 +53,7 @@ export class TelnyxWebhookService {
     private readonly callLogsRepository: Repository<CallLog>,
     @InjectRepository(CommunicationLog)
     private readonly communicationLogsRepository: Repository<CommunicationLog>,
+    private readonly smsAlertsService: SmsAlertsService,
   ) {}
 
   /**
@@ -217,6 +219,13 @@ export class TelnyxWebhookService {
       case 'message.sent':
       case 'sms.sent':
         await this.handleSmsSent(payload);
+        break;
+      case 'message.received':
+      case 'sms.received':
+        // TCPA opt-out handling for the consumer dispute-alert add-on. STOP
+        // must disable the product entitlement immediately even though any
+        // billing cleanup is handled separately.
+        await this.smsAlertsService.handleInboundMessage(payload as Record<string, unknown>);
         break;
       default:
         this.logger.log(`Unhandled Telnyx SMS event type: ${eventType}`);

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
+import ConsumerAcknowledgment, { fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
 
 export interface SprintMailQuoteLetter {
   letterId: string;
@@ -135,6 +136,8 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showAckGate, setShowAckGate] = useState(false);
+  const [ackKnown, setAckKnown] = useState<boolean | null>(null);
 
   useEffect(() => {
     const api = getAuthenticatedApi();
@@ -160,11 +163,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
 
   if (unavailable) return null;
 
-  const checkout = async () => {
-    if (partialOverride) {
-      setError('Finish the recipient address you started, or clear it to leave that letter in the free self-print packet.');
-      return;
-    }
+  const runCheckout = async () => {
     setBusy(true);
     setError('');
     try {
@@ -195,6 +194,36 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
       setError(err instanceof Error ? err.message : 'Could not start Sprint Mail checkout');
       setBusy(false);
     }
+  };
+
+  const checkout = async () => {
+    if (partialOverride) {
+      setError('Finish the recipient address you started, or clear it to leave that letter in the free self-print packet.');
+      return;
+    }
+    // One-time consumer acknowledgment is shown before the first Sprint Mail
+    // purchase when the user has not already signed it (e.g. packets created
+    // before the gate existed). Fail open on a status-fetch error: users who
+    // generated a packet already signed it at generation time, which is the
+    // enforced boundary.
+    let signed = ackKnown;
+    if (signed === null) {
+      const status = await fetchAcknowledgmentStatus();
+      signed = status ? status.signed : true;
+      setAckKnown(signed);
+    }
+    if (!signed) {
+      setShowAckGate(true);
+      return;
+    }
+    await runCheckout();
+  };
+
+  const handleAckSigned = () => {
+    setAckKnown(true);
+    setShowAckGate(false);
+    // Seamless continuation — proceed to the checkout the user asked for.
+    void runCheckout();
   };
 
   return (
@@ -265,6 +294,9 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
         </button>
         <p className="text-xs leading-5 text-zinc-500">Review every letter before checkout. Tracking appears in your dispute dashboard after mailing.</p>
       </div>
+      {showAckGate ? (
+        <ConsumerAcknowledgment onSigned={handleAckSigned} onCancel={() => setShowAckGate(false)} />
+      ) : null}
     </section>
   );
 }

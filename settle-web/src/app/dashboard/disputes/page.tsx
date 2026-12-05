@@ -6,6 +6,8 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
 import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
 import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
+import ConsumerAcknowledgment, { AcknowledgmentStatus, fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
+import { SmsAlertsUpsell } from './sms-alerts-upsell';
 
 type ItemStatus =
   | 'identified'
@@ -138,6 +140,8 @@ export default function DisputesDashboardPage() {
     userAssertion: '',
   });
   const [outcomeDrafts, setOutcomeDrafts] = useState<Record<string, string>>({});
+  const [ackStatus, setAckStatus] = useState<AcknowledgmentStatus | null>(null);
+  const [showAckGate, setShowAckGate] = useState(false);
 
   const load = async () => {
     const api = getAuthenticatedApi();
@@ -149,6 +153,9 @@ export default function DisputesDashboardPage() {
       api<CreditMonitoringGateStatus>('/credit-monitoring/status', { method: 'GET' }).catch(() => null),
       api<SprintMailOrder[]>('/sprint-mail/orders', { method: 'GET' }).catch(() => []),
     ]);
+    fetchAcknowledgmentStatus().then((ack: AcknowledgmentStatus | null) => {
+      if (ack?.signed) setAckStatus(ack);
+    });
     setItems(Array.isArray(itemRows) ? itemRows : []);
     setRounds(Array.isArray(roundRows) ? roundRows : []);
     setImports(Array.isArray(importRows) ? importRows : []);
@@ -268,16 +275,50 @@ export default function DisputesDashboardPage() {
       setError('Add your name and mailing address before generating letters. They are used only to draft the letters you review.');
       return;
     }
+    // No-lawsuit gate: the acknowledgment screen must appear before the
+    // FIRST packet generation. The server also hard-blocks generation
+    // without it, so this precheck is a UX nicety, not the boundary.
+    const ack = ackStatus ?? (await fetchAcknowledgmentStatus());
+    if (ack) setAckStatus(ack);
+    // Fail open when the status fetch itself fails (transient API error):
+    // the server is the real boundary and returns acknowledgment_required,
+    // which re-opens the gate below. Only a definitive unsigned status
+    // opens the gate here.
+    if (ack && !ack.signed) {
+      setShowAckGate(true);
+      return;
+    }
     await run('generate', async () => {
       localStorage.setItem('si_dispute_identity', JSON.stringify(identity));
       const api = getAuthenticatedApi();
       const round = await api<DisputeRound>('/disputes/rounds', { method: 'POST', body: JSON.stringify({}) });
-      const result = await api<{ letters: unknown[] }>(`/disputes/rounds/${round.id}/generate`, {
-        method: 'POST',
-        body: JSON.stringify({ consumer: identity, itemIds: unresolved.map((item) => item.id) }),
-      });
-      setNotice(`Round ${round.roundNumber} packet drafted: ${result.letters.length} letter${result.letters.length === 1 ? '' : 's'}. Review every word before mailing.`);
+      try {
+        const result = await api<{ letters: unknown[] }>(`/disputes/rounds/${round.id}/generate`, {
+          method: 'POST',
+          body: JSON.stringify({ consumer: identity, itemIds: unresolved.map((item) => item.id) }),
+        });
+        setNotice(`Round ${round.roundNumber} packet drafted: ${result.letters.length} letter${result.letters.length === 1 ? '' : 's'}. Review every word before mailing.`);
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('acknowledgment_required')) {
+          // Server-side enforcement caught a stale/unsigned state — open
+          // the gate instead of surfacing a dead error.
+          setAckStatus(null);
+          setShowAckGate(true);
+          return;
+        }
+        throw err;
+      }
     });
+  };
+
+  const handleAckSigned = () => {
+    setShowAckGate(false);
+    // Mark signed locally when we have a prior status object; otherwise the
+    // status refetch inside generatePacket picks up the fresh signature.
+    setAckStatus((prev) => (prev ? { ...prev, signed: true } : prev));
+    // Seamless continuation: the user clicked generate, signed, and the
+    // generation they asked for now proceeds without a second click.
+    void generatePacket();
   };
 
   const markSent = async (round: DisputeRound) => {
@@ -484,6 +525,8 @@ export default function DisputesDashboardPage() {
           </div>
         </section>
 
+        <SmsAlertsUpsell />
+
         <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="font-semibold text-black dark:text-white">Round timeline</h2>
           {rounds.length === 0 ? (
@@ -581,6 +624,13 @@ export default function DisputesDashboardPage() {
           ))}
         </section>
       </div>
+      {showAckGate ? (
+        <ConsumerAcknowledgment
+          initialStatus={ackStatus}
+          onSigned={handleAckSigned}
+          onCancel={() => setShowAckGate(false)}
+        />
+      ) : null}
     </div>
   );
 }

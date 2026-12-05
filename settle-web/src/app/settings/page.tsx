@@ -4,6 +4,8 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { startRegistration } from '@simplewebauthn/browser';
 import { getAuthenticatedApi } from '../../lib/api';
+import SmsAlertsManage from '../../components/SmsAlertsManage';
+import { AcknowledgmentStatus, fetchAcknowledgmentStatus } from '../../components/ConsumerAcknowledgment';
 import { getStoredToken, getStoredRefreshToken, getStoredUser, clearAuth, isAuthenticated } from '../../lib/authUtils';
 
 interface ReferralSharingPreference {
@@ -58,6 +60,8 @@ export default function SettingsPage() {
   const [sessions, setSessions] = useState<{ id: string; userAgent?: string; ipAddress?: string; createdAt: string; isCurrent: boolean }[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [sharingPrefs, setSharingPrefs] = useState<ReferralSharingPreference[]>([]);
+  const [ackRecord, setAckRecord] = useState<AcknowledgmentStatus | null>(null);
+  const [ackTextOpen, setAckTextOpen] = useState(false);
   const [sharingLoading, setSharingLoading] = useState(false);
   const [sharingSaving, setSharingSaving] = useState<string | null>(null);
   const [sharingError, setSharingError] = useState('');
@@ -167,6 +171,12 @@ export default function SettingsPage() {
       fetchSessions();
     }
   }, [activeTab, fetchSessions]);
+
+  useEffect(() => {
+    if (activeTab === 'privacy') {
+      fetchAcknowledgmentStatus().then((ack) => setAckRecord(ack));
+    }
+  }, [activeTab]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -836,6 +846,7 @@ export default function SettingsPage() {
               >
                 {savingNotifications ? 'Saving...' : 'Save Preferences'}
               </button>
+              <SmsAlertsManage />
             </div>
           </div>
         )}
@@ -881,6 +892,57 @@ export default function SettingsPage() {
                   </label>
                 ))}
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Signed consumer acknowledgment record — transparency: the user can
+            always see exactly what they signed, when, and from which IP. */}
+        {activeTab === 'privacy' && (
+          <div className="mt-6 bg-white dark:bg-zinc-900 rounded-lg shadow-md p-6">
+            <h2 className="text-lg font-semibold mb-4 text-black dark:text-white">Your signed acknowledgment</h2>
+            {ackRecord?.latest ? (
+              <div className="space-y-3">
+                <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="font-medium text-zinc-500 dark:text-zinc-400">Signed name</dt>
+                    <dd className="text-black dark:text-white">{ackRecord.latest.signerName}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-zinc-500 dark:text-zinc-400">Signed at</dt>
+                    <dd className="text-black dark:text-white">{new Date(ackRecord.latest.signedAt).toLocaleString()}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-zinc-500 dark:text-zinc-400">IP address recorded</dt>
+                    <dd className="text-black dark:text-white">{ackRecord.latest.ipAddress || 'Not recorded'}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-zinc-500 dark:text-zinc-400">Text version</dt>
+                    <dd className="text-black dark:text-white">
+                      {ackRecord.latest.textVersion || 'v1'}
+                      {ackRecord.latest.isCurrentVersion ? ' (current)' : ' (outdated — you will be asked to sign the current text)'}
+                    </dd>
+                  </div>
+                </dl>
+                <button
+                  onClick={() => setAckTextOpen(!ackTextOpen)}
+                  className="text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                >
+                  {ackTextOpen ? 'Hide the exact text I signed' : 'View the exact text I signed'}
+                </button>
+                {ackTextOpen && ackRecord.latest.documentText ? (
+                  <pre className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-4 text-xs leading-5 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{ackRecord.latest.documentText}</pre>
+                ) : null}
+                {ackRecord.latest.auditSha256 ? (
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Audit fingerprint (SHA-256): {ackRecord.latest.auditSha256}</p>
+                ) : null}
+              </div>
+            ) : (
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                {ackRecord === null
+                  ? 'Loading acknowledgment record...'
+                  : 'You have not signed the consumer acknowledgment yet. It is requested once before you generate your first dispute letter packet.'}
+              </p>
             )}
           </div>
         )}

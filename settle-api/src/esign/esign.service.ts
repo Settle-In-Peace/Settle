@@ -22,9 +22,15 @@ export interface SignPayload {
   documentText?: string;
   signerName: string;
   signatureMethod: 'drawn' | 'typed';
-  signedPdfBase64: string;
+  /** Optional for text-only signings (e.g. the consumer acknowledgment):
+   *  the canonical signed text in documentText is the artifact; there is no
+   *  rendered PDF. The generic /esign/sign controller still requires it. */
+  signedPdfBase64?: string;
   clientId?: string;
   clientSignedAt?: string;
+  /** Version tag of the canonical text being signed — immutable rows, so a
+   *  text change means a new signing event under the new version. */
+  textVersion?: string;
 }
 
 export interface SignerContext {
@@ -55,6 +61,7 @@ const PUBLIC_SELECT = {
   signatureMethod: true,
   documentSha256: true,
   signedPdfSha256: true,
+  textVersion: true,
   auditSha256: true,
   clientSignedAt: true,
   signedAt: true,
@@ -82,18 +89,25 @@ export class EsignService {
    * object-storage provider, so the database is the artifact store.
    */
   async sign(userId: string, payload: SignPayload, ctx: SignerContext) {
-    const pdfBytes = this.decodePdf(payload.signedPdfBase64);
+    const pdfBytes = payload.signedPdfBase64
+      ? this.decodePdf(payload.signedPdfBase64)
+      : null;
+    if (!pdfBytes && !payload.documentText) {
+      throw new BadRequestException(
+        'nothing to sign — provide a signed PDF or document text',
+      );
+    }
 
     const signedAt = new Date();
     const documentSha256 = sha256(
       payload.documentText ??
         `${payload.documentId || ''}|${payload.documentTitle}`,
     );
-    const signedPdfSha256 = sha256(pdfBytes);
+    const signedPdfSha256 = pdfBytes ? sha256(pdfBytes) : null;
     const auditSha256 = sha256(
       [
         documentSha256,
-        signedPdfSha256,
+        signedPdfSha256 ?? 'text-only',
         payload.signerName,
         signedAt.toISOString(),
       ].join('|'),
@@ -113,6 +127,8 @@ export class EsignService {
           signedPdf: pdfBytes,
           documentSha256,
           signedPdfSha256,
+          documentText: payload.documentText ?? null,
+          textVersion: payload.textVersion ?? null,
           auditSha256,
           ipAddress: ctx.ip ?? null,
           userAgent: ctx.userAgent ?? null,
@@ -185,6 +201,11 @@ export class EsignService {
     if (!row || (row.userId !== user.id && user.role !== 'admin')) {
       throw new NotFoundException('Signature not found');
     }
+    if (!row.signedPdf) {
+      throw new NotFoundException(
+        'This signature has no PDF artifact — it is a text-only signing; the signed text is on the audit record',
+      );
+    }
     const docSeg = safeSegment(
       row.documentId || row.documentTitle || 'document',
     );
@@ -222,6 +243,7 @@ export class EsignService {
       signatureMethod: r.signatureMethod,
       documentSha256: r.documentSha256,
       signedPdfSha256: r.signedPdfSha256,
+      textVersion: r.textVersion,
       auditSha256: r.auditSha256,
       signedAt: r.signedAt,
       createdAt: r.createdAt,

@@ -51,6 +51,8 @@ import { DisputeRound } from './disputes/entities/dispute-round.entity';
 import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
 import { SprintMailOrder } from './sprint-mail/entities/sprint-mail-order.entity';
 import { SprintMailLetter } from './sprint-mail/entities/sprint-mail-letter.entity';
+import { SmsAlertSubscription } from './sms-alerts/entities/sms-alert-subscription.entity';
+import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
 
 export const dataSource = new DataSource({
   type: 'postgres',
@@ -114,6 +116,8 @@ export const dataSource = new DataSource({
     DisputeLetter,
     SprintMailOrder,
     SprintMailLetter,
+    SmsAlertSubscription,
+    SmsAlertLog,
   ],
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',

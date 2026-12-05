@@ -63,6 +63,8 @@ import { AddPhoneVerifiedAt1700000000061 } from './1700000000061-AddPhoneVerifie
 import { CreateDisputeTables1700000000062 } from './1700000000062-CreateDisputeTables';
 import { CreateSprintMailTables1700000000063 } from './1700000000063-CreateSprintMailTables';
 import { CreateReferralMilestones1700000000064 } from './1700000000064-CreateReferralMilestones';
+import { AlterEsignForAcknowledgments1700000000066 } from './1700000000066-AlterEsignForAcknowledgments';
+import { CreateSmsAlertTables1700000000065 } from './1700000000065-CreateSmsAlertTables';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -130,6 +132,8 @@ const migrations: MigrationConstructor[] = [
   CreateDisputeTables1700000000062,
   CreateSprintMailTables1700000000063,
   CreateReferralMilestones1700000000064,
+  CreateSmsAlertTables1700000000065,
+  AlterEsignForAcknowledgments1700000000066,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

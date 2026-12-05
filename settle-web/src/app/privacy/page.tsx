@@ -33,6 +33,7 @@ export default function PrivacyPage() {
               <li><strong>Contact information:</strong> First name, last name, email address, phone number, and state of residence</li>
               <li><strong>Account data:</strong> Email, password (hashed), and profile information if you create an account</li>
               <li><strong>Consent records:</strong> TCPA consent status, consent timestamp, and consent language</li>
+              <li><strong>Acknowledgment records:</strong> when you sign the consumer acknowledgment before generating dispute letters, we keep the typed name you signed with, the exact text you acknowledged and its version, the timestamp, and your IP address as compliance records. These records are immutable, are not used for marketing, and you can view exactly what you signed at any time in Settings.</li>
               <li><strong>Credit dispute workspace data:</strong> negative-item details you enter or import, bureau and outcome tracking, identity details you choose to place in letters, and generated dispute-letter text. These records are stored in your account so you can review, print, export, and track dispute rounds.</li>
             </ul>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3 mb-3"><strong>Information collected automatically:</strong></p>
