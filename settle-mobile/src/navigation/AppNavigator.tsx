@@ -17,6 +17,13 @@ import QuestionsScreen from '../screens/QuestionsScreen';
 import QuestionDetailScreen from '../screens/QuestionDetailScreen';
 import CoachingScreen from '../screens/CoachingScreen';
 import SiCoachScreen from '../screens/SiCoachScreen';
+import DisputesScreen from '../screens/DisputesScreen';
+import DisputeRoundScreen from '../screens/DisputeRoundScreen';
+import DisputeItemScreen from '../screens/DisputeItemScreen';
+import CreditMonitoringScreen from '../screens/CreditMonitoringScreen';
+import ReportImportScreen from '../screens/ReportImportScreen';
+import ReliefPathsScreen from '../screens/ReliefPathsScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 import { User } from '../services/auth';
 import { colors } from '../theme/colors';
 
@@ -38,6 +45,13 @@ export type MainStackParamList = {
   Questions: undefined;
   QuestionDetail: { id: string };
   Coaching: undefined;
+  Disputes: undefined;
+  DisputeRound: { roundId: string };
+  DisputeItem: { itemId: string };
+  CreditMonitoring: undefined;
+  ReportImport: undefined;
+  ReliefPaths: undefined;
+  Settings: undefined;
 };
 
 export type MainTabsParamList = {
@@ -85,6 +99,15 @@ function MainStackScreen({ user, setUser }: { user: User | null; setUser: (user:
       <MainStack.Screen name="Questions" component={QuestionsScreen} options={{ headerShown: true, title: 'Community Q&A' }} />
       <MainStack.Screen name="QuestionDetail" component={QuestionDetailScreen} options={{ headerShown: true, title: 'Question' }} />
       <MainStack.Screen name="Coaching" component={CoachingScreen} options={{ headerShown: true, title: 'Coaching' }} />
+      <MainStack.Screen name="Disputes" component={DisputesScreen} options={{ headerShown: true, title: 'Dispute Center' }} />
+      <MainStack.Screen name="DisputeRound" component={DisputeRoundScreen} options={{ headerShown: true, title: 'Dispute Round' }} />
+      <MainStack.Screen name="DisputeItem" component={DisputeItemScreen} options={{ headerShown: true, title: 'Dispute Item' }} />
+      <MainStack.Screen name="CreditMonitoring" component={CreditMonitoringScreen} options={{ headerShown: true, title: 'Credit Monitoring' }} />
+      <MainStack.Screen name="ReportImport" component={ReportImportScreen} options={{ headerShown: true, title: 'Import Report' }} />
+      <MainStack.Screen name="ReliefPaths" component={ReliefPathsScreen} options={{ headerShown: true, title: 'Relief Options' }} />
+      <MainStack.Screen name="Settings">
+        {(props) => <SettingsScreen {...(props as any)} user={user} setUser={setUser} />}
+      </MainStack.Screen>
     </MainStack.Navigator>
   );
 }

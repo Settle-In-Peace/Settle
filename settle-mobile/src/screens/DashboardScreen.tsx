@@ -53,11 +53,15 @@ export default function DashboardScreen({ user }: DashboardScreenProps) {
   const actions = [
     { label: 'My Debts', target: 'Debts', icon: '💳' },
     { label: 'My Program', target: 'Settlement' as const, icon: '🤝' },
+    { label: 'Dispute Center', target: 'Disputes' as const, icon: '🛡️' },
+    { label: 'Credit Monitoring', target: 'CreditMonitoring' as const, icon: '📈' },
     { label: 'Assessment', target: 'Assessment' as const, icon: '💬' },
+    { label: 'Relief Options', target: 'ReliefPaths' as const, icon: '✉️' },
     { label: 'Attorneys', target: 'Attorneys' as const, icon: '⚖️' },
     { label: 'Calculators', target: 'Calculators', icon: '🧮' },
     { label: 'Learn', target: 'Learn', icon: '📚' },
     { label: 'Profile', target: 'Profile', icon: '👤' },
+    { label: 'Settings', target: 'Settings' as const, icon: '⚙️' },
   ];
 
   return (
@@ -83,10 +87,11 @@ export default function DashboardScreen({ user }: DashboardScreenProps) {
           key={action.label}
           style={styles.actionRow}
           onPress={() => {
-            if (action.target === 'Assessment' || action.target === 'Settlement' || action.target === 'Attorneys') {
-              (mainNavigation as any).navigate(action.target);
-            } else {
+            const TAB_TARGETS = ['Debts', 'Calculators', 'Learn', 'Profile'];
+            if (TAB_TARGETS.includes(action.target)) {
               tabNavigation.navigate(action.target as any);
+            } else {
+              (mainNavigation as any).navigate(action.target);
             }
           }}
         >

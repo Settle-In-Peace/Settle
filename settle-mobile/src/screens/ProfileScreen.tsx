@@ -83,6 +83,8 @@ export default function ProfileScreen({ user, setUser, navigation }: ProfileScre
         <Button title="Community Q&A" onPress={() => nav.navigate('Questions')} variant="outline" />
         <View style={{ height: 8 }} />
         <Button title="Coaching — budgets & goals" onPress={() => nav.navigate('Coaching')} variant="outline" />
+        <View style={{ height: 8 }} />
+        <Button title="Settings & sessions" onPress={() => nav.navigate('Settings')} variant="outline" />
       </Card>
 
       <Button title="Log Out" onPress={handleLogout} variant="outline" />
