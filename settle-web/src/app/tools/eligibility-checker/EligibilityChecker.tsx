@@ -485,9 +485,10 @@ export default function EligibilityChecker() {
         {/* SOL note */}
         <div className="rounded-2xl bg-blue-50 dark:bg-blue-950/40 border-l-4 border-blue-500 p-5">
           <p className="text-blue-900 dark:text-blue-200 text-sm leading-relaxed">
-            <strong>{state.name} timeline note:</strong> the commonly-cited statute of limitations
-            on written contracts in {state.name} is about <strong>{state.solYears} years</strong>.
-            Once expired, collectors can still ask for payment but generally can&apos;t win a lawsuit
+            <strong>{state.name} timeline note:</strong> for credit-card and other open-account
+            debt, the commonly-applied limitation period in {state.name} is{' '}
+            <strong>{state.creditCardSol.period}</strong>. Once expired, collectors can still ask
+            for payment but generally can&apos;t win a lawsuit
             if you raise the defense. Limits vary by debt type — verify with your{' '}
             <a
               href="https://www.naag.org/find-my-ag/"

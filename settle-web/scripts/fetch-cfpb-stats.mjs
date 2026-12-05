@@ -17,9 +17,9 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const statesPath = join(__dirname, '../src/content/states.ts');
 const outPath = join(__dirname, '../src/content/cfpb-stats.json');
 
-// Extract state abbreviations from the TS source (abbr: 'XX').
+// Extract state abbreviations from the TS source (abbr: 'XX' or "XX").
 const src = readFileSync(statesPath, 'utf8');
-const abbrs = [...src.matchAll(/abbr:\s*'([A-Z]{2})'/g)].map((m) => m[1]);
+const abbrs = [...src.matchAll(/abbr:\s*["']([A-Z]{2})["']/g)].map((m) => m[1]);
 if (abbrs.length < 50) {
   console.error(`Only extracted ${abbrs.length} state abbreviations — expected 51+. Aborting.`);
   process.exit(1);

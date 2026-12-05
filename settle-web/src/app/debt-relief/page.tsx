@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { STATES } from '../../content/states';
 
 export const metadata: Metadata = {
-  title: 'Debt Relief by State — Guides for All 50 States | Settle In Peace',
+  title: 'Debt Relief by State — Guides for All 50 States + DC | Settle In Peace',
   description:
     'State-by-state debt relief guides: statutes of limitations, consumer protections, and your real options for credit card debt in every US state.',
   alternates: { canonical: '/debt-relief' },
@@ -53,7 +53,7 @@ export default function DebtReliefHub() {
             >
               <div className="font-semibold text-black dark:text-white text-sm">{s.name}</div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                SOL ~{s.solYears} yrs · {s.abbr}
+                Card SOL ~{s.creditCardSol.years} yrs · {s.abbr}
               </div>
             </Link>
           ))}
@@ -82,12 +82,26 @@ export default function DebtReliefHub() {
             questions — with honest tradeoffs and notes for your state. Free, no signup, runs in
             your browser.
           </p>
-          <Link
-            href="/tools/eligibility-checker"
-            className="inline-block rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 transition-colors"
-          >
-            Check your options →
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/assessment"
+              className="inline-block rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 transition-colors"
+            >
+              Start the free assessment
+            </Link>
+            <Link
+              href="/tools/eligibility-checker"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+            >
+              Check your options →
+            </Link>
+            <Link
+              href="/calculators"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+            >
+              Debt calculators
+            </Link>
+          </div>
         </div>
       </div>
     </div>

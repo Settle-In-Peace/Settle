@@ -49,7 +49,7 @@ export default async function CityDebtReliefPage({ params }: Props) {
     },
     {
       q: `How long can a creditor sue me for a debt in ${c.name}?`,
-      a: `Collection time limits are set by ${s.name} state law, not by city — the commonly-cited statute of limitations on written contracts in ${s.name} is about ${s.solYears} years. The clock usually starts at your last payment or account activity. Once expired, collectors can still ask you to pay but generally cannot win a lawsuit if you raise the defense. Verify the current limit with the ${s.name} attorney general's office or a licensed attorney.`,
+      a: `Collection time limits are set by ${s.name} state law, not by city. For credit-card and other open-account debt, ${s.name}'s commonly-applied limitation period is ${s.creditCardSol.period} under ${s.creditCardSol.citation}; the general written-contract period is ${s.writtenContractSol.period}. Once the applicable period expires, collectors can still ask you to pay but generally cannot win a lawsuit if you appear and raise the defense. Verify the current limit with the ${s.name} attorney general's office or a licensed attorney.`,
     },
     {
       q: `Are there free debt help resources in ${c.name}?`,
@@ -132,7 +132,7 @@ export default async function CityDebtReliefPage({ params }: Props) {
           City Guide · {c.name}, {s.abbr}
         </span>
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black leading-tight text-black dark:text-white mb-5">
-          Debt Relief Options in {c.name}
+          Debt Relief Options in {c.name}, {s.abbr}
         </h1>
         <p className="text-lg text-zinc-600 dark:text-zinc-400 leading-relaxed">
           If you&apos;re carrying $10,000 or more in credit card or other unsecured debt in {c.name},
@@ -162,15 +162,34 @@ export default async function CityDebtReliefPage({ params }: Props) {
         </h2>
         <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-4">
           Debt collection rules in {c.name} follow {s.name} state law — cities don&apos;t set their own
-          statutes of limitations or exemption rules. The commonly-cited limit on written contracts in{' '}
-          {s.name} is about <strong>{s.solYears} years</strong>: that&apos;s the window a creditor
-          generally has to win a lawsuit over an unpaid written debt.
+          statutes of limitations or exemption rules. For credit-card and other open-account debt, the
+          commonly-applied {s.name} limitation period is{' '}
+          <strong>{s.creditCardSol.period}</strong> under {s.creditCardSol.citation}. The general
+          written-contract period is {s.writtenContractSol.period}; which rule applies can depend on
+          the account and how the creditor pleads the claim.
+        </p>
+        <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-4">
+          For local court orientation, the Census-derived place record used for this guide associates
+          {c.name} with <strong>{c.primaryCounty}</strong> as its primary county or county-equivalent.
+          City boundaries can cross county lines, and venue depends on the address and court named in
+          the summons — not on the city label alone.
         </p>
         <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-4">
           If a collector sues you in {c.name}, the case is typically filed in the county or municipal
           court covering your address — and ignoring a summons is how default judgments happen. If
           you&apos;re served, respond by the deadline on the papers even if you plan to settle; courts
           in {s.name} routinely enter judgments against people who simply don&apos;t show up.
+        </p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-4">
+          Statutory source:{' '}
+          <a href={s.creditCardSol.officialUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline">
+            {s.creditCardSol.citation}
+          </a>
+          . For the written-contract comparison and {s.name}-specific consumer protections, see the{' '}
+          <Link href={`/debt-relief/${s.slug}`} className="text-blue-600 dark:text-blue-400 underline">
+            {s.name} debt-relief guide
+          </Link>
+          .
         </p>
 
         {s.communityProperty && (
@@ -279,8 +298,17 @@ export default async function CityDebtReliefPage({ params }: Props) {
             <strong className="text-zinc-600 dark:text-zinc-300">Disclaimer:</strong> This page is for
             educational purposes only and is not legal, tax, or financial advice. Statutes of
             limitations and consumer protections change and vary by debt type — verify current law
-            with the {s.name} attorney general&apos;s office or a licensed attorney. Debt settlement
-            may negatively impact your credit score, and forgiven debt over $600 may be taxable.
+            with the {s.name} attorney general&apos;s office or a licensed attorney. County orientation
+            uses the Census-derived{' '}
+            <a href="https://simplemaps.com/data/us-cities" target="_blank" rel="noopener noreferrer" className="underline">
+              Simplemaps US Cities Database
+            </a>{' '}
+            (CC BY 4.0). Limitation-table compilation cross-check:{' '}
+            <a href="https://statuteoflimitationsbystate.org/" target="_blank" rel="noopener noreferrer" className="underline">
+              Statute of Limitations by State
+            </a>{' '}
+            (CC BY 4.0); primary statute links appear above. Debt settlement may negatively impact your
+            credit score, and forgiven debt over $600 may be taxable.
           </p>
         </div>
 
@@ -304,6 +332,42 @@ export default async function CityDebtReliefPage({ params }: Props) {
               className="rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
             >
               {s.name} guide →
+            </Link>
+          </div>
+        </div>
+
+        {/* Final funnel CTA + next-step internal links */}
+        <div className="mt-12 rounded-2xl bg-blue-600 p-6 sm:p-8 text-white">
+          <h2 className="text-2xl font-black mb-2">Compare debt-relief options in {c.name}</h2>
+          <p className="text-blue-100 leading-relaxed mb-5">
+            Use the free assessment to compare settlement, consolidation, DIY negotiation,
+            nonprofit counseling, and bankruptcy tradeoffs against your actual balances and income.
+            Then use the calculators and guides before you commit to any program.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/assessment"
+              className="inline-block rounded-xl bg-white px-6 py-3 font-semibold text-blue-700 hover:bg-blue-50 transition-colors"
+            >
+              Start the free assessment
+            </Link>
+            <Link
+              href="/calculators"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
+            >
+              Debt calculators
+            </Link>
+            <Link
+              href="/learn"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
+            >
+              Learn the process
+            </Link>
+            <Link
+              href="/tools/eligibility-checker"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
+            >
+              Check eligibility
             </Link>
           </div>
         </div>

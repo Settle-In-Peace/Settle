@@ -50,7 +50,7 @@ export default async function StateDebtReliefPage({ params }: Props) {
     },
     {
       q: `How long can a creditor sue me for a debt in ${s.name}?`,
-      a: `The commonly-cited statute of limitations on written contracts in ${s.name} is about ${s.solYears} years, though the exact number depends on the debt type and how ${s.name} courts classify your account. Once the limitation period expires, collectors can still ask you to pay but generally cannot win a lawsuit if you raise the defense. Verify the current limit with your state attorney general's office or a licensed attorney.`,
+      a: `For credit-card and other open-account debt, ${s.name}'s commonly-applied limitation period is ${s.creditCardSol.period} under ${s.creditCardSol.citation}. The general written-contract period is ${s.writtenContractSol.period}. The correct period can depend on the debt type and how the creditor pleads the account, so verify the current rule with the ${s.name} attorney general's office or a licensed attorney. Once the applicable period expires, collectors can still ask you to pay but generally cannot win a lawsuit if you appear and raise the defense.`,
     },
     {
       q: `Will debt relief hurt my credit in ${s.name}?`,
@@ -159,16 +159,47 @@ export default async function StateDebtReliefPage({ params }: Props) {
           {s.name} statute of limitations on debt
         </h2>
         <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-4">
-          The commonly-cited statute of limitations on written contracts in {s.name} is about{' '}
-          <strong>{s.solYears} years</strong> — that&apos;s the window a creditor generally has to win a
-          lawsuit over an unpaid written debt. The clock usually starts at the last payment or account
-          activity, and in some states making a partial payment or acknowledging the debt in writing
-          can restart it.
+          {s.name} does not use one number for every debt. The limitation period depends on whether
+          the creditor frames the account as a written contract, an open account, a consumer-credit
+          transaction, or another debt type. These are the two reference points most relevant to
+          credit-card and unsecured consumer debt:
         </p>
+        <div className="grid gap-4 sm:grid-cols-2 mb-5">
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-5">
+            <h3 className="font-bold text-black dark:text-white mb-1">Credit cards / open accounts</h3>
+            <p className="text-2xl font-black text-blue-600 dark:text-blue-400 mb-2">
+              {s.creditCardSol.period}
+            </p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              {s.creditCardSol.citation}
+            </p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 p-5">
+            <h3 className="font-bold text-black dark:text-white mb-1">Written contracts</h3>
+            <p className="text-2xl font-black text-blue-600 dark:text-blue-400 mb-2">
+              {s.writtenContractSol.period}
+            </p>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              {s.writtenContractSol.citation}
+            </p>
+          </div>
+        </div>
         <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-4">
-          Time-barred debt doesn&apos;t disappear — collectors can still contact you — but they
-          generally can&apos;t win a judgment if you show up and raise the defense. Always verify the
-          current limit for your specific debt type with your{' '}
+          {s.creditCardSol.note} The clock usually starts at the last payment or account activity,
+          but accrual and revival rules vary. Time-barred debt doesn&apos;t disappear — collectors can
+          still contact you — but they generally can&apos;t win a judgment if you show up and raise the
+          defense.
+        </p>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed mb-4">
+          Primary sources:{' '}
+          <a href={s.creditCardSol.officialUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline">
+            {s.creditCardSol.citation}
+          </a>{' '}
+          and{' '}
+          <a href={s.writtenContractSol.officialUrl} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline">
+            {s.writtenContractSol.citation}
+          </a>
+          . Always verify the current limit for your specific debt type with your{' '}
           <a href="https://www.naag.org/find-my-ag/" target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline">
             state attorney general
           </a>{' '}
@@ -185,6 +216,28 @@ export default async function StateDebtReliefPage({ params }: Props) {
               professional before you commit to a plan.
             </p>
           </div>
+        )}
+
+        {s.consumerProtection && (
+          <>
+            <h2 className="text-2xl font-black text-black dark:text-white mt-10 mb-4">
+              {s.name}-specific consumer collection protections
+            </h2>
+            <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950/30 p-5 mb-4">
+              <h3 className="font-bold text-black dark:text-white mb-2">
+                {s.consumerProtection.name}
+              </h3>
+              <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-3">
+                {s.consumerProtection.summary}
+              </p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                Source:{' '}
+                <a href={s.consumerProtection.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-blue-400 underline">
+                  {s.consumerProtection.citation}
+                </a>
+              </p>
+            </div>
+          </>
         )}
 
         {/* CFPB complaint stats — renders only when data exists for this state */}
@@ -345,8 +398,13 @@ export default async function StateDebtReliefPage({ params }: Props) {
             <strong className="text-zinc-600 dark:text-zinc-300">Disclaimer:</strong> This page is for
             educational purposes only and is not legal, tax, or financial advice. Statutes of
             limitations and state consumer protections change and vary by debt type — verify current
-            law with the {s.name} attorney general&apos;s office or a licensed attorney. Debt settlement
-            may negatively impact your credit score, and forgiven debt over $600 may be taxable.
+            law with the {s.name} attorney general&apos;s office or a licensed attorney. Limitation-table
+            compilation cross-check:{' '}
+            <a href="https://statuteoflimitationsbystate.org/" target="_blank" rel="noopener noreferrer" className="underline">
+              Statute of Limitations by State
+            </a>{' '}
+            (CC BY 4.0); primary state statute links appear above. Debt settlement may negatively impact
+            your credit score, and forgiven debt over $600 may be taxable.
           </p>
         </div>
 
@@ -390,6 +448,42 @@ export default async function StateDebtReliefPage({ params }: Props) {
               className="rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
             >
               All states →
+            </Link>
+          </div>
+        </div>
+
+        {/* Final funnel CTA + next-step internal links */}
+        <div className="mt-12 rounded-2xl bg-blue-600 p-6 sm:p-8 text-white">
+          <h2 className="text-2xl font-black mb-2">Compare your {s.name} debt-relief options</h2>
+          <p className="text-blue-100 leading-relaxed mb-5">
+            Use the free assessment to compare settlement, consolidation, DIY negotiation,
+            nonprofit counseling, and bankruptcy tradeoffs against your actual balances and income.
+            Then run the numbers before you commit to any program.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href="/assessment"
+              className="inline-block rounded-xl bg-white px-6 py-3 font-semibold text-blue-700 hover:bg-blue-50 transition-colors"
+            >
+              Start the free assessment
+            </Link>
+            <Link
+              href="/calculators"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
+            >
+              Debt calculators
+            </Link>
+            <Link
+              href="/learn"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
+            >
+              Learn the process
+            </Link>
+            <Link
+              href="/tools/eligibility-checker"
+              className="inline-block rounded-xl border border-blue-300 px-6 py-3 font-semibold text-white hover:bg-blue-500 transition-colors"
+            >
+              Check eligibility
             </Link>
           </div>
         </div>
