@@ -16,8 +16,8 @@ Status of the 5-video pilot series (scripts live at `settleinpeace.com/learn/vid
 | # | Slug | Script | Narration | Render | YouTube |
 |---|------|--------|-----------|--------|---------|
 | 1 | validation-letter-stops-debt-collectors | done | vo1-validation-letter.wav (64.5s) | validation-letter-short.mp4 | pending channel |
-| 2 | credit-score-dropped-after-paying-off-card | done | vo2-credit-score.wav (64.6s) | pending | — |
-| 3 | billing-error-audit-find-hidden-money | done | vo3-billing-audit.wav (72.8s) | pending | — |
+| 2 | credit-score-dropped-after-paying-off-card | done | vo2-credit-score.wav (64.6s) | credit-score-short.mp4 | pending channel |
+| 3 | billing-error-audit-find-hidden-money | done | vo3-billing-audit.wav (72.8s) | billing-audit-short.mp4 | pending channel |
 | 4 | azeo-credit-utilization-trick | done | **blocked: HeyGen free monthly speech allowance exhausted 2026-12-04** — renews monthly or upgrade; alt: ElevenLabs key | — | — |
 | 5 | read-credit-report-like-a-collector | done | same block as #4 | — | — |
 

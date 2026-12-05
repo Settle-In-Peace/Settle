@@ -1,0 +1,54 @@
+{
+  "out": "billing-audit-short.mp4",
+  "size": "1080x1920",
+  "fps": 30,
+  "transition": "fade",
+  "transitionDur": 0.35,
+  "grade": true,
+  "scenes": [
+    {
+      "image": "s1.png",
+      "text": "Hidden money in\nyour statements",
+      "sub": "the 15-minute billing audit",
+      "duration": 9,
+      "effect": "zoom-in"
+    },
+    {
+      "image": "s2.png",
+      "text": "1 in 4 statements\nhas an error",
+      "sub": "fees you never agreed to",
+      "duration": 13,
+      "effect": "zoom-out"
+    },
+    {
+      "image": "s3.png",
+      "text": "What to look for:\nfees, duplicates, hikes",
+      "sub": "small charges compound",
+      "duration": 16,
+      "effect": "zoom-in"
+    },
+    {
+      "image": "s4.png",
+      "text": "Dispute in writing.\nKeep proof.",
+      "sub": "certified mail creates a record",
+      "duration": 12,
+      "effect": "pan-left"
+    },
+    {
+      "image": "s5.png",
+      "text": "Free dispute letter\ngenerator",
+      "sub": "written for you in minutes",
+      "duration": 13,
+      "effect": "zoom-in"
+    },
+    {
+      "image": "s6.png",
+      "text": "settleinpeace.com\n/relief-options",
+      "sub": "not financial advice",
+      "duration": 10.5,
+      "effect": "none"
+    }
+  ],
+  "audio": "vo.wav",
+  "fadeOut": true
+}
