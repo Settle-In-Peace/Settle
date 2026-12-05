@@ -61,3 +61,6 @@ next-env.d.ts
 
 # settle-voice rendered TTS files (runtime-generated)
 settle-voice/audio/
+
+# local social-pipeline env cache (contains live tokens - never commit)
+.social-env.cache
