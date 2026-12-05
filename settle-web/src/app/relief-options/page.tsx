@@ -150,6 +150,20 @@ export default async function ReliefOptionsPage() {
           ))}
         </div>
 
+        <section className="mt-12 rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-6 sm:p-8">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h2 className="text-2xl font-bold text-black dark:text-white">Negative items on your credit report?</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                Use the free dispute workspace to organize collections, charge-offs, late payments, and other questionable items. The software explains strategy options and drafts letters you review and send yourself.
+              </p>
+            </div>
+            <Link href="/credit-disputes" className="shrink-0 rounded-xl bg-blue-600 px-5 py-3 text-center text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
+              Explore credit disputes
+            </Link>
+          </div>
+        </section>
+
         <section id="letter-generator" className="mt-12 rounded-2xl border-2 border-blue-200 dark:border-blue-900 bg-blue-50 dark:bg-blue-950/30 p-6 sm:p-8">
           <h2 className="text-2xl font-bold text-black dark:text-white mb-2">
             Generate Your Letters

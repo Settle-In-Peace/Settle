@@ -1,0 +1,490 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { getAuthenticatedApi } from '../../../lib/api';
+import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
+
+type ItemStatus =
+  | 'identified'
+  | 'letter_ready'
+  | 'mailed'
+  | 'investigating'
+  | 'resolved_deleted'
+  | 'resolved_verified'
+  | 'resolved_updated'
+  | 'no_response';
+
+type Strategy = 'factual_dispute' | 'goodwill' | 'pay_for_delete';
+
+interface DisputeItem {
+  id: string;
+  furnisherName: string;
+  accountLast4?: string;
+  itemType: string;
+  bureaus: string[];
+  balance?: number | string;
+  dateReported?: string;
+  dateOpened?: string;
+  lastPaymentDate?: string;
+  status: ItemStatus;
+  strategy: Strategy;
+  reasonCodes: string[];
+  siExplanation?: string;
+  notes?: string;
+}
+
+interface DisputeRound {
+  id: string;
+  roundNumber: number;
+  status: 'draft' | 'sent' | 'completed';
+  createdAt: string;
+  sentAt?: string;
+  responseDeadline?: string;
+}
+
+interface ReportImportRecord {
+  id: string;
+  bureau: string;
+  createdAt: string;
+  tradelines: unknown[];
+}
+
+interface DisputeSummary {
+  aggregateDeletedItems?: number;
+}
+
+interface IdentityForm {
+  fullName: string;
+  addressLine1: string;
+  addressLine2: string;
+  cityStateZip: string;
+  dateOfBirth: string;
+  ssnLast4: string;
+}
+
+const STATUS_COLUMNS: { key: string; title: string; statuses: ItemStatus[]; hint: string }[] = [
+  { key: 'identified', title: 'Identified', statuses: ['identified'], hint: 'Review the recommendation' },
+  { key: 'letter_ready', title: 'Letter ready', statuses: ['letter_ready'], hint: 'Print, review, sign' },
+  { key: 'mailed', title: 'Mailed', statuses: ['mailed'], hint: 'Keep receipts' },
+  { key: 'investigating', title: 'Investigating', statuses: ['investigating'], hint: 'Track the response clock' },
+  { key: 'resolved', title: 'Resolved', statuses: ['resolved_deleted', 'resolved_verified', 'resolved_updated', 'no_response'], hint: 'Record what happened' },
+];
+
+const emptyIdentity: IdentityForm = {
+  fullName: '',
+  addressLine1: '',
+  addressLine2: '',
+  cityStateZip: '',
+  dateOfBirth: '',
+  ssnLast4: '',
+};
+
+function money(value?: number | string | null) {
+  const num = Number(value);
+  if (value == null || Number.isNaN(num)) return 'Not listed';
+  return `$${num.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+}
+
+function dateLabel(value?: string) {
+  if (!value) return 'Not listed';
+  return new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function strategyLabel(strategy: Strategy) {
+  if (strategy === 'goodwill') return 'Goodwill request';
+  if (strategy === 'pay_for_delete') return 'Written settlement + deletion proposal';
+  return 'Factual accuracy dispute';
+}
+
+function statusLabel(status: ItemStatus) {
+  return status.replace(/_/g, ' ');
+}
+
+export default function DisputesDashboardPage() {
+  const router = useRouter();
+  const [items, setItems] = useState<DisputeItem[]>([]);
+  const [rounds, setRounds] = useState<DisputeRound[]>([]);
+  const [imports, setImports] = useState<ReportImportRecord[]>([]);
+  const [summary, setSummary] = useState<DisputeSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [selectedImport, setSelectedImport] = useState('');
+  const [identity, setIdentity] = useState<IdentityForm>(emptyIdentity);
+  const [manual, setManual] = useState({
+    furnisherName: '',
+    accountLast4: '',
+    itemType: 'collection',
+    bureaus: ['equifax', 'experian', 'transunion'],
+    balance: '',
+    dateReported: '',
+    notes: '',
+    intentToPay: false,
+    userAssertion: '',
+  });
+  const [outcomeDrafts, setOutcomeDrafts] = useState<Record<string, string>>({});
+
+  const load = async () => {
+    const api = getAuthenticatedApi();
+    const [itemRows, roundRows, importRows, summaryRow] = await Promise.all([
+      api<DisputeItem[]>('/disputes/items', { method: 'GET' }),
+      api<DisputeRound[]>('/disputes/rounds', { method: 'GET' }),
+      api<ReportImportRecord[]>('/report-import', { method: 'GET' }).catch(() => []),
+      api<DisputeSummary>('/disputes/summary', { method: 'GET' }).catch(() => null),
+    ]);
+    setItems(Array.isArray(itemRows) ? itemRows : []);
+    setRounds(Array.isArray(roundRows) ? roundRows : []);
+    setImports(Array.isArray(importRows) ? importRows : []);
+    setSummary(summaryRow);
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      router.push('/login');
+      return;
+    }
+    const stored = getStoredUser();
+    const savedIdentity = typeof window !== 'undefined' ? localStorage.getItem('si_dispute_identity') : null;
+    let parsed: Partial<IdentityForm> = {};
+    try {
+      parsed = savedIdentity ? JSON.parse(savedIdentity) : {};
+    } catch {
+      parsed = {};
+    }
+    setIdentity({
+      ...emptyIdentity,
+      ...parsed,
+      fullName: parsed.fullName || [stored?.firstName, stored?.lastName].filter(Boolean).join(' ') || '',
+    });
+    load().catch((err) => setError(err instanceof Error ? err.message : 'Could not load dispute data')).finally(() => setLoading(false));
+  }, [router]);
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, DisputeItem[]>();
+    for (const col of STATUS_COLUMNS) map.set(col.key, []);
+    for (const item of items) {
+      const col = STATUS_COLUMNS.find((candidate) => candidate.statuses.includes(item.status)) || STATUS_COLUMNS[0];
+      map.get(col.key)?.push(item);
+    }
+    return map;
+  }, [items]);
+
+  const unresolved = useMemo(
+    () => items.filter((item) => ['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status)),
+    [items],
+  );
+  const deletedCount = items.filter((item) => item.status === 'resolved_deleted').length;
+  const activeDeadlines = rounds.filter((round) => round.responseDeadline && round.status === 'sent');
+
+  const run = async (label: string, fn: () => Promise<void>) => {
+    setBusy(label);
+    setError('');
+    setNotice('');
+    try {
+      await fn();
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Action failed');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const submitManual = async (event: FormEvent) => {
+    event.preventDefault();
+    await run('add-item', async () => {
+      const api = getAuthenticatedApi();
+      await api('/disputes/items', {
+        method: 'POST',
+        body: JSON.stringify({
+          furnisherName: manual.furnisherName,
+          accountLast4: manual.accountLast4 || undefined,
+          itemType: manual.itemType,
+          bureaus: manual.bureaus,
+          balance: manual.balance ? Number(manual.balance) : undefined,
+          dateReported: manual.dateReported || undefined,
+          notes: manual.notes || undefined,
+          intentToPay: manual.intentToPay,
+          userAssertion: manual.userAssertion || undefined,
+        }),
+      });
+      setManual({ ...manual, furnisherName: '', accountLast4: '', balance: '', dateReported: '', notes: '', userAssertion: '' });
+      setNotice('Item added and analyzed.');
+    });
+  };
+
+  const analyzeImport = async () => {
+    if (!selectedImport) {
+      setError('Choose an imported report first.');
+      return;
+    }
+    await run('analyze', async () => {
+      const api = getAuthenticatedApi();
+      const result = await api<{ count: number }>('/disputes/analyze', {
+        method: 'POST',
+        body: JSON.stringify({ importId: selectedImport }),
+      });
+      setNotice(`Analysis complete — ${result.count} disputable item${result.count === 1 ? '' : 's'} in your inventory.`);
+    });
+  };
+
+  const generatePacket = async () => {
+    if (!identity.fullName || !identity.addressLine1 || !identity.cityStateZip) {
+      setError('Add your name and mailing address before generating letters. They are used only to draft the letters you review.');
+      return;
+    }
+    await run('generate', async () => {
+      localStorage.setItem('si_dispute_identity', JSON.stringify(identity));
+      const api = getAuthenticatedApi();
+      const round = await api<DisputeRound>('/disputes/rounds', { method: 'POST', body: JSON.stringify({}) });
+      const result = await api<{ letters: unknown[] }>(`/disputes/rounds/${round.id}/generate`, {
+        method: 'POST',
+        body: JSON.stringify({ consumer: identity, itemIds: unresolved.map((item) => item.id) }),
+      });
+      setNotice(`Round ${round.roundNumber} packet drafted: ${result.letters.length} letter${result.letters.length === 1 ? '' : 's'}. Review every word before mailing.`);
+    });
+  };
+
+  const markSent = async (round: DisputeRound) => {
+    await run(`sent-${round.id}`, async () => {
+      const api = getAuthenticatedApi();
+      await api(`/disputes/rounds/${round.id}/mark-sent`, { method: 'POST', body: JSON.stringify({}) });
+      setNotice(`Round ${round.roundNumber} marked mailed. The response deadline clock is now tracked.`);
+    });
+  };
+
+  const saveOutcome = async (item: DisputeItem) => {
+    const outcome = outcomeDrafts[item.id];
+    if (!outcome) return;
+    await run(`outcome-${item.id}`, async () => {
+      const api = getAuthenticatedApi();
+      await api(`/disputes/items/${item.id}/outcome`, {
+        method: 'POST',
+        body: JSON.stringify({ outcome }),
+      });
+      setNotice('Outcome recorded.');
+    });
+  };
+
+  const updateStrategy = async (item: DisputeItem, strategy: Strategy) => {
+    await run(`strategy-${item.id}`, async () => {
+      const api = getAuthenticatedApi();
+      await api(`/disputes/items/${item.id}`, { method: 'PATCH', body: JSON.stringify({ strategy }) });
+    });
+  };
+
+  const deleteItem = async (item: DisputeItem) => {
+    if (!window.confirm(`Remove ${item.furnisherName} from the dispute inventory? Generated letters for this item will also be removed.`)) return;
+    await run(`delete-${item.id}`, async () => {
+      const api = getAuthenticatedApi();
+      await api(`/disputes/items/${item.id}`, { method: 'DELETE' });
+      setNotice('Item removed.');
+    });
+  };
+
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center bg-zinc-50 text-zinc-600 dark:bg-black dark:text-zinc-400">Loading dispute workspace...</div>;
+  }
+
+  return (
+    <div className="min-h-screen bg-zinc-50 dark:bg-black">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <header className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Free consumer-directed software</p>
+            <h1 className="mt-2 text-3xl font-bold text-black dark:text-white">Credit dispute workspace</h1>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+              SI analyzes negative items and drafts letters for your review. You decide what is accurate, print or download the letters, and send them yourself. No outcome is promised.
+            </p>
+          </div>
+          <div className="rounded-xl border border-zinc-200 bg-white p-4 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <p className="font-semibold text-black dark:text-white">{items.length} tracked item{items.length === 1 ? '' : 's'}</p>
+            <p className="mt-1 text-zinc-600 dark:text-zinc-400">{deletedCount > 0 ? `${deletedCount} item${deletedCount === 1 ? '' : 's'} reported deleted in your workspace` : 'No user-reported deletions in your workspace yet'}</p>
+            {(summary?.aggregateDeletedItems || 0) > 0 ? <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-500">{summary?.aggregateDeletedItems} item{(summary?.aggregateDeletedItems || 0) === 1 ? '' : 's'} reported deleted across users</p> : null}
+          </div>
+        </header>
+
+        <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
+          Educational software only — not legal advice and not a credit-repair service. Review each letter for factual accuracy before sending. Letters and outcomes you save are stored in your account so you can track rounds and export or print your own records.
+        </div>
+
+        {(error || notice) && (
+          <div className={`mb-6 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'}`}>
+            {error || notice}
+          </div>
+        )}
+
+        {items.length === 0 ? (
+          <section className="mb-8 grid gap-6 lg:grid-cols-2">
+            <div className="rounded-xl border border-blue-200 bg-gradient-to-br from-blue-600 to-blue-900 p-6 text-white shadow-sm dark:border-blue-900">
+              <h2 className="text-2xl font-black">Start with your report</h2>
+              <p className="mt-3 text-sm leading-6 text-blue-50">
+                Import a credit report, then let the analyzer build a negative-item inventory. You can also enter items manually if you do not want to import a report.
+              </p>
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                <Link href="/report-import" className="rounded-lg bg-white px-4 py-2 text-center text-sm font-bold text-blue-700 hover:bg-blue-50">Import a report</Link>
+                <Link href="/credit-disputes" className="rounded-lg border border-white/40 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-white/10">How this works</Link>
+              </div>
+            </div>
+            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+              <h2 className="text-lg font-semibold text-black dark:text-white">What you control</h2>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
+                <li>You choose the items and strategy.</li>
+                <li>You review and edit the facts before mailing.</li>
+                <li>You send letters yourself and keep certified-mail proof.</li>
+                <li>You record the bureau or furnisher response.</li>
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
+        <section className="mb-8 grid gap-6 lg:grid-cols-3">
+          <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <h2 className="font-semibold text-black dark:text-white">Analyze imported report</h2>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Uses parsed tradelines already saved from report import.</p>
+            <select value={selectedImport} onChange={(e) => setSelectedImport(e.target.value)} className="mt-4 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+              <option value="">Choose report import</option>
+              {imports.map((record) => (
+                <option key={record.id} value={record.id}>{record.bureau} · {dateLabel(record.createdAt)} · {record.tradelines?.length || 0} lines</option>
+              ))}
+            </select>
+            <button onClick={analyzeImport} disabled={busy === 'analyze'} className="mt-3 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+              {busy === 'analyze' ? 'Analyzing...' : 'Analyze report items'}
+            </button>
+          </div>
+
+          <form onSubmit={submitManual} className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:col-span-2">
+            <h2 className="font-semibold text-black dark:text-white">Add item manually</h2>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <input required value={manual.furnisherName} onChange={(e) => setManual({ ...manual, furnisherName: e.target.value })} placeholder="Furnisher / creditor" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white sm:col-span-2" />
+              <input maxLength={4} value={manual.accountLast4} onChange={(e) => setManual({ ...manual, accountLast4: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="Last 4 (optional)" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+              <select value={manual.itemType} onChange={(e) => setManual({ ...manual, itemType: e.target.value })} className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                <option value="collection">Collection</option><option value="chargeoff">Charge-off</option><option value="late_payment">Late payment</option><option value="medical">Medical</option><option value="inquiry">Inquiry</option><option value="public_record">Public record</option><option value="other">Other</option>
+              </select>
+              <input type="number" step="0.01" value={manual.balance} onChange={(e) => setManual({ ...manual, balance: e.target.value })} placeholder="Balance" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+              <input type="date" value={manual.dateReported} onChange={(e) => setManual({ ...manual, dateReported: e.target.value })} className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+              <select value={manual.userAssertion} onChange={(e) => setManual({ ...manual, userAssertion: e.target.value })} className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                <option value="">What seems wrong? (optional)</option><option value="never_mine">Not mine</option><option value="incorrect_balance">Wrong balance</option><option value="incorrect_dates">Wrong dates</option><option value="not_late">Payment was not late</option><option value="not_authorized">Not authorized</option>
+              </select>
+              <label className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
+                <input type="checkbox" checked={manual.intentToPay} onChange={(e) => setManual({ ...manual, intentToPay: e.target.checked })} className="rounded border-zinc-300" />
+                May consider paying/resolving
+              </label>
+            </div>
+            <textarea value={manual.notes} onChange={(e) => setManual({ ...manual, notes: e.target.value })} placeholder="Notes or facts you want reflected in the recommendation (optional)" rows={2} className="mt-3 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+            <button disabled={busy === 'add-item'} className="mt-3 rounded-lg bg-zinc-900 px-4 py-2 text-sm font-semibold text-white hover:bg-zinc-700 disabled:opacity-60 dark:bg-white dark:text-black dark:hover:bg-zinc-200">
+              {busy === 'add-item' ? 'Adding...' : 'Add + analyze item'}
+            </button>
+          </form>
+        </section>
+
+        <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+            <div>
+              <h2 className="font-semibold text-black dark:text-white">Round packet generator</h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                Enter the identity details bureaus need to match your file. They are inserted into the letters you generate; review every letter before use.
+              </p>
+            </div>
+            <button onClick={generatePacket} disabled={busy === 'generate' || unresolved.length === 0} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+              {busy === 'generate' ? 'Drafting...' : `Generate round packet (${unresolved.length} item${unresolved.length === 1 ? '' : 's'})`}
+            </button>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <input value={identity.fullName} onChange={(e) => setIdentity({ ...identity, fullName: e.target.value })} placeholder="Full name" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
+            <input value={identity.addressLine1} onChange={(e) => setIdentity({ ...identity, addressLine1: e.target.value })} placeholder="Street address" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
+            <input value={identity.addressLine2} onChange={(e) => setIdentity({ ...identity, addressLine2: e.target.value })} placeholder="Apt/unit" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+            <input value={identity.cityStateZip} onChange={(e) => setIdentity({ ...identity, cityStateZip: e.target.value })} placeholder="City, ST ZIP" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+            <input value={identity.dateOfBirth} onChange={(e) => setIdentity({ ...identity, dateOfBirth: e.target.value })} placeholder="DOB (optional)" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
+            <input maxLength={4} value={identity.ssnLast4} onChange={(e) => setIdentity({ ...identity, ssnLast4: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="SSN last 4 (optional)" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
+          </div>
+        </section>
+
+        <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <h2 className="font-semibold text-black dark:text-white">Round timeline</h2>
+          {rounds.length === 0 ? (
+            <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">No rounds yet. Generate a packet when your item inventory is ready.</p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {rounds.map((round) => (
+                <div key={round.id} className="flex flex-col gap-3 rounded-lg border border-zinc-200 p-4 dark:border-zinc-800 lg:flex-row lg:items-center lg:justify-between">
+                  <div>
+                    <p className="font-semibold text-black dark:text-white">Round {round.roundNumber} · {round.status}</p>
+                    <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                      Created {dateLabel(round.createdAt)}{round.sentAt ? ` · mailed ${dateLabel(round.sentAt)}` : ''}
+                      {round.responseDeadline ? <span className="font-semibold text-blue-600 dark:text-blue-400"> · bureau response due by {dateLabel(round.responseDeadline)}</span> : ''}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Link href={`/dashboard/disputes/print/${round.id}`} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Review / print packet</Link>
+                    {round.status === 'draft' ? <button onClick={() => markSent(round)} disabled={busy === `sent-${round.id}`} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">Mark mailed</button> : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          {activeDeadlines.length > 0 && (
+            <p className="mt-4 rounded-lg bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
+              Next deadline: bureau response due by {dateLabel(activeDeadlines[0].responseDeadline)} for round {activeDeadlines[0].roundNumber}. Keep your certified-mail receipt and record the outcome when it arrives.
+            </p>
+          )}
+        </section>
+
+        <section className="grid gap-4 lg:grid-cols-5">
+          {STATUS_COLUMNS.map((column) => (
+            <div key={column.key} className="rounded-xl border border-zinc-200 bg-zinc-100/70 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+              <div className="mb-3 px-1">
+                <h2 className="font-semibold text-black dark:text-white">{column.title}</h2>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">{column.hint}</p>
+              </div>
+              <div className="space-y-3">
+                {(grouped.get(column.key) || []).map((item) => (
+                  <article key={item.id} className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold text-black dark:text-white">{item.furnisherName}</h3>
+                        <p className="mt-0.5 text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{item.itemType.replace(/_/g, ' ')}{item.accountLast4 ? ` · •••• ${item.accountLast4}` : ''}</p>
+                      </div>
+                      <span className="rounded-full bg-zinc-100 px-2 py-1 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{statusLabel(item.status)}</span>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+                      <div><dt className="font-medium text-zinc-500">Balance</dt><dd>{money(item.balance)}</dd></div>
+                      <div><dt className="font-medium text-zinc-500">Reported</dt><dd>{dateLabel(item.dateReported)}</dd></div>
+                      <div className="col-span-2"><dt className="font-medium text-zinc-500">Bureaus</dt><dd>{item.bureaus?.join(', ') || 'All bureaus'}</dd></div>
+                    </dl>
+                    <div className="mt-3 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
+                      <p className="font-semibold">SI recommendation: {strategyLabel(item.strategy)}</p>
+                      <p className="mt-1">{item.siExplanation}</p>
+                      {item.reasonCodes?.length ? <p className="mt-2 text-[11px] uppercase tracking-wide">Reason codes: {item.reasonCodes.join(', ')}</p> : null}
+                    </div>
+                    <label className="mt-3 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                      Strategy
+                      <select value={item.strategy} onChange={(e) => updateStrategy(item, e.target.value as Strategy)} className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                        <option value="factual_dispute">Factual dispute</option><option value="goodwill">Goodwill</option><option value="pay_for_delete">Pay-for-delete proposal</option>
+                      </select>
+                    </label>
+                    {item.status === 'investigating' || item.status === 'mailed' ? (
+                      <div className="mt-3 flex gap-2">
+                        <select value={outcomeDrafts[item.id] || ''} onChange={(e) => setOutcomeDrafts({ ...outcomeDrafts, [item.id]: e.target.value })} className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                          <option value="">Record outcome</option><option value="resolved_deleted">Deleted</option><option value="resolved_verified">Verified</option><option value="resolved_updated">Updated</option><option value="no_response">No response</option>
+                        </select>
+                        <button onClick={() => saveOutcome(item)} disabled={!outcomeDrafts[item.id] || busy === `outcome-${item.id}`} className="rounded-lg bg-zinc-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-black">Save</button>
+                      </div>
+                    ) : null}
+                    <button onClick={() => deleteItem(item)} disabled={busy === `delete-${item.id}`} className="mt-3 text-xs font-medium text-zinc-400 hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:text-red-400">
+                      Remove item
+                    </button>
+                  </article>
+                ))}
+                {(grouped.get(column.key) || []).length === 0 ? <p className="rounded-lg border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">No items</p> : null}
+              </div>
+            </div>
+          ))}
+        </section>
+      </div>
+    </div>
+  );
+}

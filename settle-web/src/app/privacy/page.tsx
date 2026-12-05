@@ -33,6 +33,7 @@ export default function PrivacyPage() {
               <li><strong>Contact information:</strong> First name, last name, email address, phone number, and state of residence</li>
               <li><strong>Account data:</strong> Email, password (hashed), and profile information if you create an account</li>
               <li><strong>Consent records:</strong> TCPA consent status, consent timestamp, and consent language</li>
+              <li><strong>Credit dispute workspace data:</strong> negative-item details you enter or import, bureau and outcome tracking, identity details you choose to place in letters, and generated dispute-letter text. These records are stored in your account so you can review, print, export, and track dispute rounds.</li>
             </ul>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3 mb-3"><strong>Information collected automatically:</strong></p>
             <ul className="list-disc pl-6 space-y-2 text-zinc-600 dark:text-zinc-400">
@@ -49,6 +50,7 @@ export default function PrivacyPage() {
               <li>To share your information with partner providers when you provide TCPA consent</li>
               <li>To communicate with you about your assessment results and provider matches</li>
               <li>To create and manage your account if you choose to register</li>
+              <li>To generate consumer-directed dispute letters, store your letter records, calculate response deadlines, and maintain outcome history you choose to save</li>
               <li>To improve our Service, including assessment accuracy and provider matching algorithms</li>
               <li>To comply with legal obligations, including TCPA and state debt relief regulations</li>
               <li>To detect, prevent, and address fraud or security issues</li>
@@ -62,6 +64,9 @@ export default function PrivacyPage() {
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
               <strong>With service partners:</strong> When a form on this site asks for your consent, we may share the information you submit with service partners relevant to your request, consistent with the consent language displayed on that form.
+            </p>
+            <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
+              <strong>Credit bureaus and furnishers:</strong> In the self-service dispute workflow, letters are generated for you to review and send yourself. We do not transmit those letters to Equifax, Experian, TransUnion, creditors, or collectors unless a future optional mail feature is explicitly enabled and you direct that shipment.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
               <strong>Service providers:</strong> We use third-party services to operate our platform, including hosting (Railway, Render), email delivery (Resend), and analytics. These providers have access to your information only to perform services on our behalf and are obligated to protect your data.

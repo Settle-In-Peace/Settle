@@ -1,0 +1,616 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import {
+  DisputeItem,
+  DisputeItemStatus,
+  DisputeItemType,
+  DisputeStrategy,
+} from './entities/dispute-item.entity';
+import { DisputeRound, DisputeRoundStatus } from './entities/dispute-round.entity';
+import { DisputeLetter, DisputeLetterType } from './entities/dispute-letter.entity';
+import { ReportImport, ParsedTradeline } from '../report-import/entities/report-import.entity';
+import { ConsumerIdentity, DisputeLettersService } from './dispute-letters.service';
+
+const BUREAUS = ['equifax', 'experian', 'transunion'];
+const TERMINAL_STATUSES = [
+  DisputeItemStatus.RESOLVED_DELETED,
+  DisputeItemStatus.RESOLVED_VERIFIED,
+  DisputeItemStatus.RESOLVED_UPDATED,
+  DisputeItemStatus.NO_RESPONSE,
+];
+
+/** Items eligible for a new packet. Verified/updated/no-response outcomes feed the next round; mailed and investigating items are intentionally excluded so users do not send overlapping bureau rounds. */
+const PACKET_ELIGIBLE_STATUSES = [
+  DisputeItemStatus.IDENTIFIED,
+  DisputeItemStatus.LETTER_READY,
+  DisputeItemStatus.RESOLVED_VERIFIED,
+  DisputeItemStatus.RESOLVED_UPDATED,
+  DisputeItemStatus.NO_RESPONSE,
+];
+
+export interface ManualDisputeInput {
+  furnisherName: string;
+  accountLast4?: string;
+  itemType?: DisputeItemType;
+  bureaus?: string[];
+  balance?: number | null;
+  dateReported?: string;
+  dateOpened?: string;
+  lastPaymentDate?: string;
+  notes?: string;
+  statusText?: string;
+  paymentStatus?: string;
+  intentToPay?: boolean;
+  userAssertion?: 'never_mine' | 'not_authorized' | 'incorrect_balance' | 'incorrect_dates' | 'not_late';
+}
+
+export interface AnalyzeDisputesBody {
+  /** Analyze tradelines already saved by report-import. */
+  importId?: string;
+  /** Or analyze a parsed report payload directly using the report-import tradeline shape. */
+  tradelines?: ParsedTradeline[];
+  bureau?: string;
+  /** Manual entries can be combined with either imported-data mode. */
+  items?: ManualDisputeInput[];
+}
+
+interface Recommendation {
+  itemType: DisputeItemType;
+  strategy: DisputeStrategy;
+  reasonCodes: string[];
+  explanation: string;
+}
+
+function normalizeBureau(value?: string | null): string[] {
+  const bureau = (value || '').toLowerCase();
+  if (BUREAUS.includes(bureau)) return [bureau];
+  if (bureau === 'merged' || bureau === 'unknown' || !bureau) return [...BUREAUS];
+  return [...BUREAUS];
+}
+
+function normalizeBureaus(values?: string[]): string[] {
+  const clean = (values || []).map((v) => v.toLowerCase()).filter((v) => BUREAUS.includes(v));
+  return clean.length ? [...new Set(clean)] : [...BUREAUS];
+}
+
+function parseDate(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return date.toISOString().slice(0, 10);
+}
+
+function yearsOld(value?: string): boolean {
+  if (!value) return false;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return false;
+  const cutoff = new Date();
+  cutoff.setFullYear(cutoff.getFullYear() - 7);
+  return date < cutoff;
+}
+
+function inferType(input: {
+  itemType?: DisputeItemType;
+  accountType?: string | null;
+  status?: string | null;
+  paymentStatus?: string | null;
+}): DisputeItemType {
+  if (input.itemType && Object.values(DisputeItemType).includes(input.itemType)) return input.itemType;
+  const text = `${input.accountType || ''} ${input.status || ''} ${input.paymentStatus || ''}`.toLowerCase();
+  if (text.includes('medical')) return DisputeItemType.MEDICAL;
+  if (text.includes('inquiry')) return DisputeItemType.INQUIRY;
+  if (text.includes('public record') || text.includes('bankrupt') || text.includes('judgment') || text.includes('lien')) return DisputeItemType.PUBLIC_RECORD;
+  if (text.includes('collection')) return DisputeItemType.COLLECTION;
+  if (text.includes('charge') || text.includes('charged off') || text.includes('charge-off')) return DisputeItemType.CHARGEOFF;
+  if (text.includes('late') || text.includes('delinquent') || text.includes('30 days') || text.includes('60 days') || text.includes('90 days')) return DisputeItemType.LATE_PAYMENT;
+  return DisputeItemType.OTHER;
+}
+
+function recommend(input: {
+  itemType: DisputeItemType;
+  balance?: number | null;
+  dateReported?: string;
+  dateOpened?: string;
+  lastPaymentDate?: string;
+  paymentStatus?: string | null;
+  statusText?: string | null;
+  intentToPay?: boolean;
+  userAssertion?: ManualDisputeInput['userAssertion'];
+}): Recommendation {
+  const reasons = new Set<string>();
+  const type = input.itemType;
+  const oldDate = input.lastPaymentDate || input.dateReported || input.dateOpened;
+  const isOld = yearsOld(oldDate);
+  const payment = (input.paymentStatus || '').toLowerCase();
+  const status = (input.statusText || '').toLowerCase();
+
+  if (input.userAssertion === 'never_mine') reasons.add('never_mine');
+  if (input.userAssertion === 'not_authorized') reasons.add('unauthorized');
+  if (input.userAssertion === 'incorrect_balance') reasons.add('inaccurate_balance');
+  if (input.userAssertion === 'incorrect_dates') reasons.add('inaccurate_dates');
+  if (input.userAssertion === 'not_late') reasons.add('inaccurate_payment_history');
+
+  if (isOld && [DisputeItemType.COLLECTION, DisputeItemType.CHARGEOFF, DisputeItemType.LATE_PAYMENT, DisputeItemType.MEDICAL].includes(type)) {
+    reasons.add('outdated');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.FACTUAL_DISPUTE,
+      reasonCodes: [...reasons],
+      explanation: 'This item appears to be near or beyond the seven-year reporting window that applies to many adverse credit-report items. The recommended first step is a factual dispute asking the bureau to verify the dates and delete any information that is obsolete or cannot be verified.',
+    };
+  }
+
+  if (type === DisputeItemType.LATE_PAYMENT) {
+    if (input.userAssertion === 'not_late') {
+      return {
+        itemType: type,
+        strategy: DisputeStrategy.FACTUAL_DISPUTE,
+        reasonCodes: [...reasons],
+        explanation: 'You indicated that the payment was not late. Do not use a goodwill request for a fact you dispute; the recommended first step is a factual accuracy dispute asking the bureau and furnisher to verify the payment history with account-level records.',
+      };
+    }
+    reasons.add('isolated_late_payment');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.GOODWILL,
+      reasonCodes: [...reasons],
+      explanation: 'This appears to be a late payment rather than a collection or charge-off. When the rest of the account history is otherwise positive, a goodwill request is often the cleanest first step because it asks the furnisher for a manual adjustment without disputing facts you know are accurate. Use this only if the late-payment notation is accurate or you are asking for leniency.',
+    };
+  }
+
+  if (type === DisputeItemType.COLLECTION) {
+    if ((input.balance ?? 0) > 0 && input.intentToPay && input.userAssertion !== 'never_mine' && input.userAssertion !== 'incorrect_balance' && input.userAssertion !== 'incorrect_dates') {
+      reasons.add('collection_balance_open');
+      reasons.add('settlement_intent');
+      return {
+        itemType: type,
+        strategy: DisputeStrategy.PAY_FOR_DELETE,
+        reasonCodes: [...reasons],
+        explanation: 'This is an open collection with a balance, and you indicated that you may be willing to resolve it. A written settlement-and-deletion proposal lets you ask for complete written terms before paying. Do not rely on a verbal promise, and do not use this approach if the account is not yours or the balance is wrong.',
+      };
+    }
+    reasons.add('unverifiable_or_incomplete');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.FACTUAL_DISPUTE,
+      reasonCodes: [...reasons],
+      explanation: 'Collections commonly involve transferred account data, changing balances, missing original-creditor detail, or mismatched dates. The recommended first step is a factual bureau dispute requiring verification of the specific balance, dates, status, and completeness of the tradeline.',
+    };
+  }
+
+  if (type === DisputeItemType.MEDICAL) {
+    reasons.add('medical_billing_complexity');
+    reasons.add('incomplete_or_unverifiable');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.FACTUAL_DISPUTE,
+      reasonCodes: [...reasons],
+      explanation: 'Medical collections can involve insurance adjustments, patient-responsibility changes, and provider-to-collector handoffs. A factual dispute should make the bureau verify the balance, dates, furnisher, and account status instead of assuming the transferred data is complete.',
+    };
+  }
+
+  if (type === DisputeItemType.INQUIRY) {
+    reasons.add(input.userAssertion === 'not_authorized' ? 'unauthorized' : 'possibly_unauthorized');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.FACTUAL_DISPUTE,
+      reasonCodes: [...reasons],
+      explanation: 'Credit inquiries should only be disputed when you did not authorize them or cannot connect them to an application you made. If you do not recognize this inquiry, a factual dispute can ask the bureau to verify permissible purpose and authorization.',
+    };
+  }
+
+  if (type === DisputeItemType.CHARGEOFF) {
+    reasons.add('inaccurate_or_incomplete');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.FACTUAL_DISPUTE,
+      reasonCodes: [...reasons],
+      explanation: 'Charge-offs often turn on exact dates, balances, payment history, and account-status coding. A factual dispute is recommended because small date or balance errors can affect how long and how accurately the item reports.',
+    };
+  }
+
+  if (type === DisputeItemType.PUBLIC_RECORD) {
+    reasons.add('inaccurate_or_incomplete');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.FACTUAL_DISPUTE,
+      reasonCodes: [...reasons],
+      explanation: 'Public-record items should match the underlying court or filing record exactly. A factual dispute asks the bureau to verify the source, dates, amounts, and identifying information before continuing to report it.',
+    };
+  }
+
+  if (payment.includes('late') && !status.includes('collection') && !status.includes('charge')) {
+    reasons.add('isolated_late_payment');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.GOODWILL,
+      reasonCodes: [...reasons],
+      explanation: 'The account appears otherwise active or closed without collection language, while the payment history shows a late notation. Goodwill is the recommended first step when the notation is accurate but isolated.',
+    };
+  }
+
+  reasons.add('inaccurate_or_incomplete');
+  return {
+    itemType: type,
+    strategy: DisputeStrategy.FACTUAL_DISPUTE,
+    reasonCodes: [...reasons],
+    explanation: 'This item contains negative or potentially incomplete reporting details. The conservative first step is a factual dispute asking the bureau to verify the exact fields being reported rather than making claims the records do not support.',
+  };
+}
+
+@Injectable()
+export class DisputesService {
+  constructor(
+    @InjectRepository(DisputeItem) private readonly itemsRepo: Repository<DisputeItem>,
+    @InjectRepository(DisputeRound) private readonly roundsRepo: Repository<DisputeRound>,
+    @InjectRepository(DisputeLetter) private readonly lettersRepo: Repository<DisputeLetter>,
+    @InjectRepository(ReportImport) private readonly importsRepo: Repository<ReportImport>,
+    private readonly letters: DisputeLettersService,
+  ) {}
+
+  listItems(userId: string) {
+    return this.itemsRepo.find({ where: { userId }, order: { updatedAt: 'DESC' } });
+  }
+
+  async createItem(userId: string, input: ManualDisputeInput) {
+    if (!input?.furnisherName?.trim()) throw new BadRequestException('furnisherName is required');
+    const analysis = this.analyzeManual(input);
+    const entity = this.itemsRepo.create({
+      userId,
+      furnisherName: input.furnisherName.trim(),
+      accountLast4: input.accountLast4?.replace(/\D/g, '').slice(-4) || undefined,
+      itemType: analysis.itemType,
+      bureaus: normalizeBureaus(input.bureaus),
+      balance: input.balance ?? undefined,
+      dateReported: parseDate(input.dateReported),
+      dateOpened: parseDate(input.dateOpened),
+      lastPaymentDate: parseDate(input.lastPaymentDate),
+      strategy: analysis.strategy,
+      reasonCodes: analysis.reasonCodes,
+      siExplanation: analysis.explanation,
+      notes: input.notes,
+    });
+    return this.itemsRepo.save(entity);
+  }
+
+  async updateItem(userId: string, id: string, input: Partial<ManualDisputeInput> & { strategy?: DisputeStrategy; status?: DisputeItemStatus }) {
+    const item = await this.getItem(userId, id);
+    if (input.furnisherName !== undefined) item.furnisherName = input.furnisherName.trim();
+    if (input.accountLast4 !== undefined) item.accountLast4 = input.accountLast4?.replace(/\D/g, '').slice(-4) || undefined;
+    if (input.itemType !== undefined) {
+      if (!Object.values(DisputeItemType).includes(input.itemType)) throw new BadRequestException('invalid itemType');
+      item.itemType = input.itemType;
+    }
+    if (input.bureaus !== undefined) item.bureaus = normalizeBureaus(input.bureaus);
+    if (input.balance !== undefined) item.balance = input.balance ?? undefined;
+    if (input.dateReported !== undefined) item.dateReported = parseDate(input.dateReported);
+    if (input.dateOpened !== undefined) item.dateOpened = parseDate(input.dateOpened);
+    if (input.lastPaymentDate !== undefined) item.lastPaymentDate = parseDate(input.lastPaymentDate);
+    if (input.notes !== undefined) item.notes = input.notes;
+    if (input.strategy !== undefined) {
+      if (!Object.values(DisputeStrategy).includes(input.strategy)) throw new BadRequestException('invalid strategy');
+      item.strategy = input.strategy;
+    }
+    if (input.status !== undefined) {
+      if (!Object.values(DisputeItemStatus).includes(input.status)) throw new BadRequestException('invalid status');
+      item.status = input.status;
+    }
+    const refreshed = recommend({
+      itemType: item.itemType,
+      balance: item.balance,
+      dateReported: item.dateReported,
+      dateOpened: item.dateOpened,
+      lastPaymentDate: item.lastPaymentDate,
+      paymentStatus: input.paymentStatus,
+      statusText: input.statusText,
+      intentToPay: input.intentToPay,
+      userAssertion: input.userAssertion,
+    });
+    item.reasonCodes = input.userAssertion || input.paymentStatus || input.statusText ? refreshed.reasonCodes : item.reasonCodes;
+    if (!input.strategy) item.strategy = refreshed.strategy;
+    item.siExplanation = refreshed.explanation;
+    return this.itemsRepo.save(item);
+  }
+
+  async deleteItem(userId: string, id: string) {
+    const item = await this.getItem(userId, id);
+    await this.lettersRepo.delete({ itemId: item.id, userId });
+    await this.itemsRepo.remove(item);
+    return { deleted: true };
+  }
+
+  async getItem(userId: string, id: string) {
+    const item = await this.itemsRepo.findOne({ where: { id, userId } });
+    if (!item) throw new NotFoundException('dispute item not found');
+    return item;
+  }
+
+  private analyzeManual(input: ManualDisputeInput): Recommendation {
+    const itemType = inferType({
+      itemType: input.itemType,
+      status: input.statusText,
+      paymentStatus: input.paymentStatus,
+    });
+    return recommend({
+      itemType,
+      balance: input.balance,
+      dateReported: parseDate(input.dateReported),
+      dateOpened: parseDate(input.dateOpened),
+      lastPaymentDate: parseDate(input.lastPaymentDate),
+      paymentStatus: input.paymentStatus,
+      statusText: input.statusText,
+      intentToPay: input.intentToPay,
+      userAssertion: input.userAssertion,
+    });
+  }
+
+  async analyze(userId: string, body: AnalyzeDisputesBody) {
+    const analyzed: DisputeItem[] = [];
+
+    if (body.importId) {
+      const report = await this.importsRepo.findOne({ where: { id: body.importId, userId } });
+      if (!report) throw new NotFoundException('report import not found');
+      analyzed.push(...await this.analyzeTradelines(userId, report.tradelines || [], report.bureau, report.id));
+    }
+
+    if (Array.isArray(body.tradelines) && body.tradelines.length) {
+      analyzed.push(...await this.analyzeTradelines(userId, body.tradelines, body.bureau));
+    }
+
+    for (const input of body.items || []) {
+      if (!input?.furnisherName?.trim()) continue;
+      const rec = this.analyzeManual(input);
+      analyzed.push(await this.upsertAnalyzedItem(userId, {
+        furnisherName: input.furnisherName.trim(),
+        accountLast4: input.accountLast4?.replace(/\D/g, '').slice(-4) || undefined,
+        itemType: rec.itemType,
+        bureaus: normalizeBureaus(input.bureaus),
+        balance: input.balance ?? undefined,
+        dateReported: parseDate(input.dateReported),
+        dateOpened: parseDate(input.dateOpened),
+        lastPaymentDate: parseDate(input.lastPaymentDate),
+        notes: input.notes,
+      }, rec));
+    }
+
+    return {
+      count: analyzed.length,
+      items: analyzed,
+      disclaimer: 'Software-generated analysis for your review. It does not predict outcomes, and you decide whether each letter is accurate before sending it.',
+    };
+  }
+
+  private async analyzeTradelines(userId: string, tradelines: ParsedTradeline[], bureau?: string, sourceImportId?: string): Promise<DisputeItem[]> {
+    const analyzed: DisputeItem[] = [];
+    const bureaus = normalizeBureau(bureau);
+    for (const tradeline of tradelines || []) {
+      if (!tradeline?.creditor?.trim()) continue;
+      const itemType = inferType({
+        accountType: tradeline.accountType,
+        status: tradeline.status,
+        paymentStatus: tradeline.paymentStatus,
+      });
+      if (!this.isNegativeCandidate(itemType, tradeline)) continue;
+      const rec = recommend({
+        itemType,
+        balance: tradeline.balance,
+        dateOpened: parseDate(tradeline.dateOpened),
+        lastPaymentDate: parseDate(tradeline.lastPaymentDate),
+        paymentStatus: tradeline.paymentStatus,
+        statusText: tradeline.status,
+      });
+      analyzed.push(await this.upsertAnalyzedItem(userId, {
+        furnisherName: tradeline.creditor.trim(),
+        accountLast4: tradeline.accountNumberMasked?.replace(/\D/g, '').slice(-4) || undefined,
+        itemType,
+        bureaus,
+        balance: tradeline.balance ?? undefined,
+        dateOpened: parseDate(tradeline.dateOpened),
+        lastPaymentDate: parseDate(tradeline.lastPaymentDate),
+        notes: `Imported status: ${tradeline.status || 'not printed'}; payment status: ${tradeline.paymentStatus || 'not printed'}`,
+        sourceImportId,
+      }, rec));
+    }
+    return analyzed;
+  }
+
+  private isNegativeCandidate(type: DisputeItemType, tradeline: ParsedTradeline): boolean {
+    if (type !== DisputeItemType.OTHER) return true;
+    const text = `${tradeline.status || ''} ${tradeline.paymentStatus || ''}`.toLowerCase();
+    return /late|delinquent|collection|charge|derog|unpaid/.test(text);
+  }
+
+  private async upsertAnalyzedItem(userId: string, values: Partial<DisputeItem>, rec: Recommendation): Promise<DisputeItem> {
+    const existing = await this.itemsRepo
+      .createQueryBuilder('item')
+      .where('item.user_id = :userId', { userId })
+      .andWhere('lower(item.furnisher_name) = lower(:name)', { name: values.furnisherName })
+      .andWhere('item.item_type = :type', { type: rec.itemType })
+      .andWhere('coalesce(item.account_last4, :blank) = coalesce(:last4, :blank)', {
+        last4: values.accountLast4 || null,
+        blank: '',
+      })
+      .getOne();
+
+    if (existing) {
+      existing.bureaus = [...new Set([...(existing.bureaus || []), ...(values.bureaus || [])])];
+      existing.balance = values.balance ?? existing.balance;
+      existing.dateOpened = values.dateOpened ?? existing.dateOpened;
+      existing.lastPaymentDate = values.lastPaymentDate ?? existing.lastPaymentDate;
+      if (!TERMINAL_STATUSES.includes(existing.status)) {
+        existing.strategy = rec.strategy;
+        existing.reasonCodes = rec.reasonCodes;
+        existing.siExplanation = rec.explanation;
+      }
+      return this.itemsRepo.save(existing);
+    }
+
+    return this.itemsRepo.save(this.itemsRepo.create({
+      ...values,
+      userId,
+      strategy: rec.strategy,
+      reasonCodes: rec.reasonCodes,
+      siExplanation: rec.explanation,
+      status: DisputeItemStatus.IDENTIFIED,
+    }));
+  }
+
+  async createRound(userId: string) {
+    const latest = await this.roundsRepo.findOne({ where: { userId }, order: { roundNumber: 'DESC' } });
+    const round = this.roundsRepo.create({
+      userId,
+      roundNumber: (latest?.roundNumber || 0) + 1,
+      status: DisputeRoundStatus.DRAFT,
+    });
+    return this.roundsRepo.save(round);
+  }
+
+  listRounds(userId: string) {
+    return this.roundsRepo.find({ where: { userId }, order: { roundNumber: 'DESC' } });
+  }
+
+  async getRound(userId: string, id: string) {
+    const round = await this.roundsRepo.findOne({ where: { id, userId } });
+    if (!round) throw new NotFoundException('dispute round not found');
+    return round;
+  }
+
+  async generateRoundLetters(userId: string, roundId: string, consumer: ConsumerIdentity, itemIds?: string[]) {
+    const round = await this.getRound(userId, roundId);
+    const whereItems = await this.itemsRepo.find({ where: { userId } });
+    const eligible = whereItems.filter((item) => {
+      if (itemIds?.length && !itemIds.includes(item.id)) return false;
+      return PACKET_ELIGIBLE_STATUSES.includes(item.status);
+    });
+    if (!eligible.length) throw new BadRequestException('no dispute items are ready for a new packet — wait for active investigations or record their outcomes first');
+
+    await this.lettersRepo.delete({ roundId: round.id, userId });
+    const saved: DisputeLetter[] = [];
+    for (const item of eligible) {
+      const type = this.letterTypeFor(item, round.roundNumber);
+      if (type === DisputeLetterType.FCRA611 || type === DisputeLetterType.MOV || type === DisputeLetterType.ESCALATION) {
+        for (const bureau of item.bureaus?.length ? item.bureaus : BUREAUS) {
+          const body = this.letters.generate(type, item, consumer, bureau, round.roundNumber);
+          saved.push(await this.lettersRepo.save(this.lettersRepo.create({
+            userId,
+            itemId: item.id,
+            roundId: round.id,
+            bureau,
+            letterType: type,
+            body,
+          })));
+        }
+      } else {
+        const body = this.letters.generate(type, item, consumer, undefined, round.roundNumber);
+        saved.push(await this.lettersRepo.save(this.lettersRepo.create({
+          userId,
+          itemId: item.id,
+          roundId: round.id,
+          bureau: null,
+          letterType: type,
+          body,
+        })));
+      }
+      item.status = DisputeItemStatus.LETTER_READY;
+      await this.itemsRepo.save(item);
+    }
+    return { round, letters: saved };
+  }
+
+  private letterTypeFor(item: DisputeItem, roundNumber: number): DisputeLetterType {
+    if (item.strategy === DisputeStrategy.GOODWILL) return DisputeLetterType.GOODWILL;
+    if (item.strategy === DisputeStrategy.PAY_FOR_DELETE) return DisputeLetterType.PAY_FOR_DELETE;
+    if (roundNumber <= 1) return DisputeLetterType.FCRA611;
+    if (roundNumber === 2) return DisputeLetterType.MOV;
+    return DisputeLetterType.ESCALATION;
+  }
+
+  async getRoundPacket(userId: string, roundId: string) {
+    const round = await this.getRound(userId, roundId);
+    const letters = await this.lettersRepo.find({ where: { userId, roundId }, order: { createdAt: 'ASC' } });
+    const items = await this.itemsRepo.find({ where: { userId } });
+    return {
+      round,
+      letters: letters.map((letter) => ({ ...letter, item: items.find((item) => item.id === letter.itemId) || null })),
+    };
+  }
+
+  async markRoundSent(userId: string, roundId: string, sentAt?: string) {
+    const round = await this.getRound(userId, roundId);
+    const sent = sentAt ? new Date(sentAt) : new Date();
+    if (Number.isNaN(sent.getTime())) throw new BadRequestException('invalid sentAt date');
+    round.sentAt = sent;
+    round.status = DisputeRoundStatus.SENT;
+    round.responseDeadline = new Date(sent.getTime() + 35 * 24 * 60 * 60 * 1000);
+    await this.roundsRepo.save(round);
+
+    const letters = await this.lettersRepo.find({ where: { userId, roundId } });
+    for (const letter of letters) {
+      const item = await this.itemsRepo.findOne({ where: { id: letter.itemId, userId } });
+      if (item && !TERMINAL_STATUSES.includes(item.status)) {
+        item.status = DisputeItemStatus.INVESTIGATING;
+        await this.itemsRepo.save(item);
+      }
+    }
+    return round;
+  }
+
+  async recordOutcome(userId: string, itemId: string, outcome: DisputeItemStatus, notes?: string) {
+    if (!TERMINAL_STATUSES.includes(outcome) && outcome !== DisputeItemStatus.INVESTIGATING && outcome !== DisputeItemStatus.MAILED) {
+      throw new BadRequestException('outcome must be investigating, mailed, resolved_deleted, resolved_verified, resolved_updated, or no_response');
+    }
+    const item = await this.getItem(userId, itemId);
+    item.status = outcome;
+    if (notes !== undefined) {
+      item.notes = [item.notes, notes].filter(Boolean).join('\n\nOutcome note: ');
+    }
+    const saved = await this.itemsRepo.save(item);
+    if (TERMINAL_STATUSES.includes(outcome)) await this.maybeCompleteRounds(userId, itemId);
+    return saved;
+  }
+
+  private async maybeCompleteRounds(userId: string, itemId: string) {
+    const itemLetters = await this.lettersRepo.find({ where: { userId, itemId } });
+    const roundIds = [...new Set(itemLetters.map((letter) => letter.roundId))];
+    for (const roundId of roundIds) {
+      const round = await this.roundsRepo.findOne({ where: { id: roundId, userId } });
+      if (!round || round.status !== DisputeRoundStatus.SENT) continue;
+      const roundLetters = await this.lettersRepo.find({ where: { userId, roundId } });
+      const roundItemIds = [...new Set(roundLetters.map((letter) => letter.itemId))];
+      let open = false;
+      for (const roundItemId of roundItemIds) {
+        const roundItem = await this.itemsRepo.findOne({ where: { id: roundItemId, userId } });
+        if (roundItem && [DisputeItemStatus.MAILED, DisputeItemStatus.INVESTIGATING].includes(roundItem.status)) {
+          open = true;
+          break;
+        }
+      }
+      if (!open) {
+        round.status = DisputeRoundStatus.COMPLETED;
+        await this.roundsRepo.save(round);
+      }
+    }
+  }
+
+  async summary(userId: string) {
+    const items = await this.itemsRepo.find({ where: { userId } });
+    const rounds = await this.roundsRepo.find({ where: { userId }, order: { responseDeadline: 'ASC' } });
+    const counts: Record<string, number> = {};
+    for (const status of Object.values(DisputeItemStatus)) counts[status] = 0;
+    for (const item of items) counts[item.status] = (counts[item.status] || 0) + 1;
+    const aggregateDeletedItems = await this.itemsRepo.count({
+      where: { status: DisputeItemStatus.RESOLVED_DELETED },
+    });
+    return {
+      totalItems: items.length,
+      counts,
+      itemsDeleted: counts[DisputeItemStatus.RESOLVED_DELETED] || 0,
+      aggregateDeletedItems,
+      activeRounds: rounds.filter((round) => round.status !== DisputeRoundStatus.COMPLETED),
+      upcomingDeadlines: rounds
+        .filter((round) => round.responseDeadline && round.status === DisputeRoundStatus.SENT)
+        .map((round) => ({ id: round.id, roundNumber: round.roundNumber, responseDeadline: round.responseDeadline })),
+    };
+  }
+}

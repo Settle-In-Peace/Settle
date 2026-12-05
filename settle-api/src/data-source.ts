@@ -45,6 +45,9 @@ import { CreditMonitorAlert } from './credit-monitoring/entities/credit-monitor-
 import { ReportImport } from './report-import/entities/report-import.entity';
 import { ReferralPartner } from './referral-partners/entities/referral-partner.entity';
 import { Referral } from './referral-partners/entities/referral.entity';
+import { DisputeItem } from './disputes/entities/dispute-item.entity';
+import { DisputeRound } from './disputes/entities/dispute-round.entity';
+import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
 
 export const dataSource = new DataSource({
   type: 'postgres',
@@ -102,6 +105,9 @@ export const dataSource = new DataSource({
     ReportImport,
     ReferralPartner,
     Referral,
+    DisputeItem,
+    DisputeRound,
+    DisputeLetter,
   ],
   synchronize: false,
   logging: process.env.NODE_ENV === 'development',

@@ -1,0 +1,235 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { DisputeItem } from './entities/dispute-item.entity';
+import { DisputeLetterType } from './entities/dispute-letter.entity';
+
+export interface ConsumerIdentity {
+  fullName: string;
+  addressLine1: string;
+  addressLine2?: string;
+  cityStateZip: string;
+  dateOfBirth?: string;
+  ssnLast4?: string;
+  email?: string;
+  phone?: string;
+}
+
+export const BUREAU_ADDRESSES: Record<string, string[]> = {
+  equifax: ['Equifax Information Services LLC', 'P.O. Box 740256', 'Atlanta, GA 30374-0256'],
+  experian: ['Experian', 'P.O. Box 4500', 'Allen, TX 75013'],
+  transunion: ['TransUnion LLC', 'Consumer Dispute Center', 'P.O. Box 2000', 'Chester, PA 19016-2000'],
+};
+
+function isoDate(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function money(value?: number | null): string {
+  if (value == null || Number.isNaN(Number(value))) return 'the reported balance';
+  return `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function accountLabel(item: DisputeItem): string {
+  return item.accountLast4 ? `account ending in ${item.accountLast4}` : 'the account identified below';
+}
+
+function itemBlock(item: DisputeItem): string {
+  return [
+    `Furnisher / creditor: ${item.furnisherName}`,
+    `Account identifier: ${item.accountLast4 ? `ending in ${item.accountLast4}` : 'not available — please use the identifying information in this letter'}`,
+    `Item type: ${item.itemType.replace(/_/g, ' ')}`,
+    `Reported balance: ${money(item.balance)}`,
+    item.dateReported ? `Date reported: ${item.dateReported}` : null,
+    item.dateOpened ? `Date opened: ${item.dateOpened}` : null,
+    item.lastPaymentDate ? `Last payment date: ${item.lastPaymentDate}` : null,
+  ].filter(Boolean).join('\n');
+}
+
+function identityBlock(consumer: ConsumerIdentity): string {
+  return [
+    consumer.fullName,
+    consumer.addressLine1,
+    consumer.addressLine2 || null,
+    consumer.cityStateZip,
+    consumer.dateOfBirth ? `Date of birth: ${consumer.dateOfBirth}` : null,
+    consumer.ssnLast4 ? `SSN last four: ${consumer.ssnLast4}` : null,
+    consumer.email ? `Email: ${consumer.email}` : null,
+    consumer.phone ? `Phone: ${consumer.phone}` : null,
+  ].filter(Boolean).join('\n');
+}
+
+function certifiedInstructions(bureau?: string): string {
+  return [
+    '',
+    '—',
+    'SENDING INSTRUCTIONS FOR THE CONSUMER — REMOVE THIS FOOTER BEFORE MAILING',
+    `Print, review, sign, and mail the letter above yourself by USPS Certified Mail with Return Receipt Requested${bureau ? ` to the ${bureau} address shown above` : ''}.`,
+    'Keep a complete copy of the signed letter, enclosure list, mailing receipt, and green return card. Write the mailing date on your copy.',
+    'Do not include original documents. Include copies of identification and proof of address only if you are comfortable doing so and they are needed for the bureau to match your file.',
+    'This template is educational software output, not legal advice. You decide whether it is accurate and whether to send it.',
+  ].join('\n');
+}
+
+@Injectable()
+export class DisputeLettersService {
+  validateIdentity(consumer: ConsumerIdentity) {
+    if (!consumer?.fullName?.trim()) throw new BadRequestException('consumer.fullName is required');
+    if (!consumer?.addressLine1?.trim() || !consumer?.cityStateZip?.trim()) {
+      throw new BadRequestException('consumer mailing address is required');
+    }
+  }
+
+  generate(type: DisputeLetterType, item: DisputeItem, consumer: ConsumerIdentity, bureau?: string, roundNumber = 1): string {
+    this.validateIdentity(consumer);
+    switch (type) {
+      case DisputeLetterType.FCRA611:
+        return this.fcra611(item, consumer, bureau);
+      case DisputeLetterType.MOV:
+        return this.mov(item, consumer, bureau);
+      case DisputeLetterType.ESCALATION:
+        return this.escalation(item, consumer, bureau, roundNumber);
+      case DisputeLetterType.GOODWILL:
+        return this.goodwill(item, consumer);
+      case DisputeLetterType.PAY_FOR_DELETE:
+        return this.payForDelete(item, consumer);
+      default:
+        throw new BadRequestException(`unknown dispute letter type: ${type}`);
+    }
+  }
+
+  private heading(consumer: ConsumerIdentity, recipientLines: string[], subject: string): string {
+    return [
+      identityBlock(consumer),
+      '',
+      isoDate(),
+      '',
+      'VIA CERTIFIED MAIL — RETURN RECEIPT REQUESTED',
+      '',
+      ...recipientLines,
+      '',
+      `Re: ${subject}`,
+      '',
+    ].join('\n');
+  }
+
+  private fcra611(item: DisputeItem, consumer: ConsumerIdentity, bureau?: string): string {
+    const key = (bureau || '').toLowerCase();
+    const recipient = BUREAU_ADDRESSES[key];
+    if (!recipient) throw new BadRequestException('fcra611 letters require bureau equifax, experian, or transunion');
+    const reasons = item.reasonCodes?.length ? item.reasonCodes.join(', ') : 'inaccurate or incomplete reporting';
+    return `${this.heading(consumer, recipient, `Dispute of inaccurate or incomplete information — ${item.furnisherName}`)}To whom it may concern:
+
+I am disputing information appearing in my consumer report and requesting an investigation under the Fair Credit Reporting Act, 15 U.S.C. § 1681i(a). Please investigate the following item:
+
+${itemBlock(item)}
+
+Disputed data fields: furnisher identification, account status, balance, payment history, dates associated with the account, and completeness of the reported account information. Reason codes identified during my review: ${reasons}.
+
+This is a dispute of specific reported information, not a general complaint. Please verify each data field with the furnisher rather than treating the account as accurate merely because it appears in your system. If any portion cannot be verified as accurate and complete, please correct or delete that portion as required by the FCRA. Please also update the item if the furnisher verifies different information from what is currently reported.
+
+Please provide me with the results of your reinvestigation, including the name, address, and telephone number of each person contacted in connection with the investigation, within the time required by law.
+
+${item.notes?.trim() ? `Additional consumer-provided context: ${item.notes.trim()}\n\n` : ''}Enclosures: copy of government-issued identification; copy of proof of current address; copy of the relevant credit-report page, if available.
+
+Sincerely,
+
+${consumer.fullName}
+${certifiedInstructions(key)}`;
+  }
+
+  private mov(item: DisputeItem, consumer: ConsumerIdentity, bureau?: string): string {
+    const key = (bureau || '').toLowerCase();
+    const recipient = BUREAU_ADDRESSES[key];
+    if (!recipient) throw new BadRequestException('method-of-verification letters require bureau equifax, experian, or transunion');
+    return `${this.heading(consumer, recipient, `Request for method of verification — ${item.furnisherName}`)}To whom it may concern:
+
+You previously verified or updated the following disputed item after my dispute under the Fair Credit Reporting Act:
+
+${itemBlock(item)}
+
+Under 15 U.S.C. § 1681i(a)(7), I request a description of the method used to determine the accuracy of this information. Please provide that description within fifteen days, including the business name, address, and telephone number of any person contacted, if reasonably available.
+
+Please identify whether verification was performed by direct review of account documentation or solely through an automated matching system. If the furnisher did not substantiate the disputed balance, dates, status, or payment history with account-level records, please correct or delete the inaccurate or unverifiable information as required by 15 U.S.C. § 1681i.
+
+This request concerns the specific data fields disputed in my prior correspondence. Please send me the written results and an updated copy of my consumer report if the item is changed.
+
+Sincerely,
+
+${consumer.fullName}
+${certifiedInstructions(key)}`;
+  }
+
+  private escalation(item: DisputeItem, consumer: ConsumerIdentity, bureau?: string, roundNumber = 3): string {
+    const key = (bureau || '').toLowerCase();
+    const recipient = BUREAU_ADDRESSES[key];
+    if (!recipient) throw new BadRequestException('escalation letters require bureau equifax, experian, or transunion');
+    return `${this.heading(consumer, recipient, `Escalation of unresolved dispute — ${item.furnisherName}`)}To whom it may concern:
+
+I am writing about a continuing unresolved dispute involving the following item in my consumer report:
+
+${itemBlock(item)}
+
+I previously disputed this information and requested investigation under the Fair Credit Reporting Act. The information remains unresolved because the response did not adequately address the disputed balance, dates, account status, or completeness of the reported data.
+
+Please conduct a reasonable reinvestigation under 15 U.S.C. § 1681i, including review of the specific disputed data fields and any enclosed documentation. If the furnisher cannot verify the information as accurate and complete, please correct or delete it. If you maintain that the item is accurate, please provide the method-of-verification information required by 15 U.S.C. § 1681i(a)(7).
+
+I am preserving my correspondence, receipts, report copies, and responses. If this remains unresolved, I may submit a complaint to the Consumer Financial Protection Bureau and may consult a consumer-law attorney about rights available under the FCRA. This statement is informational about possible next steps; it is not a threat or a demand for any outcome beyond accurate compliance with federal law.
+
+Please send me the written results of your reinvestigation.
+
+Sincerely,
+
+${consumer.fullName}
+${certifiedInstructions(key)}
+
+Round reference: ${roundNumber}`;
+  }
+
+  private goodwill(item: DisputeItem, consumer: ConsumerIdentity): string {
+    const recipient = [item.furnisherName, '[Furnisher mailing address — verify before mailing]'];
+    return `${this.heading(consumer, recipient, `Goodwill adjustment request — ${accountLabel(item)}`)}To whom it may concern:
+
+I am writing about ${accountLabel(item)} with your company. My records indicate that the account was otherwise managed responsibly, aside from the reported late-payment notation. I ask that you review the account history and consider making a goodwill adjustment to remove or correct the late-payment notation if your records support that request.
+
+Account details from my review:
+
+${itemBlock(item)}
+
+The late payment was not typical of my payment history. ${item.notes?.trim() ? `Consumer-provided context: ${item.notes.trim()}` : 'If there were circumstances affecting the payment, I have included them in my notes for review.'} I understand that you are not required to make a goodwill change. I am simply asking for a manual review and consideration based on the complete account history.
+
+If you are able to make an adjustment, please update the information furnished to each consumer reporting agency and send me written confirmation. If you cannot make the adjustment, please let me know whether additional documentation would help your review.
+
+Thank you for your time and consideration.
+
+Sincerely,
+
+${consumer.fullName}
+${certifiedInstructions()}`;
+  }
+
+  private payForDelete(item: DisputeItem, consumer: ConsumerIdentity): string {
+    const recipient = [item.furnisherName, '[Furnisher or collection-agency mailing address — verify before mailing]'];
+    return `${this.heading(consumer, recipient, `Settlement and deletion proposal — ${accountLabel(item)}`)}To whom it may concern:
+
+I am writing regarding the collection account identified below:
+
+${itemBlock(item)}
+
+Without admitting liability for the alleged debt, I am willing to consider resolving the reported balance in exchange for a written agreement that the account will be deleted from my consumer reports with Equifax, Experian, and TransUnion, or that the account will not be furnished after resolution.
+
+Before I make any payment, please provide a written agreement on company letterhead stating:
+1. The exact amount that will be accepted as full resolution;
+2. That payment of that amount resolves the account in full;
+3. That you will request deletion of the tradeline from Equifax, Experian, and TransUnion, or will not furnish the account after resolution;
+4. The name and title of the person authorized to make this agreement; and
+5. The date by which the deletion or suppression request will be submitted.
+
+I will not rely on a verbal statement. Please also provide documentation establishing your authority to collect or resolve this account and an itemization showing how the current balance was calculated. This letter is a negotiation inquiry, not a refusal to pay and not an admission that the amount claimed is correct.
+
+Please respond in writing to the address above.
+
+Sincerely,
+
+${consumer.fullName}
+${certifiedInstructions()}`;
+  }
+}

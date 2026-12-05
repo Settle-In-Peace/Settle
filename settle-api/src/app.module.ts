@@ -106,6 +106,10 @@ import { EsignModule } from './esign/esign.module';
 import { SkiptraceModule } from './skiptrace/skiptrace.module';
 import { WebAuthnModule } from './webauthn/webauthn.module';
 import { SeatsModule } from './seats/seats.module';
+import { DisputesModule } from './disputes/disputes.module';
+import { DisputeItem } from './disputes/entities/dispute-item.entity';
+import { DisputeRound } from './disputes/entities/dispute-round.entity';
+import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
 
 @Module({
   imports: [
@@ -192,6 +196,9 @@ import { SeatsModule } from './seats/seats.module';
         Referral,
         CreditMonitorSnapshot,
         CreditMonitorAlert,
+        DisputeItem,
+        DisputeRound,
+        DisputeLetter,
       ],
       synchronize: false,
       logging: process.env.NODE_ENV === 'development',
@@ -295,6 +302,7 @@ import { SeatsModule } from './seats/seats.module';
     SkiptraceModule,
     WebAuthnModule,
     SeatsModule,
+    DisputesModule,
   ],
   controllers: [AppController],
   providers: [

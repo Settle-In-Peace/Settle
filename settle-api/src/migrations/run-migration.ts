@@ -60,6 +60,7 @@ import { CreateReferralPartnerTables1700000000058 } from './1700000000058-Create
 import { EnableRLSPublicTables1700000000059 } from './1700000000059-EnableRLSPublicTables';
 import { AddEnrollmentState1700000000060 } from './1700000000060-AddEnrollmentState';
 import { AddPhoneVerifiedAt1700000000061 } from './1700000000061-AddPhoneVerifiedAt';
+import { CreateDisputeTables1700000000062 } from './1700000000062-CreateDisputeTables';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -124,6 +125,7 @@ const migrations: MigrationConstructor[] = [
   EnableRLSPublicTables1700000000059,
   AddEnrollmentState1700000000060,
   AddPhoneVerifiedAt1700000000061,
+  CreateDisputeTables1700000000062,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

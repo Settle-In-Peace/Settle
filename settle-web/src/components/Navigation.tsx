@@ -68,6 +68,7 @@ export default function Navigation() {
   // Authenticated tools that would overcrowd the top bar live in the account
   // dropdown. Keep the visible app nav to five recovery-focused destinations.
   const dropdownItems = [
+    { href: '/dashboard/disputes', label: 'Credit Disputes' },
     { href: '/relief-options#letter-generator', label: 'Letters & CFPB Tools' },
     { href: '/coaching', label: 'Coaching' },
     { href: '/assessment', label: 'Retake Assessment' },
