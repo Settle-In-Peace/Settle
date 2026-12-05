@@ -12,7 +12,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Request } from 'express';
+import type { Request } from 'express';
 import { Throttle } from '@nestjs/throttler';
 import { AffiliatesService } from './affiliates.service';
 import {
@@ -103,12 +103,7 @@ export class AffiliatePostbackController {
     }
 
     // Auth params must not leak into the stored payload.
-    const {
-      token: _t,
-      signature: _s,
-      network: _n,
-      ...payload
-    } = params;
+    const { token: _t, signature: _s, network: _n, ...payload } = params;
 
     const result = await this.affiliatesService.recordConversion(
       network,
@@ -130,7 +125,10 @@ export class AffiliatePostbackController {
       (params['network'] as string) ||
       (params['network_name'] as string) ||
       '';
-    return String(raw).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 60);
+    return String(raw)
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '')
+      .slice(0, 60);
   }
 
   private postbackSecret(network: string): string | undefined {

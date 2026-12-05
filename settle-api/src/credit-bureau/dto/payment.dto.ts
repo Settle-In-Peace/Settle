@@ -8,10 +8,8 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import {
-  MFSN_ENROLLMENT_PRODUCTS,
-  MfsnEnrollmentProduct,
-} from './start-enrollment.dto';
+import { MFSN_ENROLLMENT_PRODUCTS } from './start-enrollment.dto';
+import type { MfsnEnrollmentProduct } from './start-enrollment.dto';
 
 /**
  * POST /credit-bureau/enrollment/payment

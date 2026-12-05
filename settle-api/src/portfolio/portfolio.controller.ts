@@ -11,11 +11,11 @@ import {
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SalesGuard } from '../auth/guards/sales.guard';
 import { PortfolioService } from './portfolio.service';
-import {
+import { ImportAccountDto } from './portfolio.service';
+import type {
   CreatePortfolioDto,
   UpdatePortfolioDto,
   PortfolioFilters,
-  ImportAccountDto,
   AccountFilters,
   UpdateAccountDto,
 } from './portfolio.service';

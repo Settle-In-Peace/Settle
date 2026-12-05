@@ -1,11 +1,5 @@
-import {
-  Controller,
-  Get,
-  Param,
-  Res,
-  NotFoundException,
-} from '@nestjs/common';
-import { Response } from 'express';
+import { Controller, Get, Param, Res, NotFoundException } from '@nestjs/common';
+import type { Response } from 'express';
 import { Readable } from 'stream';
 import { VoiceClientService } from './voice-client.service';
 
@@ -26,7 +20,10 @@ export class VoiceAudioController {
 
   @Get(':file')
   async getAudio(@Param('file') file: string, @Res() res: Response) {
-    if (!/^[a-zA-Z0-9-]{6,80}\.(wav|mp3|m4a)$/.test(file) || file.includes('..')) {
+    if (
+      !/^[a-zA-Z0-9-]{6,80}\.(wav|mp3|m4a)$/.test(file) ||
+      file.includes('..')
+    ) {
       throw new NotFoundException();
     }
     let upstream: globalThis.Response;

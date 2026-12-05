@@ -9,7 +9,13 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SalesGuard } from '../auth/guards/sales.guard';
-import { SalesService, EmailLeadDto, ScheduleFollowUpDto, LogCallDto, DialLeadDto } from './sales.service';
+import { SalesService } from './sales.service';
+import type {
+  EmailLeadDto,
+  ScheduleFollowUpDto,
+  LogCallDto,
+  DialLeadDto,
+} from './sales.service';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; id: string; role: string; email: string };
@@ -91,10 +97,7 @@ export class SalesController {
   }
 
   @Get('leads/:id/communications')
-  async getLeadCommunications(
-    @Param('id') leadId: string,
-    @Request() req,
-  ) {
+  async getLeadCommunications(@Param('id') leadId: string, @Request() req) {
     return this.salesService.getLeadCommunications(leadId, req.user.id);
   }
 

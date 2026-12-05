@@ -9,7 +9,8 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { Request as ExpressRequest, Response } from 'express';
+import { Request as ExpressRequest } from 'express';
+import type { Response } from 'express';
 import {
   IsIn,
   IsISO8601,

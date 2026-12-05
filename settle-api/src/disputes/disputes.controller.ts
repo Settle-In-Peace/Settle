@@ -10,9 +10,16 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { AnalyzeDisputesBody, DisputesService, ManualDisputeInput } from './disputes.service';
+import { DisputesService } from './disputes.service';
+import type {
+  AnalyzeDisputesBody,
+  ManualDisputeInput,
+} from './disputes.service';
 import { ConsumerIdentity } from './dispute-letters.service';
-import { DisputeItemStatus, DisputeStrategy } from './entities/dispute-item.entity';
+import {
+  DisputeItemStatus,
+  DisputeStrategy,
+} from './entities/dispute-item.entity';
 
 @Controller('disputes')
 @UseGuards(JwtAuthGuard)
@@ -38,7 +45,11 @@ export class DisputesController {
   updateItem(
     @Request() req,
     @Param('id') id: string,
-    @Body() body: Partial<ManualDisputeInput> & { strategy?: DisputeStrategy; status?: DisputeItemStatus },
+    @Body()
+    body: Partial<ManualDisputeInput> & {
+      strategy?: DisputeStrategy;
+      status?: DisputeItemStatus;
+    },
   ) {
     return this.disputes.updateItem(req.user.sub, id, body);
   }
@@ -54,7 +65,12 @@ export class DisputesController {
     @Param('id') id: string,
     @Body() body: { outcome: DisputeItemStatus; notes?: string },
   ) {
-    return this.disputes.recordOutcome(req.user.sub, id, body.outcome, body.notes);
+    return this.disputes.recordOutcome(
+      req.user.sub,
+      id,
+      body.outcome,
+      body.notes,
+    );
   }
 
   @Post('analyze')
@@ -83,11 +99,20 @@ export class DisputesController {
     @Param('id') id: string,
     @Body() body: { consumer: ConsumerIdentity; itemIds?: string[] },
   ) {
-    return this.disputes.generateRoundLetters(req.user.sub, id, body.consumer, body.itemIds);
+    return this.disputes.generateRoundLetters(
+      req.user.sub,
+      id,
+      body.consumer,
+      body.itemIds,
+    );
   }
 
   @Post('rounds/:id/mark-sent')
-  markSent(@Request() req, @Param('id') id: string, @Body() body: { sentAt?: string }) {
+  markSent(
+    @Request() req,
+    @Param('id') id: string,
+    @Body() body: { sentAt?: string },
+  ) {
     return this.disputes.markRoundSent(req.user.sub, id, body?.sentAt);
   }
 }

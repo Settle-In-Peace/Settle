@@ -12,7 +12,8 @@ import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../admin/admin.guard';
 import { CurrentOrg } from './current-org.decorator';
-import { OrgContext, OrgRoleGuard, OrgRoles } from './org-role.guard';
+import { OrgRoleGuard, OrgRoles } from './org-role.guard';
+import type { OrgContext } from './org-role.guard';
 import { OrgRole } from './org-member.entity';
 import { SeatsService } from './seats.service';
 import {

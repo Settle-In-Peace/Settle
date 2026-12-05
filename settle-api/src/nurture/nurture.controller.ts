@@ -8,9 +8,15 @@ import {
   Res,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { Response } from 'express';
-import { IsEmail, IsObject, IsOptional, IsString, MaxLength } from 'class-validator';
-import { DebtSnapshot } from '../entities/nurture-subscriber.entity';
+import type { Response } from 'express';
+import {
+  IsEmail,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
+import type { DebtSnapshot } from '../entities/nurture-subscriber.entity';
 import { NurtureService } from './nurture.service';
 
 class SubscribeDto {

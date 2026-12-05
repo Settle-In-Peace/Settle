@@ -13,7 +13,8 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentOrg } from './current-org.decorator';
 import { NumbersService } from './numbers.service';
 import { OrgRole } from './org-member.entity';
-import { OrgContext, OrgRoleGuard, OrgRoles } from './org-role.guard';
+import { OrgRoleGuard, OrgRoles } from './org-role.guard';
+import type { OrgContext } from './org-role.guard';
 
 const MANAGERS = [OrgRole.ORG_OWNER, OrgRole.ORG_MANAGER];
 
@@ -38,8 +39,12 @@ export class NumbersController {
   /** POST /orgs/me/numbers/order — buy a number; it becomes a permitted caller ID. */
   @Post('order')
   @OrgRoles(...MANAGERS)
-  order(@CurrentOrg() ctx: OrgContext, @Body() body: { phoneNumber: string; friendlyName?: string }) {
-    if (!body.phoneNumber) throw new BadRequestException('phoneNumber is required');
+  order(
+    @CurrentOrg() ctx: OrgContext,
+    @Body() body: { phoneNumber: string; friendlyName?: string },
+  ) {
+    if (!body.phoneNumber)
+      throw new BadRequestException('phoneNumber is required');
     return this.numbers.order(ctx.orgId, body.phoneNumber, body.friendlyName);
   }
 
