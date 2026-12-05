@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next';
 import { getAllArticles } from '../content/articles';
 import { STATES } from '../content/states';
 import { getAllCitySlugs } from '../content/cities';
+import { getAllVideos } from '../content/videos';
+import { getCfpbGeneratedAt } from '../content/cfpb-stats';
 import { API_URL } from '../lib/apiUrl';
 
 const BASE = 'https://settleinpeace.com';
@@ -14,6 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/assessment', priority: 0.9 },
     { path: '/register', priority: 0.9 },
     { path: '/learn', priority: 0.8 },
+    { path: '/learn/videos', priority: 0.7 },
     { path: '/debt-relief', priority: 0.8 },
     { path: '/compare', priority: 0.8 },
     { path: '/calculators', priority: 0.8 },
@@ -43,14 +46,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
+  const videoRoutes: MetadataRoute.Sitemap = getAllVideos().map((v) => ({
+    url: `${BASE}/learn/videos/${v.slug}`,
+    lastModified: new Date(v.publishedAt),
+    changeFrequency: 'monthly' as const,
+    priority: 0.6,
+  }));
+
+  const debtReliefLastModified = new Date(getCfpbGeneratedAt());
+
   const stateRoutes: MetadataRoute.Sitemap = STATES.map((s) => ({
     url: `${BASE}/debt-relief/${s.slug}`,
+    lastModified: debtReliefLastModified,
     changeFrequency: 'monthly' as const,
     priority: 0.7,
   }));
 
   const cityRoutes: MetadataRoute.Sitemap = getAllCitySlugs().map(({ state, city }) => ({
     url: `${BASE}/debt-relief/${state}/${city}`,
+    lastModified: debtReliefLastModified,
     changeFrequency: 'monthly' as const,
     priority: 0.6,
   }));
@@ -75,5 +89,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Directory fetch must never break the sitemap.
   }
 
-  return [...staticRoutes, ...articleRoutes, ...stateRoutes, ...cityRoutes, ...attorneyRoutes];
+  return [...staticRoutes, ...articleRoutes, ...videoRoutes, ...stateRoutes, ...cityRoutes, ...attorneyRoutes];
 }
