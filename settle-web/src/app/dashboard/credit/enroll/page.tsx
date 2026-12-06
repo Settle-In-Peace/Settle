@@ -20,6 +20,7 @@ type Plan = {
   name: string;
   includes: string;
   terms: Partial<Record<'monthly' | 'quarterly' | 'halfyearly' | 'annually', TermInfo>>;
+  hostedEnrollUrl?: string;
 };
 type Step = 'plans' | 'identity' | 'verify' | 'payment' | 'done';
 
@@ -147,7 +148,9 @@ export default function EnrollPage() {
       setError(
         /consent/i.test(msg)
           ? 'Monitoring consent is required first — go back to the Credit Monitoring page, accept the consent, then return here.'
-          : msg,
+          : /not allowed for test usage/i.test(msg) && plan?.hostedEnrollUrl
+            ? 'Instant enrollment is temporarily unavailable — use the direct enrollment link below to finish on our partner site.'
+            : msg,
       );
     } finally { setBusy(false); }
   }
@@ -212,6 +215,20 @@ export default function EnrollPage() {
       </p>
 
       {error && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
+
+      {error && plan?.hostedEnrollUrl && (
+        <a
+          href={plan.hostedEnrollUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mb-4 block rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/30 p-4 text-sm font-semibold text-blue-700 dark:text-blue-300 hover:border-blue-500"
+        >
+          Continue enrollment on MyFreeScoreNow →
+          <span className="block text-xs font-normal text-zinc-600 dark:text-zinc-400 mt-1">
+            Same membership, billed by our partner — opens their secure enrollment page.
+          </span>
+        </a>
+      )}
 
       {step === 'plans' && (
         <div>

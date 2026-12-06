@@ -116,12 +116,23 @@ export class ConsumerEnrollmentController {
    * against UAT 2026-12-04: details.details.{monthly,quarterly,halfyearly,
    * annually}.{amount,trial_days,initial_amount,discount,org_amount,...}.
    */
+  /** Affiliate-hosted enrollment URLs keyed by planId — env MFSN_HOSTED_LINKS (JSON).
+   *  Live production links that work while the API is still in sandbox review. */
+  private get hostedLinks(): Record<string, string> {
+    try {
+      return JSON.parse(process.env.MFSN_HOSTED_LINKS || '{}') as Record<string, string>;
+    } catch {
+      return {};
+    }
+  }
+
   @Get('plans')
   async getPlans() {
     const ids = (process.env.MFSN_PLAN_IDS || 'B01A0001,B02A0001')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
+    const hosted = this.hostedLinks;
     const results = await Promise.allSettled(
       ids.map((id) => this.creditBureau.getPlanDetails(id)),
     );
@@ -155,6 +166,7 @@ export class ConsumerEnrollmentController {
           name: label?.name ?? 'Credit Monitoring Membership',
           includes: label?.includes ?? 'Ongoing credit monitoring.',
           terms: outTerms,
+          hostedEnrollUrl: hosted[x.planId],
         };
       })
       .filter(Boolean);
