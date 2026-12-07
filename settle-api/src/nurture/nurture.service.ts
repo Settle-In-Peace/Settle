@@ -18,6 +18,7 @@ export interface SubscribeInput {
   email: string;
   firstName?: string;
   snapshot?: DebtSnapshot;
+  source?: 'debt-playbook';
   consentIp?: string;
   consentUserAgent?: string;
 }
@@ -58,7 +59,7 @@ export class NurtureService implements OnModuleInit, OnModuleDestroy {
       sub = this.subscribers.create({
         email,
         firstName: input.firstName?.trim() || null,
-        source: 'debt-snapshot',
+        source: input.source ?? 'debt-snapshot',
         snapshot: input.snapshot ?? null,
         status: 'active',
         dayIndex: 0,

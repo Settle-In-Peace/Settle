@@ -59,6 +59,7 @@ export default function Navigation() {
     : [
         { href: '/assessment', label: 'Free Assessment' },
         { href: '/debt-snapshot', label: 'Debt Snapshot' },
+        { href: '/debt-playbook', label: 'Playbook' },
         { href: '/calculators', label: 'Calculators' },
         { href: '/compare', label: 'Compare Providers' },
         { href: '/marketplace', label: 'Marketplace' },

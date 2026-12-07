@@ -9,7 +9,15 @@ const usd = (n: number) =>
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function layout(body: string, unsubscribeUrl: string): string {
+function layout(
+  body: string,
+  unsubscribeUrl: string,
+  s?: NurtureSubscriber,
+): string {
+  const reason =
+    s?.source === 'debt-playbook'
+      ? 'the free Debt Relief Playbook'
+      : 'your free debt snapshot';
   return `
     <!DOCTYPE html>
     <html>
@@ -20,7 +28,7 @@ function layout(body: string, unsubscribeUrl: string): string {
       ${body}
       <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 32px 0;">
       <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
-      <p style="color: #a1a1aa; font-size: 12px;">You're getting this because you asked for your free debt snapshot. <a href="${unsubscribeUrl}" style="color: #a1a1aa;">Unsubscribe</a></p>
+      <p style="color: #a1a1aa; font-size: 12px;">You're getting this because you asked for ${reason}. <a href="${unsubscribeUrl}" style="color: #a1a1aa;">Unsubscribe</a></p>
     </body>
     </html>
   `;
@@ -65,7 +73,7 @@ function day0(s: NurtureSubscriber): NurtureEmail {
       ${p(`Tomorrow: the federal law most people in debt don't know protects them.`)}
       ${cta(`${FRONTEND()}/debt-snapshot`, 'Re-run your numbers')}
     `,
-      unsubUrl(s),
+      unsubUrl(s), s,
     ),
   };
 }
@@ -85,7 +93,7 @@ function day1(s: NurtureSubscriber): NurtureEmail {
       </ul>
       ${p(`<strong>Action step:</strong> next collector call — don\'t confirm or pay anything. Say "send me written validation" and hang up. That one sentence changes the power dynamic.`)}
     `,
-      unsubUrl(s),
+      unsubUrl(s), s,
     ),
   };
 }
@@ -105,7 +113,7 @@ function day2(s: NurtureSubscriber): NurtureEmail {
       ${p(`Every extra dollar above the minimum goes straight to principal. But when minimums already eat the budget, that dollar doesn't exist — which is exactly when settlement or restructuring starts making mathematical sense.`)}
       ${p(`<strong>Action step:</strong> list your debts smallest→largest. If you can free even $50/mo by pausing subscriptions or negotiating a bill, the snowball method might out-run settlement. If not — that's data too.`)}
     `,
-      unsubUrl(s),
+      unsubUrl(s), s,
     ),
   };
 }
@@ -126,7 +134,7 @@ function day3(s: NurtureSubscriber): NurtureEmail {
       ${p(`The right answer depends on your numbers, income stability, and timeline — which is exactly what our free assessment maps out.`)}
       ${cta(`${FRONTEND()}/assessment`, 'Take the free assessment')}
     `,
-      unsubUrl(s),
+      unsubUrl(s), s,
     ),
   };
 }
@@ -146,7 +154,7 @@ function day4(s: NurtureSubscriber): NurtureEmail {
       ${p(`<strong>Never do these on a call:</strong> admit the debt is yours, agree to a payment, or share bank details. On some debts, acknowledging or paying even $1 can restart the statute of limitations.`)}
       ${p(`Everything that matters happens in writing. If they resist that, it tells you something.`)}
     `,
-      unsubUrl(s),
+      unsubUrl(s), s,
     ),
   };
 }
@@ -166,7 +174,7 @@ function day5(s: NurtureSubscriber): NurtureEmail {
       ${p(`Write down your real monthly surplus after tier 1–2. That number — not a guess — decides whether DIY payoff, a DMP, or settlement is feasible.`)}
       ${p(`<strong>Action step:</strong> calculate your surplus tonight. If it's near zero or negative, that's a clear signal for the next step.`)}
     `,
-      unsubUrl(s),
+      unsubUrl(s), s,
     ),
   };
 }
@@ -182,7 +190,25 @@ function day6(s: NurtureSubscriber): NurtureEmail {
       ${cta(`${FRONTEND()}/assessment`, 'Get matched — free assessment')}
       ${p(`Either way, thanks for reading along. You can re-run your snapshot anytime at <a href="${FRONTEND()}/debt-snapshot" style="color:#2563eb;">the calculator</a>.`)}
     `,
+      unsubUrl(s), s,
+    ),
+  };
+}
+
+function day0Playbook(s: NurtureSubscriber): NurtureEmail {
+  return {
+    subject: 'Your Debt Relief Playbook is inside',
+    html: layout(
+      `
+      ${h2('The Debt Relief Playbook')}
+      ${p(`${hi(s)}, here's your copy — all 7 debt-relief options, what each one actually costs, who it fits, and the traps to avoid.`)}
+      ${cta(`${FRONTEND()}/debt-relief-playbook.pdf`, 'Download the Playbook (PDF)')}
+      ${p(`<strong>Inside:</strong> the avalanche method, balance transfers, consolidation loans, nonprofit DMPs, debt settlement, bankruptcy — plus a decision grid to find your door, and the 5 lines that mean you're talking to a scammer.`)}
+      ${p(`<strong>Read me:</strong> this is education, not advice — settlement may hurt your credit, forgiven debt over $600 can be taxable, and results depend on your creditors.`)}
+      ${p(`Tomorrow: the federal law most people in debt don't know protects them.`)}
+    `,
       unsubUrl(s),
+      s,
     ),
   };
 }
@@ -201,6 +227,7 @@ export const NURTURE_STEP_COUNT = STEPS.length;
 export const NURTURE_STEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export function nurtureEmail(step: number, s: NurtureSubscriber): NurtureEmail | null {
+  if (step === 0 && s.source === 'debt-playbook') return day0Playbook(s);
   return STEPS[step]?.(s) ?? null;
 }
 

@@ -11,6 +11,7 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import {
   IsEmail,
+  IsIn,
   IsObject,
   IsOptional,
   IsString,
@@ -31,6 +32,10 @@ class SubscribeDto {
   @IsOptional()
   @IsObject()
   snapshot?: DebtSnapshot;
+
+  @IsOptional()
+  @IsIn(['debt-playbook'])
+  source?: 'debt-playbook';
 }
 
 @Controller('nurture')

@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/compare', priority: 0.8 },
     { path: '/calculators', priority: 0.8 },
     { path: '/debt-snapshot', priority: 0.8 },
+    { path: '/debt-playbook', priority: 0.8 },
     { path: '/credit-disputes', priority: 0.8 },
     { path: '/relief-options', priority: 0.8 },
     { path: '/tools/eligibility-checker', priority: 0.8 },
