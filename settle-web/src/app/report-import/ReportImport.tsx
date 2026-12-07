@@ -38,14 +38,61 @@ async function extractPdfText(file: File): Promise<string> {
   return parts.join('\n');
 }
 
+interface MonitorOffer {
+  url: string;
+  monthly: number;
+}
+
+function MonitorCard({ offer, headline, sub }: { offer: MonitorOffer; headline: string; sub: string }) {
+  return (
+    <div className="mt-5 rounded-xl border border-blue-800/50 bg-blue-950/20 p-5">
+      <p className="font-semibold text-slate-100">{headline}</p>
+      <p className="mt-1 text-sm text-slate-400">{sub}</p>
+      <a
+        href={offer.url}
+        target="_blank"
+        rel="sponsored nofollow noopener"
+        className="mt-3 inline-block rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-blue-400"
+      >
+        Continue on MyFreeScoreNow →
+      </a>
+      <p className="mt-2 text-[11px] leading-snug text-slate-500">
+        ${offer.monthly}/month, billed by our credit bureau partner MyFreeScoreNow — separate from Settle In Peace.
+        Disclosure: Settle In Peace is an affiliate and may earn a commission if you enroll — at no cost to you.
+      </p>
+    </div>
+  );
+}
+
 export default function ReportImport() {
   const [token, setToken] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>({ step: 'upload' });
   const [error, setError] = useState('');
+  const [monitor, setMonitor] = useState<MonitorOffer | null>(null);
 
   useEffect(() => {
     setToken(getToken());
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    const api = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
+    fetch(`${api}/credit-enrollment/plans`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((list) => {
+        const plans = Array.isArray(list) ? list : [];
+        const hosted = plans
+          .filter((p) => p.hostedEnrollUrl)
+          .sort(
+            (a, b) =>
+              (a.terms?.monthly?.initialAmount ?? Infinity) -
+              (b.terms?.monthly?.initialAmount ?? Infinity),
+          );
+        const p = hosted[0];
+        if (p) setMonitor({ url: p.hostedEnrollUrl, monthly: p.terms?.monthly?.initialAmount ?? 29.9 });
+      })
+      .catch(() => {});
+  }, [token]);
 
   if (!token) {
     return (
@@ -135,6 +182,13 @@ export default function ReportImport() {
           <Link href="/debts" className="rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400">View my debts</Link>
           <Link href="/relief-options" className="rounded-lg border border-slate-700 px-6 py-3 font-semibold text-slate-200 hover:border-slate-500">Relief options</Link>
         </div>
+        {monitor && (
+          <MonitorCard
+            offer={monitor}
+            headline="Keep watching automatically"
+            sub="New collections and balance changes hit your credit report before you'd catch them in another PDF. Monitor all 3 bureaus through our partner."
+          />
+        )}
       </div>
     );
   }
@@ -210,6 +264,13 @@ export default function ReportImport() {
             <a href="https://www.annualcreditreport.com" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline">annualcreditreport.com</a>
             {' '}→ choose a bureau → download/print-to-PDF. Then come back.
           </p>
+          {monitor && (
+            <MonitorCard
+              offer={monitor}
+              headline="Or skip the PDF entirely"
+              sub="Connect automatic 3-bureau credit monitoring through our partner — no download needed, reports and alerts included."
+            />
+          )}
         </>
       ) : (
         <div className="py-10 text-center">
