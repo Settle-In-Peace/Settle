@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { User } from '../entities/user.entity';
 import { Provider } from '../entities/provider.entity';
+import { ConsentLog, ConsentType, ConsentMethod } from '../entities/consent-log.entity';
 import { RegisterDto } from './dtos/register.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
@@ -28,6 +29,8 @@ export class AuthService {
     private providersRepository: Repository<Provider>,
     @InjectRepository(RefreshToken)
     private refreshTokensRepository: Repository<RefreshToken>,
+    @InjectRepository(ConsentLog)
+    private consentLogsRepository: Repository<ConsentLog>,
     private jwtService: JwtService,
     private activitiesService: ActivitiesService,
     private emailService: EmailService,
@@ -341,6 +344,19 @@ export class AuthService {
     });
 
     await this.usersRepository.save(user);
+
+    // Record ToS clickwrap assent for enforceability/audit (versioned language).
+    if (registerDto.tosAccepted) {
+      await this.consentLogsRepository.save(
+        this.consentLogsRepository.create({
+          emailAddress: user.email,
+          consentType: ConsentType.TERMS_OF_SERVICE,
+          consentMethod: ConsentMethod.WEB_FORM,
+          consentLanguage: `I agree to the Settle In Peace Terms of Service and Privacy Policy (version: ${registerDto.tosConsentVersion || 'unspecified'}).`,
+          consentTimestamp: new Date(),
+        }),
+      );
+    }
 
     // Log registration activity
     await this.activitiesService.createActivity(

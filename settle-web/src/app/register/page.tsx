@@ -24,6 +24,10 @@ const safeNextPath = (v: string | null): string | null =>
 
 // Accept international numbers with a leading plus, plus US/Canada local or
 // national formats. The API normalizes these to E.164 before storing/sending.
+
+// Versioned ToS clickwrap language — bump when the consent sentence changes so
+// consent-log rows stay attributable to the wording the user saw.
+const TOS_CONSENT_VERSION = 'register-v1';
 const isValidPhoneInput = (value: string): boolean => {
   const trimmed = value.trim();
   const digits = trimmed.replace(/\D/g, '');
@@ -53,6 +57,7 @@ function RegisterContent() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [info, setInfo] = useState('');
+  const [tosConsent, setTosConsent] = useState(false);
 
   const apiCall = createJsonApiClient({
     getBaseUrl: () => API_URL,
@@ -95,6 +100,11 @@ function RegisterContent() {
       return;
     }
 
+    if (!tosConsent) {
+      setError('Please agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -110,7 +120,7 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password, firstName, lastName, phone: phone.trim() }),
+        body: JSON.stringify({ email, password, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION }),
       });
 
       if (response.success && response.accessToken) {
@@ -152,6 +162,11 @@ function RegisterContent() {
       return;
     }
 
+    if (!tosConsent) {
+      setError('Please agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -169,7 +184,7 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password: tempPassword, firstName, lastName, phone: phone.trim() }),
+        body: JSON.stringify({ email, password: tempPassword, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION }),
       });
 
       if (!regRes.success) {
@@ -330,6 +345,22 @@ function RegisterContent() {
               className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
             />
           </div>
+
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={tosConsent}
+              onChange={(e) => setTosConsent(e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-blue-600 focus:ring-blue-500"
+            />
+            <span className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              I agree to the{' '}
+              <a href="/terms" target="_blank" className="text-blue-600 hover:underline">Terms of Service</a>
+              {' '}and{' '}
+              <a href="/privacy" target="_blank" className="text-blue-600 hover:underline">Privacy Policy</a>
+              .
+            </span>
+          </label>
 
           <button
             type="submit"

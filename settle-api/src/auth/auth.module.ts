@@ -13,6 +13,7 @@ import { SmsAuthController } from './sms-auth.controller';
 import { User } from '../entities/user.entity';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { Provider } from '../entities/provider.entity';
+import { ConsentLog } from '../entities/consent-log.entity';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
 import { ActivitiesModule } from '../activities/activities.module';
@@ -20,7 +21,7 @@ import { EmailModule } from '../email/email.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, Provider, RefreshToken]),
+    TypeOrmModule.forFeature([User, Provider, RefreshToken, ConsentLog]),
     PassportModule,
     ActivitiesModule,
     EmailModule,

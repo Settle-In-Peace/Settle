@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, MinLength, IsOptional, IsBoolean, Matches } from 'class-validator';
+import { IsEmail, IsNotEmpty, MinLength, IsOptional, IsBoolean, IsString, MaxLength, Matches } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -27,4 +27,13 @@ export class RegisterDto {
   @IsOptional()
   @IsBoolean()
   smsConsent?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  tosAccepted?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  tosConsentVersion?: string;
 }

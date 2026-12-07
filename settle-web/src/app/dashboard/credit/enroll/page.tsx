@@ -322,6 +322,13 @@ export default function EnrollPage() {
             </div>
           </div>
           <p className="text-xs text-zinc-500 mb-4">The member password is for your credit bureau partner account — separate from your Settle In Peace password.</p>
+          <p className="text-xs text-zinc-500 mb-3">
+            By continuing, you agree to our{' '}
+            <a href="/terms" target="_blank" className="text-blue-600 hover:underline">Terms of Service</a>
+            {' '}and{' '}
+            <a href="/privacy" target="_blank" className="text-blue-600 hover:underline">Privacy Policy</a>
+            , and consent to your information being shared with our credit bureau partner to create your monitoring membership. Monitoring does not change your credit score.
+          </p>
           <button
             onClick={submitIdentity}
             disabled={busy || !identity.firstName || !identity.lastName || identity.ssn.replace(/\D/g, '').length !== 9 || !identity.dob || !identity.number || identity.password.length < 8 || !identity.addressLine1 || !identity.city || identity.region.length !== 2 || !identity.postalCode}
