@@ -39,6 +39,29 @@ const TERM_SUFFIX: Record<string, string> = {
 
 const money = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
+/** Vendor assets + official policy links (from the MFSN-hosted enrollment page). */
+const MFSN = {
+  logo: 'https://app.myfreescorenow.com/assets/MFSN_Logo2-CCC917tW.svg',
+  partnerLogo: 'https://api.myfreescorenow.com/images/companyLogo/1790274266.png',
+  terms: 'https://app.myfreescorenow.com/term-condition',
+  privacy: 'https://app.myfreescorenow.com/privacy-policy',
+  cancel: 'https://app.myfreescorenow.com/cancel-policy',
+  refund: 'https://app.myfreescorenow.com/refund-policy',
+};
+
+/** Verbatim Offer Details copy from the vendor's hosted enrollment page —
+ *  the price slot is filled from the selected plan term. Required by the
+ *  MFSN User Experience Guidelines for API-based enrollment. */
+function offerDetails(p: Plan, termKey: string): string {
+  const t = p.terms[termKey as keyof Plan['terms']];
+  if (!t) return '';
+  const trial =
+    t.trialDays > 0
+      ? `$${money(t.initialAmount)} For The First ${t.trialDays} Days, Then `
+      : '';
+  return `Get All 3-Bureau Scores And Report Now! New 3-Bureau Report Included Monthly. ${trial}MyFreeScoreNow Credit Monitoring Membership Fee Of $${money(t.amount)}${TERM_SUFFIX[termKey]} Charged. Payments Are Non-Refundable.`;
+}
+
 /** Honest negative-option disclosure for a plan term (FTC ROSCA — the
  *  recurring charge must sit adjacent to the price). */
 function billingCopy(t: TermInfo, term: string): string {
@@ -67,6 +90,8 @@ export default function EnrollPage() {
   const [card, setCard] = useState({
     cardNumber: '', cvv: '', billingZip: '', expiryMonth: '', expiryYear: '', term: 'monthly',
   });
+  const [consentShare, setConsentShare] = useState(false);
+  const [consentRecurring, setConsentRecurring] = useState(false);
 
   const load = useCallback(async (t: string) => {
     const headers = { Authorization: `Bearer ${t}` };
@@ -211,8 +236,14 @@ export default function EnrollPage() {
       <h1 className="text-2xl font-bold text-black dark:text-white mt-3 mb-1">Credit Monitoring Enrollment</h1>
       <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
         Membership is provided and billed by our credit bureau partner, MyFreeScoreNow. Your information
-        goes directly to them — Settle In Peace never stores your SSN or card number.
+        goes directly to them — Settle In Peace never stores your SSN, card number, or member password.
       </p>
+      <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3">
+        <span className="text-xs text-zinc-500">Brought to you by</span>
+        <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-7" />
+        <span className="text-xs text-zinc-400">in partnership with</span>
+        <img src={MFSN.partnerLogo} alt="Equifax" className="h-6" />
+      </div>
 
       {error && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
@@ -253,6 +284,10 @@ export default function EnrollPage() {
                     )}
                   </div>
                   <div className="text-xs text-zinc-600 dark:text-zinc-400 mt-2">{p.includes}</div>
+                  <div className="mt-3 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 p-2.5">
+                    <div className="text-[10px] font-bold tracking-wide text-zinc-500 uppercase mb-1">Offer Details</div>
+                    <div className="text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">{offerDetails(p, 'monthly')}</div>
+                  </div>
                   <div className="text-xs text-zinc-500 mt-2">{billingCopy(m, 'monthly')}</div>
                 </button>
               );
@@ -267,6 +302,10 @@ export default function EnrollPage() {
           <p className="text-xs text-zinc-500 mb-3">
             Plan: {plan.name} — {billingCopy(monthly, 'monthly')} Federal law requires identity verification for credit report access.
           </p>
+          <div className="mb-4 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 p-3">
+            <div className="text-[10px] font-bold tracking-wide text-zinc-500 uppercase mb-1">Offer Details</div>
+            <div className="text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">{offerDetails(plan, 'monthly')}</div>
+          </div>
           <div className="grid sm:grid-cols-2 gap-3 mb-4">
             <input className={inputCls} placeholder="First name *" value={identity.firstName} onChange={setI('firstName')} autoComplete="off" />
             <input className={inputCls} placeholder="Last name *" value={identity.lastName} onChange={setI('lastName')} autoComplete="off" />
@@ -321,17 +360,25 @@ export default function EnrollPage() {
               </button>
             </div>
           </div>
-          <p className="text-xs text-zinc-500 mb-4">The member password is for your credit bureau partner account — separate from your Settle In Peace password.</p>
-          <p className="text-xs text-zinc-500 mb-3">
-            By continuing, you agree to our{' '}
-            <a href="/terms" target="_blank" className="text-blue-600 hover:underline">Terms of Service</a>
-            {' '}and{' '}
-            <a href="/privacy" target="_blank" className="text-blue-600 hover:underline">Privacy Policy</a>
-            , and consent to your information being shared with our credit bureau partner to create your monitoring membership. Monitoring does not change your credit score.
-          </p>
+          <p className="text-xs text-zinc-500 mb-4">The member password is for your MyFreeScoreNow account — it is sent directly to them and is never stored by Settle In Peace.</p>
+          <label className="flex items-start gap-2 mb-4 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
+            <input type="checkbox" checked={consentShare} onChange={(e) => setConsentShare(e.target.checked)} className="mt-0.5 shrink-0" />
+            <span>
+              I consent to Settle In Peace sharing the information above (including my SSN) with MyFreeScoreNow
+              to create my credit monitoring membership, and I agree to MyFreeScoreNow&apos;s{' '}
+              <a href={MFSN.terms} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Terms &amp; Conditions</a>,{' '}
+              <a href={MFSN.privacy} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Privacy Policy</a>,{' '}
+              <a href={MFSN.cancel} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Cancel Policy</a>, and{' '}
+              <a href={MFSN.refund} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Refund Policy</a>.
+              I also agree to Settle In Peace&apos;s{' '}
+              <a href="/terms" target="_blank" className="text-blue-600 hover:underline">Terms of Service</a> and{' '}
+              <a href="/privacy" target="_blank" className="text-blue-600 hover:underline">Privacy Policy</a>.
+              Monitoring does not change my credit score.
+            </span>
+          </label>
           <button
             onClick={submitIdentity}
-            disabled={busy || !identity.firstName || !identity.lastName || identity.ssn.replace(/\D/g, '').length !== 9 || !identity.dob || !identity.number || identity.password.length < 8 || !identity.addressLine1 || !identity.city || identity.region.length !== 2 || !identity.postalCode}
+            disabled={busy || !consentShare || !identity.firstName || !identity.lastName || identity.ssn.replace(/\D/g, '').length !== 9 || !identity.dob || !identity.number || identity.password.length < 8 || !identity.addressLine1 || !identity.city || identity.region.length !== 2 || !identity.postalCode}
             className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {busy ? 'Submitting…' : 'Submit & send verification'}
@@ -357,6 +404,12 @@ export default function EnrollPage() {
           <p className="text-xs text-zinc-500 mb-3">
             {plan.name}: {selectedTerm ? <strong>{billingCopy(selectedTerm, card.term)}</strong> : null}
           </p>
+          {selectedTerm && (
+            <div className="mb-4 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 p-3">
+              <div className="text-[10px] font-bold tracking-wide text-zinc-500 uppercase mb-1">Offer Details</div>
+              <div className="text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">{offerDetails(plan, card.term)}</div>
+            </div>
+          )}
           <div className="grid sm:grid-cols-2 gap-3 mb-4">
             <input className={`${inputCls} sm:col-span-2`} placeholder="Card number *" value={card.cardNumber} onChange={setC('cardNumber')} autoComplete="off" inputMode="numeric" />
             <input className={inputCls} placeholder="CVV *" value={card.cvv} onChange={setC('cvv')} autoComplete="off" maxLength={4} inputMode="numeric" />
@@ -383,9 +436,19 @@ export default function EnrollPage() {
               {TERM_SUFFIX[card.term]} begins automatically.
             </p>
           )}
+          <label className="flex items-start gap-2 mb-4 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
+            <input type="checkbox" checked={consentRecurring} onChange={(e) => setConsentRecurring(e.target.checked)} className="mt-0.5 shrink-0" />
+            <span>
+              I authorize MyFreeScoreNow to charge my card{' '}
+              {selectedTerm ? billingCopy(selectedTerm, card.term).replace(' — recurring billing by the credit bureau partner (MyFreeScoreNow) until you cancel with them.', '') : 'the membership fee'}{' '}
+              on a recurring basis until I cancel. Payments are non-refundable. I may cancel anytime per
+              MyFreeScoreNow&apos;s{' '}
+              <a href={MFSN.cancel} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Cancel Policy</a>.
+            </span>
+          </label>
           <button
             onClick={submitPayment}
-            disabled={busy || card.cardNumber.replace(/\D/g, '').length < 13 || card.cvv.length < 3 || !card.billingZip || !card.expiryMonth || !card.expiryYear}
+            disabled={busy || !consentRecurring || card.cardNumber.replace(/\D/g, '').length < 13 || card.cvv.length < 3 || !card.billingZip || !card.expiryMonth || !card.expiryYear}
             className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {busy ? 'Processing…' : `Start membership — ${selectedTerm ? `$${money(selectedTerm.initialAmount ?? selectedTerm.amount)} today` : ''}`}
@@ -404,6 +467,14 @@ export default function EnrollPage() {
           <Link href="/dashboard/credit" className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white inline-block">Go to Credit Monitoring</Link>
         </div>
       )}
+
+      <div className="mt-10 border-t border-zinc-200 dark:border-zinc-800 pt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+        <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-5 opacity-70" />
+        <a href={MFSN.terms} target="_blank" rel="noopener noreferrer" className="hover:underline">Terms &amp; Conditions</a>
+        <a href={MFSN.privacy} target="_blank" rel="noopener noreferrer" className="hover:underline">Privacy Policy</a>
+        <a href={MFSN.cancel} target="_blank" rel="noopener noreferrer" className="hover:underline">Cancel Policy</a>
+        <a href={MFSN.refund} target="_blank" rel="noopener noreferrer" className="hover:underline">Refund Policy</a>
+      </div>
     </div>
   );
 }
