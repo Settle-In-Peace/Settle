@@ -42,7 +42,7 @@ const money = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 /** Vendor assets + official policy links (from the MFSN-hosted enrollment page). */
 const MFSN = {
   logo: 'https://app.myfreescorenow.com/assets/MFSN_Logo2-CCC917tW.svg',
-  partnerLogo: 'https://api.myfreescorenow.com/images/companyLogo/1790274266.png',
+  partnerLogo: 'https://api.myfreescorenow.com/images/companyLogo/1796757270.png',
   terms: 'https://app.myfreescorenow.com/term-condition',
   privacy: 'https://app.myfreescorenow.com/privacy-policy',
   cancel: 'https://app.myfreescorenow.com/cancel-policy',
@@ -242,7 +242,8 @@ export default function EnrollPage() {
         <span className="text-xs text-zinc-500">Brought to you by</span>
         <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-7" />
         <span className="text-xs text-zinc-400">in partnership with</span>
-        <img src={MFSN.partnerLogo} alt="Equifax" className="h-6" />
+        <img src={MFSN.partnerLogo} alt="Settle In Peace" className="h-6" />
+        <span className="ml-auto text-[11px] text-zinc-400">Optimal Path™ Powered By Equifax</span>
       </div>
 
       {error && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
@@ -474,6 +475,7 @@ export default function EnrollPage() {
         <a href={MFSN.privacy} target="_blank" rel="noopener noreferrer" className="hover:underline">Privacy Policy</a>
         <a href={MFSN.cancel} target="_blank" rel="noopener noreferrer" className="hover:underline">Cancel Policy</a>
         <a href={MFSN.refund} target="_blank" rel="noopener noreferrer" className="hover:underline">Refund Policy</a>
+        <span className="ml-auto text-zinc-400">Optimal Path™ Powered By Equifax</span>
       </div>
     </div>
   );
