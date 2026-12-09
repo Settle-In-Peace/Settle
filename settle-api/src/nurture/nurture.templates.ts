@@ -22,8 +22,8 @@ function layout(
     <!DOCTYPE html>
     <html>
     <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
-      <div style="text-align: center; margin-bottom: 32px;">
-        <h1 style="color: #2563eb; font-size: 24px; margin: 0;">Settle<span style="color: #60a5fa;">InPeace</span></h1>
+      <div style="text-align: center; margin-bottom: 32px; background: #0f172a; border-radius: 8px; padding: 14px 0;">
+        <h1 style="font-size: 24px; margin: 0;"><span style="color: #ffffff;">Settle</span><span style="color: #60a5fa;">In</span><span style="color: #ffffff;">Peace</span></h1>
       </div>
       ${body}
       <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 32px 0;">
