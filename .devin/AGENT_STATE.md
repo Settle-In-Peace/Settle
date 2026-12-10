@@ -26,6 +26,8 @@ Daily ritual: **round table 8:00 AM PT** — new ideas get ranked into P1–P3 t
 > **OWNER DIRECTIVE 2026-11-19 — AUTONOMOUS MODE, MONETIZATION = #1 PRIORITY.** Agents implement revenue work without waiting for owner steps; escalate ONLY critical decisions (fees, contract signatures, sends under owner's name, destructive ops). Owner defers to agent suggestions. See /Volumes/Os_Sites/REVENUE_LEVERS.md for this project's ranked levers.
 
 ## Active
+
+- 2026-12-10 | devin-dep-sweep-settle | **IN PROGRESS** — Dependabot patch-sweep: cross-spawn/dompurify/ws/terser/node-forge/minimatch overrides.
 - 2026-12-07 | devin-growth-settle-queue | exec-team exec-growth run: social queue refill Dec 9–13 (5 posts) staged in `tools/social/content_queue.json` + rotation (c) landing audit staged at `.devin/drafts/2026-12-07-landing-audit.md` (3 homepage copy fixes, approval-gated). NEEDS_HUMAN filed for publish + copy-apply approval. | `tools/social/content_queue.json`, `.devin/drafts/2026-12-07-landing-audit.md`, `.devin/{AGENT_STATE,NEEDS_HUMAN}.md`
 - 2026-12-07 | devin-bizdev-affiliates | DONE — exec-team bizdev pipeline (b): cross-brand affiliate join-target list staged at `LeadOps/projects/outreach/affiliate-programs.md`. Settle status mapped: Awin pub 3120855 (Community Tax approved + postback armed, 8 programmes pending since 2026-10-13 — status-chase listed), SmartCredit live; `docs/PARTNER_APPLICATIONS.md` narratives confirmed ready pending real [MONTHLY VISITORS]/[ASSESSMENT COMPLETIONS]; NEW staged MMI inquiry email (nonprofit referral track — FCAA contact Lori Pollack 866-278-1567 also listed). ack flag 4b1a777a9c7e. | `LeadOps/projects/outreach/affiliate-programs.md`, `.devin/{AGENT_STATE,NEEDS_HUMAN}.md`
 
