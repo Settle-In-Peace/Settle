@@ -128,6 +128,33 @@ export class ConsumerEnrollmentController {
 
   @Get('plans')
   async getPlans() {
+    // IDIQ (IdentityIQ) hosted-enrollment catalog — active while MFSN production
+    // access is pending. Plans are affiliate links with provider-side checkout;
+    // pricing from the offercode landing page itself 2026-12-10: $1 for 7 days then $29.86/mo.
+    if (process.env.IDIQ_HOSTED_ONLY === 'true') {
+      const secureMaxUrl =
+        process.env.IDIQ_SECUREMAX_URL ||
+        'https://www.identityiq.com/securemax.aspx?offercode=4312955Z';
+      return [
+        {
+          planId: 'idiq-securemax',
+          provider: 'IdentityIQ',
+          hostedOnly: true,
+          name: 'Secure Max — 3-Bureau Monitoring',
+          includes:
+            'Monthly 3-bureau credit reports & scores, 3-bureau monitoring, score-change alerts, $1M stolen-funds reimbursement, dark-web monitoring.',
+          terms: {
+            monthly: {
+              amount: 29.86,
+              trialDays: 7,
+              initialAmount: 1.0,
+            },
+          },
+          hostedEnrollUrl: secureMaxUrl,
+        },
+      ];
+    }
+
     const ids = (process.env.MFSN_PLAN_IDS || 'B01A0001,B02A0001')
       .split(',')
       .map((s) => s.trim())

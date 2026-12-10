@@ -21,8 +21,10 @@ type Plan = {
   includes: string;
   terms: Partial<Record<'monthly' | 'quarterly' | 'halfyearly' | 'annually', TermInfo>>;
   hostedEnrollUrl?: string;
+  hostedOnly?: boolean;
+  provider?: string;
 };
-type Step = 'plans' | 'identity' | 'verify' | 'payment' | 'done';
+type Step = 'plans' | 'identity' | 'verify' | 'payment' | 'done' | 'hosted';
 
 const TERM_LABEL: Record<string, string> = {
   monthly: 'Monthly',
@@ -53,24 +55,25 @@ const MFSN = {
  *  the price slot is filled from the selected plan term. Required by the
  *  MFSN User Experience Guidelines for API-based enrollment. */
 function offerDetails(p: Plan, termKey: string): string {
+  const providerToken = p.provider ?? 'Partner';
   const t = p.terms[termKey as keyof Plan['terms']];
   if (!t) return '';
   const trial =
     t.trialDays > 0
       ? `$${money(t.initialAmount)} For The First ${t.trialDays} Days, Then `
       : '';
-  return `Get All 3-Bureau Scores And Report Now! New 3-Bureau Report Included Monthly. ${trial}MyFreeScoreNow Credit Monitoring Membership Fee Of $${money(t.amount)}${TERM_SUFFIX[termKey]} Charged. Payments Are Non-Refundable.`;
+  return `Get All 3-Bureau Scores And Report Now! New 3-Bureau Report Included Monthly. ${trial}${providerToken} Credit Monitoring Membership Fee Of $${money(t.amount)}${TERM_SUFFIX[termKey]} Charged. Payments Are Non-Refundable.`;
 }
 
 /** Honest negative-option disclosure for a plan term (FTC ROSCA — the
  *  recurring charge must sit adjacent to the price). */
-function billingCopy(t: TermInfo, term: string): string {
+function billingCopy(t: TermInfo, term: string, providerName = 'the credit bureau partner'): string {
   const recur = `$${money(t.amount)}${TERM_SUFFIX[term] ?? ''}`;
   const base =
     t.trialDays > 0
       ? `$${money(t.initialAmount)} for a ${t.trialDays}-day trial, then ${recur}`
       : `${recur}`;
-  return `${base} — recurring billing by the credit bureau partner (MyFreeScoreNow) until you cancel with them.`;
+  return `${base} — recurring billing by the credit bureau partner (${providerName}) until you cancel with them.`;
 }
 
 export default function EnrollPage() {
@@ -228,6 +231,8 @@ export default function EnrollPage() {
   }
 
   const monthly = plan?.terms?.monthly;
+  const providerName = (plan ?? plans[0])?.provider ?? 'MyFreeScoreNow';
+  const isIdiq = providerName === 'IdentityIQ';
   const selectedTerm = plan?.terms?.[card.term as keyof Plan['terms']];
 
   return (
@@ -235,15 +240,19 @@ export default function EnrollPage() {
       <Link href="/dashboard/credit" className="text-sm text-blue-600 dark:text-blue-400">← Back to Credit Monitoring</Link>
       <h1 className="text-2xl font-bold text-black dark:text-white mt-3 mb-1">Credit Monitoring Enrollment</h1>
       <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
-        Membership is provided and billed by our credit bureau partner, MyFreeScoreNow. Your information
+        Membership is provided and billed by our credit bureau partner, {providerName}. Your information
         goes directly to them — Settle In Peace never stores your SSN, card number, or member password.
       </p>
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3">
         <span className="text-xs text-zinc-500">Brought to you by</span>
-        <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-7" />
+        {isIdiq ? (
+          <span className="font-bold text-black dark:text-white text-sm">IdentityIQ</span>
+        ) : (
+          <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-7" />
+        )}
         <span className="text-xs text-zinc-400">in partnership with</span>
         <img src={MFSN.partnerLogo} alt="Settle In Peace" className="h-6" />
-        <span className="ml-auto text-[11px] text-zinc-400">Optimal Path™ Powered By Equifax</span>
+        {!isIdiq && <span className="ml-auto text-[11px] text-zinc-400">Optimal Path™ Powered By Equifax</span>}
       </div>
 
       {error && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
@@ -255,7 +264,7 @@ export default function EnrollPage() {
           rel="noopener noreferrer"
           className="mb-4 block rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/30 p-4 text-sm font-semibold text-blue-700 dark:text-blue-300 hover:border-blue-500"
         >
-          Continue enrollment on MyFreeScoreNow →
+          Continue enrollment on {providerName} →
           <span className="block text-xs font-normal text-zinc-600 dark:text-zinc-400 mt-1">
             Same membership, billed by our partner — opens their secure enrollment page.
           </span>
@@ -273,7 +282,7 @@ export default function EnrollPage() {
               return (
                 <button
                   key={p.planId}
-                  onClick={() => { setPlan(p); setStep('identity'); }}
+                  onClick={() => { setPlan(p); setStep(p.hostedOnly ? 'hosted' : 'identity'); }}
                   className="rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-5 text-left hover:border-blue-500 transition-colors"
                 >
                   <div className="font-semibold text-black dark:text-white">{p.name}</div>
@@ -293,6 +302,40 @@ export default function EnrollPage() {
                 </button>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {step === 'hosted' && plan && monthly && (
+        <div>
+          <h2 className="font-semibold text-black dark:text-white mb-1">2. Enroll on {providerName}</h2>
+          <p className="text-xs text-zinc-500 mb-3">
+            Plan: {plan.name} — {billingCopy(monthly, 'monthly', providerName)}
+          </p>
+          <div className="mb-4 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50 p-3">
+            <div className="text-[10px] font-bold tracking-wide text-zinc-500 uppercase mb-1">Offer Details</div>
+            <div className="text-[11px] leading-snug text-zinc-600 dark:text-zinc-400">{offerDetails(plan, 'monthly')}</div>
+          </div>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
+            You'll finish enrollment on {providerName}'s secure page — identity verification, final pricing,
+            and payment all happen with them directly. Settle In Peace never sees your SSN or card number.
+            Once enrolled, return here and your monitoring data syncs automatically.
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => setStep('plans')}
+              className="rounded-xl border border-zinc-300 dark:border-zinc-700 px-5 py-3 text-sm font-semibold text-zinc-600 dark:text-zinc-300"
+            >
+              Back
+            </button>
+            <a
+              href={plan.hostedEnrollUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 rounded-xl bg-blue-600 px-6 py-3 text-center font-semibold text-white hover:bg-blue-700"
+            >
+              Continue to {providerName} secure enrollment →
+            </a>
           </div>
         </div>
       )}
