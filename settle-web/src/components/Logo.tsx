@@ -12,11 +12,11 @@ export default function Logo({ variant = 'default', mark = 'auto', markClassName
     <span className={`inline-flex items-center gap-2 ${className}`}>
       {mark !== 'white' && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/brand/sp-mark.png" alt="" aria-hidden="true" className={`${markClassName} ${mark === 'auto' ? 'block dark:hidden' : 'block'}`} />
+        <img src="/brand/sp-mark.svg" alt="" aria-hidden="true" className={`${markClassName} ${mark === 'auto' ? 'block dark:hidden' : 'block'}`} />
       )}
       {mark !== 'blue' && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src="/brand/sp-mark-white.png" alt="" aria-hidden="true" className={`${markClassName} ${mark === 'auto' ? 'hidden dark:block' : 'block'}`} />
+        <img src="/brand/sp-mark-white.svg" alt="" aria-hidden="true" className={`${markClassName} ${mark === 'auto' ? 'hidden dark:block' : 'block'}`} />
       )}
       {variant === 'blue' ? (
         <span className="font-bold text-blue-600">Settle<span className="text-blue-400">InPeace</span></span>

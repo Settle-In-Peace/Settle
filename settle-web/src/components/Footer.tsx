@@ -25,7 +25,7 @@ export default function Footer() {
           <div>
             <h3 className="text-white font-semibold text-sm mb-4 flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand/sp-mark-white.png" alt="" aria-hidden="true" className="h-5 w-auto" />
+              <img src="/brand/sp-mark-white.svg" alt="" aria-hidden="true" className="h-5 w-auto" />
               Settle In Peace
             </h3>
             <ul className="space-y-2 text-sm text-zinc-400">
@@ -36,6 +36,7 @@ export default function Footer() {
               <li><Link href="/compare" className="hover:text-white transition-colors">Compare Providers</Link></li>
               <li><Link href="/marketplace" className="hover:text-white transition-colors">Provider Marketplace</Link></li>
               <li><Link href="/debt-relief" className="hover:text-white transition-colors">Debt Relief by State</Link></li>
+              <li><Link href="/debt-playbook" className="hover:text-white transition-colors">Free Debt Relief Playbook</Link></li>
               <li><Link href="/learn" className="hover:text-white transition-colors">Learn</Link></li>
               <li><Link href="/providers" className="hover:text-white transition-colors">For Providers</Link></li>
               <li><Link href="/daas" className="hover:text-white transition-colors">Dialer SaaS</Link></li>
