@@ -8,6 +8,7 @@ import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
 import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
 import ConsumerAcknowledgment, { AcknowledgmentStatus, fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
 import { SmsAlertsUpsell } from './sms-alerts-upsell';
+import { ConnectPull } from '../../../components/ConnectPull';
 
 type ItemStatus =
   | 'identified'
@@ -470,6 +471,9 @@ export default function DisputesDashboardPage() {
                 <Link href="/report-import" className="rounded-lg bg-white px-4 py-2 text-center text-sm font-bold text-blue-700 hover:bg-blue-50">Import a report</Link>
                 <Link href="/credit-disputes" className="rounded-lg border border-white/40 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-white/10">How this works</Link>
               </div>
+            </div>
+            <div className="lg:col-span-2">
+              <ConnectPull />
             </div>
             <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
               <h2 className="text-lg font-semibold text-black dark:text-white">What you control</h2>

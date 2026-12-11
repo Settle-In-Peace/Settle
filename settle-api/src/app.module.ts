@@ -68,6 +68,7 @@ import { ActivitiesModule } from './activities/activities.module';
 import { DebtsModule } from './debts/debts.module';
 import { ReliefPathsModule } from './relief-paths/relief-paths.module';
 import { ReportImportModule } from './report-import/report-import.module';
+import { ReportPullModule } from './report-pull/report-pull.module';
 import { ReferralPartnersModule } from './referral-partners/referral-partners.module';
 import { ProvidersModule } from './providers/providers.module';
 import { LeadsModule } from './leads/leads.module';
@@ -283,6 +284,7 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
     DebtsModule,
     ReliefPathsModule,
     ReportImportModule,
+    ReportPullModule,
     ReferralPartnersModule,
     ProvidersModule,
     LeadsModule,

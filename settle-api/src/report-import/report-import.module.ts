@@ -11,5 +11,6 @@ import { ReferralPartnersModule } from '../referral-partners/referral-partners.m
   imports: [TypeOrmModule.forFeature([ReportImport, Debt]), AiModule, ReferralPartnersModule],
   providers: [ReportImportService],
   controllers: [ReportImportController],
+  exports: [ReportImportService],
 })
 export class ReportImportModule {}

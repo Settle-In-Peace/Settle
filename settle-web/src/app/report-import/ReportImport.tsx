@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
+import { ConnectPull } from '@/components/ConnectPull';
 
 interface Tradeline {
   creditor: string;
@@ -246,6 +247,14 @@ export default function ReportImport() {
     <div className="mt-10 rounded-xl border border-slate-800 bg-slate-900/60 p-8">
       {stage.step === 'upload' ? (
         <>
+          <div className="dark mb-6">
+            <ConnectPull />
+          </div>
+          <div className="mb-4 flex items-center gap-3 text-xs uppercase tracking-wide text-slate-500">
+            <span className="h-px flex-1 bg-slate-700" />
+            or import a PDF instead
+            <span className="h-px flex-1 bg-slate-700" />
+          </div>
           <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 px-6 py-14 text-center hover:border-emerald-600">
             <span className="text-lg font-semibold text-slate-100">Drop your credit-report PDF here</span>
             <span className="mt-1 text-sm text-slate-400">or click to choose — Equifax, Experian, or TransUnion</span>
