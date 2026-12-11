@@ -208,7 +208,7 @@ export class ConsumerEnrollmentController {
     const row = await this.getEnrollment(req.user);
     const state = row?.enrollmentState ?? {};
     let member: unknown = null;
-    if (row) {
+    if (row && row.provider === 'mfsn') {
       try {
         member = await this.creditBureau.checkMemberStatus(req.user.email);
       } catch {
@@ -228,7 +228,82 @@ export class ConsumerEnrollmentController {
 
   @Get('member-status')
   async memberStatus(@Req() req: { user: JwtUser }) {
+    const row = await this.getEnrollment(req.user);
+    if (!row || row.provider !== 'mfsn') {
+      // IDIQ hosted enrollment has no vendor status API — the honest answer
+      // is our own ledger state. Verification happens via the partner-portal
+      // conversion report reconciled against the enrollment subid.
+      return {
+        provider: row?.provider ?? null,
+        active: row?.status === 'active',
+        status: row?.status ?? 'unenrolled',
+        step: row?.enrollmentState?.step ?? null,
+        source: 'ledger',
+      };
+    }
     return this.creditBureau.checkMemberStatus(req.user.email);
+  }
+
+  /**
+   * Hosted-only enrollment start (IDIQ). No identity payload — the vendor's
+   * own checkout collects identity + payment. We mint the enrollment's
+   * reconciliation subid (the enrollment row id) and append it to the
+   * affiliate URL so partner-portal conversion reports can be matched back.
+   */
+  @Post('hosted-start')
+  async hostedStart(
+    @Req() req: { user: JwtUser },
+    @Body() body: { planId?: string },
+  ) {
+    const row = await this.getEnrollment(req.user);
+    if (!row?.consent) {
+      throw new BadRequestException(
+        'Monitoring consent is required before enrollment — review and accept the consent on the Credit Monitoring page first.',
+      );
+    }
+    if (process.env.IDIQ_HOSTED_ONLY !== 'true') {
+      throw new BadRequestException('Hosted enrollment is not enabled.');
+    }
+    const baseUrl =
+      process.env.IDIQ_SECUREMAX_URL ||
+      'https://www.identityiq.com/securemax.aspx?offercode=4312955Z';
+    row.provider = 'idiq';
+    if (row.status === 'unenrolled' || row.status === 'pending') {
+      row.status = 'pending';
+    }
+    await this.enrollments.save(row);
+    await this.saveState(row, {
+      planId: body?.planId ?? 'idiq-securemax',
+      step: 'hosted-redirect',
+      error: undefined,
+    });
+    const subidParam = process.env.IDIQ_SUBID_PARAM || 'subid';
+    const sep = baseUrl.includes('?') ? '&' : '?';
+    const hostedEnrollUrl = `${baseUrl}${sep}${subidParam}=${row.id}`;
+    return { hostedOnly: true, hostedEnrollUrl, enrollmentId: row.id };
+  }
+
+  /**
+   * Self-attestation: the applicant believes they completed checkout on the
+   * vendor site. Honest state machine — this marks pending-verification,
+   * NOT active. Activation requires staff/automation reconciliation against
+   * the partner-portal conversion report.
+   */
+  @Post('hosted-confirm')
+  async hostedConfirm(@Req() req: { user: JwtUser }) {
+    const row = await this.getEnrollment(req.user);
+    if (!row || row.provider !== 'idiq') {
+      throw new BadRequestException('No hosted enrollment in progress.');
+    }
+    await this.saveState(row, {
+      step: 'pending-verification',
+      attestedAt: new Date().toISOString(),
+    });
+    return {
+      status: 'pending-verification',
+      message:
+        'Thank you — your enrollment is being verified against our partner report. This usually completes within one business day.',
+    };
   }
 
   /** Step 1 — DIT identity verification. Email identity comes from the JWT. */

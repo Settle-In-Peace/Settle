@@ -41,14 +41,22 @@ const TERM_SUFFIX: Record<string, string> = {
 
 const money = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
-/** Vendor assets + official policy links (from the MFSN-hosted enrollment page). */
+/** Vendor assets + official policy links, keyed by provider. */
+const PROVIDER_LINKS: Record<string, { terms: string; privacy: string; cancel?: string; refund?: string }> = {
+  IdentityIQ: {
+    terms: 'https://www.idiq.com/terms-of-service',
+    privacy: 'https://www.idiq.com/privacy-policy',
+  },
+  MyFreeScoreNow: {
+    terms: 'https://app.myfreescorenow.com/term-condition',
+    privacy: 'https://app.myfreescorenow.com/privacy-policy',
+    cancel: 'https://app.myfreescorenow.com/cancel-policy',
+    refund: 'https://app.myfreescorenow.com/refund-policy',
+  },
+};
 const MFSN = {
   logo: 'https://app.myfreescorenow.com/assets/MFSN_Logo2-CCC917tW.svg',
-  partnerLogo: 'https://api.myfreescorenow.com/images/companyLogo/1796757270.png',
-  terms: 'https://app.myfreescorenow.com/term-condition',
-  privacy: 'https://app.myfreescorenow.com/privacy-policy',
-  cancel: 'https://app.myfreescorenow.com/cancel-policy',
-  refund: 'https://app.myfreescorenow.com/refund-policy',
+  ...(PROVIDER_LINKS.MyFreeScoreNow as { terms: string; privacy: string; cancel?: string; refund?: string }),
 };
 
 /** Verbatim Offer Details copy from the vendor's hosted enrollment page —
@@ -110,6 +118,11 @@ export default function EnrollPage() {
       const st = await statusRes.json();
       // Resume mid-flow after a page reload — vendor identifiers live
       // server-side, so only the step matters here.
+      const resumePlan = st.planId ? planList.find((x) => x.planId === st.planId) : undefined;
+      if (resumePlan?.hostedOnly) {
+        if (st.step === 'pending-verification') { setStep('done'); setResumed(true); }
+        return;
+      }
       if (st.step === 'payment-submitted') {
         setStep('done');
         setResumed(true);
@@ -231,9 +244,10 @@ export default function EnrollPage() {
   }
 
   const monthly = plan?.terms?.monthly;
-  const providerName = (plan ?? plans[0])?.provider ?? 'MyFreeScoreNow';
+  const providerName = (plan ?? plans[0])?.provider ?? 'our credit bureau partner';
   const isIdiq = providerName === 'IdentityIQ';
   const selectedTerm = plan?.terms?.[card.term as keyof Plan['terms']];
+  const legal = PROVIDER_LINKS[providerName] ?? PROVIDER_LINKS.MyFreeScoreNow;
 
   return (
     <div className="max-w-2xl mx-auto py-8 px-4">
@@ -251,8 +265,8 @@ export default function EnrollPage() {
           <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-7" />
         )}
         <span className="text-xs text-zinc-400">in partnership with</span>
-        <img src={MFSN.partnerLogo} alt="Settle In Peace" className="h-6" />
-        {!isIdiq && <span className="ml-auto text-[11px] text-zinc-400">Optimal Path™ Powered By Equifax</span>}
+        <span className="font-bold text-blue-700 dark:text-blue-400 text-sm">Settle In Peace</span>
+        {!isIdiq && providerName === 'MyFreeScoreNow' && <span className="ml-auto text-[11px] text-zinc-400">Optimal Path™ Powered By Equifax</span>}
       </div>
 
       {error && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
@@ -319,7 +333,8 @@ export default function EnrollPage() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
             You'll finish enrollment on {providerName}'s secure page — identity verification, final pricing,
             and payment all happen with them directly. Settle In Peace never sees your SSN or card number.
-            Once enrolled, return here and your monitoring data syncs automatically.
+            Once enrolled, return here to confirm — then download your 3-bureau report PDF from
+            {providerName} and import it here to feed your dispute engine.
           </p>
           <div className="flex gap-3">
             <button
@@ -328,14 +343,22 @@ export default function EnrollPage() {
             >
               Back
             </button>
-            <a
-              href={plan.hostedEnrollUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 rounded-xl bg-blue-600 px-6 py-3 text-center font-semibold text-white hover:bg-blue-700"
+            <button
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true); setError('');
+                try {
+                  const r = await post('hosted-start', { planId: plan.planId });
+                  window.open(r.hostedEnrollUrl || plan.hostedEnrollUrl, '_blank', 'noopener');
+                  window.location.href = '/dashboard/credit/enrolled';
+                } catch (e) {
+                  setError(e instanceof Error ? e.message : 'Could not start enrollment');
+                } finally { setBusy(false); }
+              }}
+              className="flex-1 rounded-xl bg-blue-600 px-6 py-3 text-center font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
             >
               Continue to {providerName} secure enrollment →
-            </a>
+            </button>
           </div>
         </div>
       )}
@@ -404,16 +427,21 @@ export default function EnrollPage() {
               </button>
             </div>
           </div>
-          <p className="text-xs text-zinc-500 mb-4">The member password is for your MyFreeScoreNow account — it is sent directly to them and is never stored by Settle In Peace.</p>
+          <p className="text-xs text-zinc-500 mb-4">The member password is for your {providerName} account — it is sent directly to them and is never stored by Settle In Peace.</p>
           <label className="flex items-start gap-2 mb-4 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
             <input type="checkbox" checked={consentShare} onChange={(e) => setConsentShare(e.target.checked)} className="mt-0.5 shrink-0" />
             <span>
-              I consent to Settle In Peace sharing the information above (including my SSN) with MyFreeScoreNow
-              to create my credit monitoring membership, and I agree to MyFreeScoreNow&apos;s{' '}
-              <a href={MFSN.terms} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Terms &amp; Conditions</a>,{' '}
-              <a href={MFSN.privacy} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Privacy Policy</a>,{' '}
-              <a href={MFSN.cancel} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Cancel Policy</a>, and{' '}
-              <a href={MFSN.refund} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Refund Policy</a>.
+              I consent to Settle In Peace sharing the information above (including my SSN) with {providerName}
+              to create my credit monitoring membership, and I agree to {providerName}&apos;s{' '}
+              <a href={legal.terms} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Terms &amp; Conditions</a> and{' '}
+              <a href={legal.privacy} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Privacy Policy</a>
+              {legal.cancel && legal.refund && (
+                <>
+                  ,{' '}
+                  <a href={legal.cancel} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Cancel Policy</a>, and{' '}
+                  <a href={legal.refund} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Refund Policy</a>
+                </>
+              )}.
               I also agree to Settle In Peace&apos;s{' '}
               <a href="/terms" target="_blank" className="text-blue-600 hover:underline">Terms of Service</a> and{' '}
               <a href="/privacy" target="_blank" className="text-blue-600 hover:underline">Privacy Policy</a>.
@@ -475,7 +503,7 @@ export default function EnrollPage() {
           </div>
           {selectedTerm && selectedTerm.trialDays > 0 && (
             <p className="text-xs text-zinc-500 mb-3">
-              Today you pay ${money(selectedTerm.initialAmount)}. Unless you cancel with MyFreeScoreNow before
+              Today you pay ${money(selectedTerm.initialAmount)}. Unless you cancel with {providerName} before
               the {selectedTerm.trialDays}-day trial ends, the recurring charge of ${money(selectedTerm.amount)}
               {TERM_SUFFIX[card.term]} begins automatically.
             </p>
@@ -483,11 +511,14 @@ export default function EnrollPage() {
           <label className="flex items-start gap-2 mb-4 text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer">
             <input type="checkbox" checked={consentRecurring} onChange={(e) => setConsentRecurring(e.target.checked)} className="mt-0.5 shrink-0" />
             <span>
-              I authorize MyFreeScoreNow to charge my card{' '}
-              {selectedTerm ? billingCopy(selectedTerm, card.term).replace(' — recurring billing by the credit bureau partner (MyFreeScoreNow) until you cancel with them.', '') : 'the membership fee'}{' '}
-              on a recurring basis until I cancel. Payments are non-refundable. I may cancel anytime per
-              MyFreeScoreNow&apos;s{' '}
-              <a href={MFSN.cancel} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Cancel Policy</a>.
+              I authorize {providerName} to charge my card:{' '}
+              {selectedTerm ? billingCopy(selectedTerm, card.term, providerName) : 'the membership fee'}.{' '}
+              Payments are non-refundable.{legal.cancel && (
+                <>
+                  {' '}I may cancel anytime per {providerName}&apos;s{' '}
+                  <a href={legal.cancel} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Cancel Policy</a>.
+                </>
+              )}
             </span>
           </label>
           <button
@@ -504,21 +535,25 @@ export default function EnrollPage() {
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-6">
           <h2 className="font-semibold text-emerald-800 dark:text-emerald-200 mb-2">Membership submitted</h2>
           <p className="text-sm text-emerald-700 dark:text-emerald-300 mb-4">
-            Your credit monitoring membership is being activated. Your first report and ongoing monitoring
-            appear on your dashboard once the bureau partner confirms the account — this usually takes a
-            few minutes. Monitoring status is always visible on your Credit Monitoring page.
+            {isIdiq
+              ? 'Your enrollment is being verified against our partner report — usually within one business day. Meanwhile you can download your first 3-bureau report PDF from the IdentityIQ member portal and import it here.'
+              : 'Your credit monitoring membership is being activated. Your first report and ongoing monitoring appear on your dashboard once the bureau partner confirms the account — this usually takes a few minutes. Monitoring status is always visible on your Credit Monitoring page.'}
           </p>
           <Link href="/dashboard/credit" className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white inline-block">Go to Credit Monitoring</Link>
         </div>
       )}
 
       <div className="mt-10 border-t border-zinc-200 dark:border-zinc-800 pt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
-        <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-5 opacity-70" />
-        <a href={MFSN.terms} target="_blank" rel="noopener noreferrer" className="hover:underline">Terms &amp; Conditions</a>
-        <a href={MFSN.privacy} target="_blank" rel="noopener noreferrer" className="hover:underline">Privacy Policy</a>
-        <a href={MFSN.cancel} target="_blank" rel="noopener noreferrer" className="hover:underline">Cancel Policy</a>
-        <a href={MFSN.refund} target="_blank" rel="noopener noreferrer" className="hover:underline">Refund Policy</a>
-        <span className="ml-auto text-zinc-400">Optimal Path™ Powered By Equifax</span>
+        {providerName === 'MyFreeScoreNow' ? (
+          <img src={MFSN.logo} alt="MyFreeScoreNow" className="h-5 opacity-70" />
+        ) : (
+          <span className="text-xs font-semibold text-zinc-400">{providerName}</span>
+        )}
+        <a href={legal.terms} target="_blank" rel="noopener noreferrer" className="hover:underline">Terms &amp; Conditions</a>
+        <a href={legal.privacy} target="_blank" rel="noopener noreferrer" className="hover:underline">Privacy Policy</a>
+        {legal.cancel && <a href={legal.cancel} target="_blank" rel="noopener noreferrer" className="hover:underline">Cancel Policy</a>}
+        {legal.refund && <a href={legal.refund} target="_blank" rel="noopener noreferrer" className="hover:underline">Refund Policy</a>}
+        {providerName === 'MyFreeScoreNow' && <span className="ml-auto text-zinc-400">Optimal Path™ Powered By Equifax</span>}
       </div>
     </div>
   );

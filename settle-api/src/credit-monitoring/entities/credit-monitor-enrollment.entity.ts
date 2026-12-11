@@ -7,7 +7,7 @@ import {
   Index,
 } from 'typeorm';
 
-export type CreditMonitorProvider = 'mfsn' | 'smartcredit';
+export type CreditMonitorProvider = 'mfsn' | 'smartcredit' | 'idiq';
 
 export type CreditMonitorStatus =
   | 'pending'
@@ -73,9 +73,12 @@ export class CreditMonitorEnrollment {
       | 'validated'
       | 'completed'
       | 'payment-submitted'
-      | 'failed';
+      | 'failed'
+      | 'hosted-redirect'
+      | 'pending-verification';
     decision?: string;
     error?: string;
+    attestedAt?: string;
     updatedAt?: string;
   };
 
