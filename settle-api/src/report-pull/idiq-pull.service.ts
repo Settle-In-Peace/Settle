@@ -132,8 +132,8 @@ export class IdiqPullService {
     // 2. submit credentials (ASP.NET form field names from the live portal)
     const form = new URLSearchParams();
     for (const [k, v] of Object.entries(hidden)) form.set(k, v);
-    form.set('txtUsername', username);
-    form.set('txtPassword', password);
+    form.set('username', username);
+    form.set('password', password);
     // common WebForms submit-button naming — harmless if absent server-side
     if (!form.has('btnLogin') && !form.has('btnSubmit')) form.set('btnLogin', 'Login');
 
@@ -152,6 +152,13 @@ export class IdiqPullService {
       );
     }
     const landed = /logout|sign ?out|welcome|dashboard|credit|score/i.test(homeHtml) || !/login\.aspx/i.test(String(loginRes.request?.res?.responseUrl || ''));
+    if (!landed || /login\.aspx|^\s*https?:\/\/member\.identityiq\.com\/?\s*$/i.test(String(loginRes.request?.res?.responseUrl || ''))) {
+      if (!/logout|sign ?out|welcome|dashboard/i.test(homeHtml)) {
+        throw new ServiceUnavailableException(
+          'IdentityIQ sign-in did not complete — their portal uses interactive sign-in we are still adapting to. Use the PDF import below while we finish the direct connection.',
+        );
+      }
+    }
     if (!landed) {
       this.logger.warn('IDIQ pull: login landing ambiguous');
     }
