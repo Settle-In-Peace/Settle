@@ -22,7 +22,7 @@ type Stage =
   | { step: 'extracting' }
   | { step: 'parsing' }
   | { step: 'review'; importId: string; bureau: string; tradelines: Tradeline[]; selected: boolean[] }
-  | { step: 'done'; created: number; skipped: string[] };
+  | { step: 'done'; created: number; skipped: string[]; importId: string };
 
 async function extractPdfText(file: File): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
@@ -162,7 +162,7 @@ export default function ReportImport() {
         throw new Error(d.message || `Confirm failed (${res.status})`);
       }
       const data = await res.json();
-      setStage({ step: 'done', created: data.created, skipped: data.skipped });
+      setStage({ step: 'done', created: data.created, skipped: data.skipped, importId: stage.importId });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
     }
@@ -177,9 +177,10 @@ export default function ReportImport() {
             Already tracked (balances refreshed): {stage.skipped.join(', ')}
           </p>
         )}
-        <p className="mt-4 text-slate-200">Next move: see which relief path fits each debt — and generate your letters.</p>
-        <div className="mt-5 flex gap-3">
-          <Link href="/debts" className="rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400">View my debts</Link>
+        <p className="mt-4 text-slate-200">Next move: let SI scan your report for items you may choose to dispute — it analyzes every account, balance, date, and furnisher you just imported.</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Link href={`/dashboard/disputes?import=${stage.importId}`} className="rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400">Scan my report for disputable items →</Link>
+          <Link href="/debts" className="rounded-lg border border-slate-700 px-6 py-3 font-semibold text-slate-200 hover:border-slate-500">View my debts</Link>
           <Link href="/relief-options" className="rounded-lg border border-slate-700 px-6 py-3 font-semibold text-slate-200 hover:border-slate-500">Relief options</Link>
         </div>
         {monitor && (

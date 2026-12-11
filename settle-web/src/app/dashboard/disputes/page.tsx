@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
 import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
 import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
@@ -127,6 +127,7 @@ export default function DisputesDashboardPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedImport, setSelectedImport] = useState('');
+  const autoAnalyzedRef = useRef(false);
   const [identity, setIdentity] = useState<IdentityForm>(emptyIdentity);
   const [manual, setManual] = useState({
     furnisherName: '',
@@ -197,7 +198,26 @@ export default function DisputesDashboardPage() {
       ...parsed,
       fullName: parsed.fullName || [stored?.firstName, stored?.lastName].filter(Boolean).join(' ') || '',
     });
-    load().catch((err) => setError(err instanceof Error ? err.message : 'Could not load dispute data')).finally(() => setLoading(false));
+    load()
+      .catch((err) => setError(err instanceof Error ? err.message : 'Could not load dispute data'))
+      .finally(() => setLoading(false))
+      .then(() => {
+        // Auto-scan handoff from the report-import confirm screen: /dashboard/disputes?import=<id>
+        // runs the SI analyzer immediately so the user lands on results, not another button.
+        if (autoAnalyzedRef.current) return;
+        const importId = new URLSearchParams(window.location.search).get('import');
+        if (!importId) return;
+        autoAnalyzedRef.current = true;
+        setSelectedImport(importId);
+        run('analyze', async () => {
+          const api = getAuthenticatedApi();
+          const result = await api<{ count: number }>('/disputes/analyze', {
+            method: 'POST',
+            body: JSON.stringify({ importId }),
+          });
+          setNotice(`Analysis complete — ${result.count} disputable item${result.count === 1 ? '' : 's'} in your inventory.`);
+        });
+      });
   }, [router]);
 
   const grouped = useMemo(() => {
