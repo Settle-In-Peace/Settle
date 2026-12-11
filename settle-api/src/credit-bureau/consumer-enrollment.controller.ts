@@ -152,6 +152,24 @@ export class ConsumerEnrollmentController {
           },
           hostedEnrollUrl: secureMaxUrl,
         },
+        {
+          planId: 'idiq-securepreferred',
+          provider: 'IdentityIQ',
+          hostedOnly: true,
+          name: 'Secure Preferred — 3-Bureau Monitoring',
+          includes:
+            '3-bureau credit reports & scores, 3-bureau daily monitoring & alerts, dark-web monitoring, $1M identity-theft insurance.',
+          terms: {
+            monthly: {
+              amount: 27.99,
+              trialDays: 0,
+              initialAmount: 27.99,
+            },
+          },
+          hostedEnrollUrl:
+            process.env.IDIQ_SECUREPREFERRED_URL ||
+            'https://www.identityiq.com/sc-securepreferred.aspx?offercode=431287J1',
+        },
       ];
     }
 
@@ -265,8 +283,11 @@ export class ConsumerEnrollmentController {
       throw new BadRequestException('Hosted enrollment is not enabled.');
     }
     const baseUrl =
-      process.env.IDIQ_SECUREMAX_URL ||
-      'https://www.identityiq.com/securemax.aspx?offercode=4312955Z';
+      body?.planId === 'idiq-securepreferred'
+        ? process.env.IDIQ_SECUREPREFERRED_URL ||
+          'https://www.identityiq.com/sc-securepreferred.aspx?offercode=431287J1'
+        : process.env.IDIQ_SECUREMAX_URL ||
+          'https://www.identityiq.com/securemax.aspx?offercode=4312955Z';
     row.provider = 'idiq';
     if (row.status === 'unenrolled' || row.status === 'pending') {
       row.status = 'pending';
