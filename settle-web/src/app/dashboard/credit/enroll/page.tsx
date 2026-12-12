@@ -47,6 +47,7 @@ const PROVIDER_LINKS: Record<string, { terms: string; privacy: string; cancel?: 
   IdentityIQ: {
     terms: 'https://www.idiq.com/terms-of-service',
     privacy: 'https://www.idiq.com/privacy-policy',
+    cancel: 'https://www.identityiq.com/articles/how-to-cancel-identityiq',
   },
   MyFreeScoreNow: {
     terms: 'https://app.myfreescorenow.com/term-condition',
