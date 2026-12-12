@@ -583,12 +583,32 @@ export default function EnrollPage() {
       {step === 'done' && (
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-6">
           <h2 className="font-semibold text-emerald-800 dark:text-emerald-200 mb-2">Membership submitted</h2>
-          <p className="text-sm text-emerald-700 dark:text-emerald-300 mb-4">
-            {isIdiq
-              ? 'Your enrollment is being verified against our partner report — usually within one business day. Meanwhile you can import your first report into your dispute workspace from the Credit Monitoring page.'
-              : 'Your credit monitoring membership is being activated. Your first report and ongoing monitoring appear on your dashboard once the bureau partner confirms the account — this usually takes a few minutes. Monitoring status is always visible on your Credit Monitoring page.'}
-          </p>
-          <Link href="/dashboard/credit" className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white inline-block">Go to Credit Monitoring</Link>
+          {isIdiq ? (
+            <>
+              <p className="text-sm text-emerald-700 dark:text-emerald-300 mb-3">
+                Activate your workspace now instead of waiting for the business-day reconciliation:
+              </p>
+              <ol className="text-sm text-zinc-600 dark:text-zinc-400 list-decimal list-inside space-y-1.5 mb-4">
+                <li>Log in to your new member account at <span className="font-medium text-zinc-700 dark:text-zinc-300">member.identityiq.com</span></li>
+                <li>Download your credit report PDF</li>
+                <li>Import it here — your accounts land in your dispute workspace in about a minute and your monitoring activates right away</li>
+              </ol>
+              <div className="flex flex-col gap-2">
+                <Link href="/report-import" className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white inline-block text-center">Import my report now</Link>
+                <Link href="/dashboard/credit" className="rounded-xl border border-zinc-300 px-6 py-2.5 text-sm font-semibold text-zinc-500 inline-block text-center">Skip for now — go to Credit Monitoring</Link>
+              </div>
+              <p className="text-xs text-zinc-500 mt-3">
+                Prefer to wait? Enrollment verification against our partner report usually completes within one business day either way.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-sm text-emerald-700 dark:text-emerald-300 mb-4">
+                Your credit monitoring membership is being activated. Your first report and ongoing monitoring appear on your dashboard once the bureau partner confirms the account — this usually takes a few minutes. Monitoring status is always visible on your Credit Monitoring page.
+              </p>
+              <Link href="/dashboard/credit" className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white inline-block">Go to Credit Monitoring</Link>
+            </>
+          )}
         </div>
       )}
 
