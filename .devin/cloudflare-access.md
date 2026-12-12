@@ -4,7 +4,7 @@
 
 - **Account:** Settleinpeacenow@gmail.com's Account
 - **Account ID:** `23b969235059f30399650fc6ae16b77a`
-- **API Token:** Stored in env var `CLOUDFLARE_API_TOKEN` (never commit)
+- **API Token:** canonical copy in repo-root `.env.cloudflare` (gitignored, never commit) — deploy with `export CLOUDFLARE_API_TOKEN=$(grep ^CLOUDFLARE_API_TOKEN ../../.env.cloudflare | cut -d= -f2-)` from settle-web. Verified active 2026-12-12 after the wrangler OAuth chain expired Nov-27 — do NOT rely on wrangler login; use the token.
 - **Token Permissions:** Workers Scripts:Edit, Cloudflare Pages:Edit, Workers Agents Configuration:Edit, Workers Routes:Edit, Zone:Edit, DNS:Edit, Page Rules:Edit, Email Sending:Edit, Email Routing Addresses:Edit, Email Routing Rules:Edit
 
 ## Cloudflare Worker
