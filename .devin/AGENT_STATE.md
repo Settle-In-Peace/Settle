@@ -570,3 +570,11 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - **Attribution leak fixed:** report-import cross-sell button linked DIRECTLY to IDIQ checkout (bypassing hosted-start = no enrollment row, no subid = untrackable + unreconcilable enrollments) — also mislabeled "MyFreeScoreNow" with an unverifiable $ price. Now routes through /dashboard/credit/enroll, correct partner name, no dollar claims (dbc8fab)
 - /report-import is a standalone route outside the dashboard layout — never had back nav; added "← Back to Dashboard" breadcrumb (680473e)
 - Deploy chain: worktree at /private/tmp/settle-enroll-wt reused across commits (pnpm install warm) — fetch+checkout+rebuild per commit
+
+## 2026-12-12 (cont.) — enrollment switched MFSN-hosted + affiliate referral (ec80f60)
+- Owner directive: switch back to MFSN — live affiliate dashboard paste showed REAL commission rates ($13.80-25.80/mo RECURRING per member = 46-55% share, 2.5-4x IDIQ's 19.5-21%) and that hosted enroll links work with zero API dependency. Earlier $50 flat-CPA data was a stale third-party listing — WRONG program.
+- Shipped: 3 no-trial MFSN hosted plans ($29.90/$39.90/$47.00 — verified prices; trial plans held back, exact trial terms unverified). MFSN links used VERBATIM per contract — no subid; reconciliation keys on member email (reconcile endpoint now extracts emails too). Import-activation hook covers mfsn rows. Deployed + verified live: plans API serves correct catalog, hosted-start returns verbatim links.
+- /affiliates page live — MFSN referral-program recruitment (link U2c4cDc4amc=), footer entry added, FTC inline disclosure, no income claims.
+- MULTI-AGENT NOTE: another agent is actively working firebase phone auth in this tree (untracked FirebasePhoneVerify.tsx/lib/firebase.ts, settle-mobile/app.json) — do not sweep their files into commits; stage surgically.
+- Owner free membership benefit: enroll via https://app.myfreescorenow.com/enroll/f01C8932 (affiliate benefit — one free membership) instead of paying IDIQ.
+- Open: trial-plan pricing for B04C8932/C01C8932 unverified — owner can paste one of those checkout pages to unlock them.
