@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
+import { getAuthenticatedApi } from '@/lib/api';
 
 interface Tradeline {
   creditor: string;
@@ -115,17 +116,17 @@ export default function ReportImport() {
         throw new Error('Almost no text came out of that PDF — it may be a scanned image. Try downloading the report again as a PDF, or a different bureau.');
       }
       setStage({ step: 'parsing' });
-      const api = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
-      const res = await fetch(`${api}/report-import/parse`, {
+      // Authenticated API wrapper — raw fetch with the bare token 401s after
+      // the 1h access-token expiry even though the session is still valid
+      // (refresh token lives 7d). The wrapper refreshes transparently.
+      const data = await getAuthenticatedApi()<{
+        id: string;
+        bureau: string;
+        tradelines: Tradeline[];
+      }>('/report-import/parse', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ text }),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.message || `Parse failed (${res.status})`);
-      }
-      const data = await res.json();
       setStage({
         step: 'review',
         importId: data.id,
@@ -144,25 +145,21 @@ export default function ReportImport() {
     setError('');
     const chosen = stage.tradelines.filter((_, i) => stage.selected[i]);
     try {
-      const api = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
-      const res = await fetch(`${api}/report-import/${stage.importId}/confirm`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          tradelines: chosen.map((t) => ({
-            creditor: t.creditor,
-            accountType: t.accountType,
-            balance: t.balance,
-            originalAmount: t.originalAmount,
-            status: t.status,
-          })),
-        }),
-      });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
-        throw new Error(d.message || `Confirm failed (${res.status})`);
-      }
-      const data = await res.json();
+      const data = await getAuthenticatedApi()<{ created: number; skipped: string[] }>(
+        `/report-import/${stage.importId}/confirm`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            tradelines: chosen.map((t) => ({
+              creditor: t.creditor,
+              accountType: t.accountType,
+              balance: t.balance,
+              originalAmount: t.originalAmount,
+              status: t.status,
+            })),
+          }),
+        },
+      );
       setStage({ step: 'done', created: data.created, skipped: data.skipped, importId: stage.importId });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong');
