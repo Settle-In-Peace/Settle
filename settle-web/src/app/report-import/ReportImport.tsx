@@ -26,7 +26,12 @@ type Stage =
 
 async function extractPdfText(file: File): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
-  pdfjs.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+  // Self-hosted worker: the site CSP is script-src 'self' — a CDN worker
+  // (unpkg) is blocked and the blob: fallback is blocked too, so pdfjs
+  // could never start a worker in production. /pdf.worker.min.mjs is a
+  // verbatim copy of pdfjs-dist/build/pdf.worker.min.mjs in public/ —
+  // MUST be re-copied if the pdfjs-dist dependency is upgraded.
+  pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
   const buf = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: buf }).promise;
   const parts: string[] = [];
