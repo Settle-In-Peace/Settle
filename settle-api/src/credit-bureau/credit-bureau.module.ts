@@ -7,11 +7,13 @@ import { ConsumerEnrollmentController } from './consumer-enrollment.controller';
 import { CreditBureauService } from './credit-bureau.service';
 import { MyFreeScoreNowProvider } from './providers/myfreescorenow.provider';
 import { SmartCreditProvider } from './providers/smartcredit.provider';
+import { IdiqPullService } from '../report-pull/idiq-pull.service';
+import { ReportImportModule } from '../report-import/report-import.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([CreditReport, CreditMonitorEnrollment])],
+  imports: [TypeOrmModule.forFeature([CreditReport, CreditMonitorEnrollment]), ReportImportModule],
   controllers: [CreditBureauController, ConsumerEnrollmentController],
-  providers: [CreditBureauService, MyFreeScoreNowProvider, SmartCreditProvider],
+  providers: [CreditBureauService, MyFreeScoreNowProvider, SmartCreditProvider, IdiqPullService],
   exports: [CreditBureauService],
 })
 export class CreditBureauModule {}

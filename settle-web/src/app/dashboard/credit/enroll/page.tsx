@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
+import { getProfile } from '@/lib/api';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
 
@@ -147,9 +148,30 @@ export default function EnrollPage() {
     const t = getToken();
     setToken(t);
     if (!t) return;
+    // Plans can only fail transiently (network/cold start — the catalog is
+    // static server-side), so retry once before surfacing an error.
     load(t).catch(() =>
-      setError('Could not load membership plans — try again in a moment.'),
+      new Promise((r) => setTimeout(r, 2000))
+        .then(() => load(t))
+        .catch(() =>
+          setError('Could not load membership plans — try again in a moment.'),
+        ),
     );
+    // Pre-fill what the account already knows — fewer fields to type.
+    getProfile(t)
+      .then((p) => {
+        if (!p || typeof p !== 'object') return;
+        setIdentity((f) => ({
+          ...f,
+          firstName: f.firstName || String(p.firstName ?? ''),
+          lastName: f.lastName || String(p.lastName ?? ''),
+          addressLine1: f.addressLine1 || String(p.addressLine1 ?? p.address ?? ''),
+          city: f.city || String(p.city ?? ''),
+          region: f.region || String(p.region ?? p.state ?? ''),
+          postalCode: f.postalCode || String(p.postalCode ?? p.zip ?? ''),
+        }));
+      })
+      .catch(() => undefined);
   }, [load]);
 
   const setI = (k: keyof typeof identity) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -207,6 +229,27 @@ export default function EnrollPage() {
     } finally { setBusy(false); }
   }
 
+  // Zero-click verification: while the user is on the verify step, poll
+  // validate-link silently — when the vendor-side check completes, advance
+  // to payment without making them press anything.
+  useEffect(() => {
+    if (step !== 'verify') return;
+    let cancelled = false;
+    const tick = async () => {
+      try {
+        await post('validate-link');
+        await post('complete');
+        if (!cancelled) setStep('payment');
+      } catch {
+        // not verified yet — keep polling
+      }
+    };
+    const timer = setInterval(tick, 15000);
+    const first = setTimeout(tick, 4000);
+    return () => { cancelled = true; clearInterval(timer); clearTimeout(first); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   async function submitPayment() {
     setBusy(true); setError('');
     try {
@@ -254,8 +297,9 @@ export default function EnrollPage() {
       <Link href="/dashboard/credit" className="text-sm text-blue-600 dark:text-blue-400">← Back to Credit Monitoring</Link>
       <h1 className="text-2xl font-bold text-black dark:text-white mt-3 mb-1">Credit Monitoring Enrollment</h1>
       <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
-        Membership is provided and billed by our credit bureau partner, {providerName}. Your information
-        goes directly to them — Settle In Peace never stores your SSN, card number, or member password.
+        {providerName === 'our credit bureau partner'
+          ? 'Membership is provided and billed by our credit bureau partner. Your information goes directly to them — Settle In Peace never stores your SSN, card number, or member password.'
+          : `Membership is provided and billed by our credit bureau partner, ${providerName}. Your information goes directly to them — Settle In Peace never stores your SSN, card number, or member password.`}
       </p>
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3">
         <span className="text-xs text-zinc-500">Brought to you by</span>
@@ -461,11 +505,16 @@ export default function EnrollPage() {
       {step === 'verify' && (
         <div>
           <h2 className="font-semibold text-black dark:text-white mb-3">{resumed ? 'Continue enrollment' : '3. Verify your identity'}</h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
-            We sent a verification link to your email. Click that link, then return here and continue.
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-2">
+            We sent a verification link to your email. Click that link — when you return here,
+            this page advances on its own.
           </p>
-          <button onClick={confirmVerified} disabled={busy} className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-            {busy ? 'Checking…' : "I've verified — continue"}
+          <p className="text-xs text-zinc-500 mb-4 flex items-center gap-2">
+            <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-zinc-300 border-t-blue-600" />
+            Watching for your verification…
+          </p>
+          <button onClick={confirmVerified} disabled={busy} className="rounded-xl border border-zinc-300 dark:border-zinc-700 px-5 py-2.5 text-sm font-semibold text-zinc-600 dark:text-zinc-300 disabled:opacity-50">
+            {busy ? 'Checking…' : "I've verified — continue now"}
           </button>
         </div>
       )}

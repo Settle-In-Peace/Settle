@@ -14,6 +14,8 @@ import { CreditBureauService } from './credit-bureau.service';
 import { StartEnrollmentDto } from './dto/start-enrollment.dto';
 import { ConsumerPaymentDto } from './dto/payment.dto';
 import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
+import { IdiqPullService } from '../report-pull/idiq-pull.service';
+import { ReportImportService } from '../report-import/report-import.service';
 
 interface JwtUser {
   id: string;
@@ -54,10 +56,14 @@ type VendorTerm = {
   initial_amount?: number;
 };
 
-/** Redirect target after the applicant consumes the vendor SMFA link. */
+/** Redirect target after the applicant consumes the vendor SMFA link.
+ *  Points back at the enrollment wizard itself — its status-resume logic
+ *  plus silent validate-link polling picks the flow up automatically,
+ *  so the vendor round-trip becomes invisible. (The /enrolled page is
+ *  the hosted-checkout attestation path, wrong experience for API users.) */
 const ENROLLED_REDIRECT_URL =
   process.env.CREDIT_ENROLLMENT_REDIRECT_URL ||
-  'https://settleinpeace.com/dashboard/credit/enrolled';
+  'https://settleinpeace.com/dashboard/credit/enroll';
 
 /**
  * Consumer-facing credit-monitoring enrollment — the sibling of the
@@ -74,6 +80,8 @@ export class ConsumerEnrollmentController {
     private creditBureau: CreditBureauService,
     @InjectRepository(CreditMonitorEnrollment)
     private enrollments: Repository<CreditMonitorEnrollment>,
+    private idiqPull: IdiqPullService,
+    private reportImport: ReportImportService,
   ) {}
 
   private userId(user: JwtUser): string {
@@ -324,6 +332,58 @@ export class ConsumerEnrollmentController {
       status: 'pending-verification',
       message:
         'Thank you — your enrollment is being verified against our partner report. This usually completes within one business day.',
+    };
+  }
+
+  /**
+   * Active verification for hosted enrollees — replaces the passive
+   * business-day reconciliation. A successful member-portal login is
+   * cryptographic-grade proof of an active membership (you cannot log in
+   * without one), so instead of attesting and waiting, the member supplies
+   * the portal credentials they just created at checkout. The credentials
+   * are used once, in memory, never stored or logged; the pull both
+   * verifies membership AND lands the first report in the dispute
+   * workspace in the same step. Flips the enrollment active immediately.
+   */
+  @Post('hosted-verify')
+  async hostedVerify(
+    @Req() req: { user: JwtUser },
+    @Body() body: { username?: string; password?: string; consent?: boolean },
+  ) {
+    if (!body?.consent) {
+      throw new BadRequestException('Consent is required — you must authorize the one-time access.');
+    }
+    if (!body?.username?.trim() || !body?.password) {
+      throw new BadRequestException('Member username and password are required.');
+    }
+    const row = await this.getEnrollment(req.user);
+    if (!row || row.provider !== 'idiq') {
+      throw new BadRequestException('No hosted enrollment in progress.');
+    }
+
+    // A successful pull is the verification — a dead membership cannot log in.
+    const { text } = await this.idiqPull.pullReportText(
+      body.username.trim(),
+      body.password,
+    );
+    // Nothing below this line may reference the credentials.
+
+    const parsed = await this.reportImport.parse(this.userId(req.user), text, 'merged');
+
+    row.status = 'active';
+    await this.enrollments.save(row);
+    await this.saveState(row, {
+      step: 'completed',
+      attestedAt: new Date().toISOString(),
+      verifiedAt: new Date().toISOString(),
+      verifyMethod: 'portal-pull',
+    });
+
+    return {
+      status: 'active',
+      report: { ...parsed, source: 'idiq-pull' },
+      message:
+        'Membership verified — monitoring is active and your first report is in your workspace.',
     };
   }
 
