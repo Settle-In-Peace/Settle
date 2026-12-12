@@ -79,6 +79,8 @@ export class CreditMonitorEnrollment {
     decision?: string;
     error?: string;
     attestedAt?: string;
+    verifiedAt?: string;
+    verifyMethod?: string;
     updatedAt?: string;
   };
 
