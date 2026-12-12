@@ -7,6 +7,10 @@ export default function DashboardBackNav() {
   const router = useRouter();
 
   if (!pathname || pathname === '/dashboard' || pathname === '/dashboard/') return null;
+  // Credit-monitoring pages carry their own contextual breadcrumb
+  // ("← Back to Credit Monitoring") — rendering the generic layout back
+  // button there duplicates the exact same destination.
+  if (pathname.startsWith('/dashboard/credit')) return null;
 
   const trimmed = pathname.replace(/\/+$/, '');
   const segments = trimmed.split('/').filter(Boolean);
