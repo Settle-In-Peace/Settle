@@ -563,3 +563,9 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - Build gotcha added: oracle node_modules is prod-only (no nest CLI) — API builds must happen locally; if local build fails on firebase-admin that's now fixed by the declared dep.
 - Owner enrollment row 78eeccf5 still pending — activation path: import report PDF at /report-import (instant) OR staff reconciliation once IDIQ conversion report is pasted.
 - Deployed: api to oracle (dist rsync, pm2 restart, health ok), web worker version 9df1616a — 80/80 chunks verified 200.
+
+## 2026-12-12 (cont.) — enrollment-flow UX fixes round 2 (owner-reported)
+- Enroll wizard done-state was a dead-end: copy said "import your report" but sole CTA went to Credit Monitoring — now carries numbered import steps + direct Import CTA (7c943e8)
+- **Attribution leak fixed:** report-import cross-sell button linked DIRECTLY to IDIQ checkout (bypassing hosted-start = no enrollment row, no subid = untrackable + unreconcilable enrollments) — also mislabeled "MyFreeScoreNow" with an unverifiable $ price. Now routes through /dashboard/credit/enroll, correct partner name, no dollar claims (dbc8fab)
+- /report-import is a standalone route outside the dashboard layout — never had back nav; added "← Back to Dashboard" breadcrumb (680473e)
+- Deploy chain: worktree at /private/tmp/settle-enroll-wt reused across commits (pnpm install warm) — fetch+checkout+rebuild per commit
