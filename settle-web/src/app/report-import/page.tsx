@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import ReportImport from './ReportImport';
 
 export const metadata: Metadata = {
@@ -12,6 +13,9 @@ export default function ReportImportPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <div className="mx-auto max-w-4xl px-6 py-14">
+        <Link href="/dashboard" className="inline-block text-sm text-slate-400 hover:text-slate-200 mb-6">
+          ← Back to Dashboard
+        </Link>
         <p className="text-sm font-semibold uppercase tracking-widest text-emerald-400">Credit report import</p>
         <h1 className="mt-3 text-4xl font-bold leading-tight">Your debts, organized in minutes — not typed in by hand.</h1>
         <div className="mt-6 max-w-3xl space-y-4 text-slate-300">
