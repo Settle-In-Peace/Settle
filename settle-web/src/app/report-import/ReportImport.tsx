@@ -70,9 +70,23 @@ export default function ReportImport() {
   const [token, setToken] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>({ step: 'upload' });
   const [error, setError] = useState('');
+  const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
     setToken(getToken());
+  }, []);
+
+  // Browser default for a dropped file anywhere outside the zone is to
+  // navigate away and open it — which looks exactly like "drop is broken"
+  // and destroys the page state. Suppress it globally while this page is up.
+  useEffect(() => {
+    const prevent = (e: DragEvent) => e.preventDefault();
+    window.addEventListener('dragover', prevent);
+    window.addEventListener('drop', prevent);
+    return () => {
+      window.removeEventListener('dragover', prevent);
+      window.removeEventListener('drop', prevent);
+    };
   }, []);
 
 
@@ -225,8 +239,43 @@ export default function ReportImport() {
     <div className="mt-10 rounded-xl border border-slate-800 bg-slate-900/60 p-8">
       {stage.step === 'upload' ? (
         <>
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-700 px-6 py-14 text-center hover:border-emerald-600">
-            <span className="text-lg font-semibold text-slate-100">Drop your credit-report PDF here</span>
+          <label
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors ${
+              dragOver
+                ? 'border-emerald-400 bg-emerald-950/30'
+                : 'border-slate-700 hover:border-emerald-600'
+            }`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setDragOver(true);
+            }}
+            onDragEnter={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setDragOver(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              setDragOver(false);
+              const f = e.dataTransfer?.files?.[0];
+              if (!f) return;
+              if (f.type !== 'application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) {
+                setError('That file is not a PDF — drop the credit-report PDF you downloaded from the bureau.');
+                return;
+              }
+              void handleFile(f);
+            }}
+          >
+            <span className="text-lg font-semibold text-slate-100">
+              {dragOver ? 'Drop it — reading happens right here in your browser' : 'Drop your credit-report PDF here'}
+            </span>
             <span className="mt-1 text-sm text-slate-400">or click to choose — Equifax, Experian, or TransUnion</span>
             <input
               type="file"
