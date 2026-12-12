@@ -60,8 +60,7 @@ export default function EnrolledRedirectPage() {
           </h2>
           <ol className="text-sm text-zinc-600 dark:text-zinc-400 list-decimal list-inside space-y-1.5 mb-4">
             <li>
-              Log in to your new IdentityIQ member account at{' '}
-              <span className="font-medium text-zinc-700 dark:text-zinc-300">member.identityiq.com</span>
+              Log in to your new member account on the partner site where you completed checkout
             </li>
             <li>Download your credit report PDF</li>
             <li>Import it here — your accounts land in your dispute workspace in about a minute</li>

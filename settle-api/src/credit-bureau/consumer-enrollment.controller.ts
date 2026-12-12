@@ -134,45 +134,46 @@ export class ConsumerEnrollmentController {
   async getPlans() {
     // IDIQ (IdentityIQ) hosted-enrollment catalog — active while MFSN production
     // access is pending. Plans are affiliate links with provider-side checkout;
-    // pricing from the offercode landing page itself 2026-12-10: $1 for 7 days then $29.86/mo.
-    if (process.env.IDIQ_HOSTED_ONLY === 'true') {
-      const secureMaxUrl =
-        process.env.IDIQ_SECUREMAX_URL ||
-        'https://www.identityiq.com/securemax.aspx?offercode=4312955Z';
+    // Hosted-link enrollment — no vendor API dependency. Links are the
+    // affiliate dashboard's exact enrollment URLs (MFSN requires verbatim
+    // use — no subid appending, unlike IDIQ; reconciliation keys on the
+    // member email instead). Prices verified off the owner-pasted affiliate
+    // dashboard 2026-12-12; trial-plan pricing is unverified there, so only
+    // no-trial plans are offered until exact trial terms are captured.
+    if (process.env.MFSN_HOSTED_DISABLED !== 'true') {
+      const link = (code: string) =>
+        (this.hostedLinks[code] as string) ||
+        `https://app.myfreescorenow.com/enroll/${code}`;
       return [
         {
-          planId: 'idiq-securemax',
-          provider: 'IdentityIQ',
+          planId: 'B02C8932',
+          provider: 'MyFreeScoreNow',
           hostedOnly: true,
-          name: 'Secure Max — 3-Bureau Monitoring',
+          name: '3-Bureau Credit Monitoring',
           includes:
-            'Monthly 3-bureau credit reports & scores, 3-bureau monitoring, score-change alerts, $1M stolen-funds reimbursement, dark-web monitoring.',
-          terms: {
-            monthly: {
-              amount: 29.86,
-              trialDays: 7,
-              initialAmount: 1.0,
-            },
-          },
-          hostedEnrollUrl: secureMaxUrl,
+            'All 3-bureau scores and report now, with a new 3-bureau report included monthly.',
+          terms: { monthly: { amount: 29.9, trialDays: 0, initialAmount: 29.9 } },
+          hostedEnrollUrl: link('B02C8932'),
         },
         {
-          planId: 'idiq-securepreferred',
-          provider: 'IdentityIQ',
+          planId: 'B01C8932',
+          provider: 'MyFreeScoreNow',
           hostedOnly: true,
-          name: 'Secure Preferred — 3-Bureau Monitoring',
+          name: '3-Bureau Credit Monitoring Plus',
           includes:
-            '3-bureau credit reports & scores, 3-bureau daily monitoring & alerts, dark-web monitoring, $1M identity-theft insurance.',
-          terms: {
-            monthly: {
-              amount: 27.99,
-              trialDays: 0,
-              initialAmount: 27.99,
-            },
-          },
-          hostedEnrollUrl:
-            process.env.IDIQ_SECUREPREFERRED_URL ||
-            'https://www.identityiq.com/sc-securepreferred.aspx?offercode=431287J1',
+            'All 3-bureau scores and report now, with a new 3-bureau report included monthly.',
+          terms: { monthly: { amount: 39.9, trialDays: 0, initialAmount: 39.9 } },
+          hostedEnrollUrl: link('B01C8932'),
+        },
+        {
+          planId: 'B03C8932',
+          provider: 'MyFreeScoreNow',
+          hostedOnly: true,
+          name: '3-Bureau Credit Monitoring Premium',
+          includes:
+            'All 3-bureau scores and report now, with a new 3-bureau report included monthly.',
+          terms: { monthly: { amount: 47.0, trialDays: 0, initialAmount: 47.0 } },
+          hostedEnrollUrl: link('B03C8932'),
         },
       ];
     }
@@ -283,28 +284,25 @@ export class ConsumerEnrollmentController {
         'Monitoring consent is required before enrollment — review and accept the consent on the Credit Monitoring page first.',
       );
     }
-    if (process.env.IDIQ_HOSTED_ONLY !== 'true') {
+    if (process.env.MFSN_HOSTED_DISABLED === 'true' && process.env.IDIQ_HOSTED_ONLY !== 'true') {
       throw new BadRequestException('Hosted enrollment is not enabled.');
     }
-    const baseUrl =
-      body?.planId === 'idiq-securepreferred'
+    const mfsnCodes = ['B01C8932', 'B02C8932', 'B03C8932'];
+    const isMfsn = mfsnCodes.includes(body?.planId ?? '');
+    const baseUrl = isMfsn
+      ? (this.hostedLinks[body!.planId!] as string) ||
+        `https://app.myfreescorenow.com/enroll/${body!.planId}`
+      : body?.planId === 'idiq-securepreferred'
         ? process.env.IDIQ_SECUREPREFERRED_URL ||
           'https://www.identityiq.com/sc-securepreferred.aspx?offercode=431287J1'
         : process.env.IDIQ_SECUREMAX_URL ||
           'https://www.identityiq.com/securemax.aspx?offercode=4312955Z';
-    row.provider = 'idiq';
-    if (row.status === 'unenrolled' || row.status === 'pending') {
-      row.status = 'pending';
-    }
-    await this.enrollments.save(row);
-    await this.saveState(row, {
-      planId: body?.planId ?? 'idiq-securemax',
-      step: 'hosted-redirect',
-      error: undefined,
-    });
+    row.provider = isMfsn ? 'mfsn' : 'idiq';
+    // IDIQ links accept a subid for conversion attribution; MFSN links are
+    // contractually verbatim — reconciliation there keys on member email.
     const subidParam = process.env.IDIQ_SUBID_PARAM || 'subid';
     const sep = baseUrl.includes('?') ? '&' : '?';
-    const hostedEnrollUrl = `${baseUrl}${sep}${subidParam}=${row.id}`;
+    const hostedEnrollUrl = isMfsn ? baseUrl : `${baseUrl}${sep}${subidParam}=${row.id}`;
     return { hostedOnly: true, hostedEnrollUrl, enrollmentId: row.id };
   }
 

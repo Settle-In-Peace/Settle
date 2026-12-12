@@ -39,6 +39,7 @@ export default function Footer() {
               <li><Link href="/debt-playbook" className="hover:text-white transition-colors">Free Debt Relief Playbook</Link></li>
               <li><Link href="/learn" className="hover:text-white transition-colors">Learn</Link></li>
               <li><Link href="/providers" className="hover:text-white transition-colors">For Providers</Link></li>
+              <li><Link href="/affiliates" className="hover:text-white transition-colors">Affiliate Partners</Link></li>
               <li><Link href="/daas" className="hover:text-white transition-colors">Dialer SaaS</Link></li>
               <li><Link href="/questions" className="hover:text-white transition-colors">Community Q&amp;A</Link></li>
               <li><Link href="/roadmap" className="hover:text-white transition-colors">Product Roadmap</Link></li>

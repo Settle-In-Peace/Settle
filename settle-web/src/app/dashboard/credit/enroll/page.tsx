@@ -122,6 +122,7 @@ export default function EnrollPage() {
       // server-side, so only the step matters here.
       const resumePlan = st.planId ? planList.find((x) => x.planId === st.planId) : undefined;
       if (resumePlan?.hostedOnly) {
+        setPlan(resumePlan);
         if (st.step === 'pending-verification') { setStep('done'); setResumed(true); }
         return;
       }
@@ -584,13 +585,13 @@ export default function EnrollPage() {
       {step === 'done' && (
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30 p-6">
           <h2 className="font-semibold text-emerald-800 dark:text-emerald-200 mb-2">Membership submitted</h2>
-          {isIdiq ? (
+          {(isIdiq || plan?.hostedOnly) ? (
             <>
               <p className="text-sm text-emerald-700 dark:text-emerald-300 mb-3">
                 Activate your workspace now instead of waiting for the business-day reconciliation:
               </p>
               <ol className="text-sm text-zinc-600 dark:text-zinc-400 list-decimal list-inside space-y-1.5 mb-4">
-                <li>Log in to your new member account at <span className="font-medium text-zinc-700 dark:text-zinc-300">member.identityiq.com</span></li>
+                <li>Log in to your new member account on the partner site where you completed checkout</li>
                 <li>Download your credit report PDF</li>
                 <li>Import it here — your accounts land in your dispute workspace in about a minute and your monitoring activates right away</li>
               </ol>

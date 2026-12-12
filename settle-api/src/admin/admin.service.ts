@@ -483,6 +483,29 @@ export class AdminService {
     if (!ids.length) {
       return { matched: 0, alreadyActive: 0, unmatched: [], note: 'no subids found in the pasted text' };
     }
+    // Email matching — MFSN links carry no subid (verbatim-use contract),
+    // so their member-list reconciliation keys on the member email instead.
+    const emails = Array.from(
+      new Set(
+        (reportText.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []).map((x) =>
+          x.toLowerCase(),
+        ),
+      ),
+    );
+    for (const email of emails) {
+      const row = await this.creditEnrollments.findOne({ where: { memberEmail: email } });
+      if (!row || row.status !== 'pending') continue;
+      row.status = 'active';
+      row.enrollmentState = {
+        ...(row.enrollmentState ?? {}),
+        step: 'completed',
+        verifiedAt: new Date().toISOString(),
+        verifyMethod: 'conversion-report-email',
+        updatedAt: new Date().toISOString(),
+      };
+      await this.creditEnrollments.save(row);
+      if (!ids.includes(row.id)) ids.push(row.id);
+    }
     const matched: string[] = [];
     const alreadyActive: string[] = [];
     const unmatched: string[] = [];

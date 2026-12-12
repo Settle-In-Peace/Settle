@@ -211,7 +211,7 @@ export class ReportImportService {
       });
       if (
         enrollment &&
-        enrollment.provider === 'idiq' &&
+        ['idiq', 'mfsn'].includes(enrollment.provider) &&
         enrollment.status === 'pending' &&
         ['hosted-redirect', 'pending-verification'].includes(
           enrollment.enrollmentState?.step ?? '',
