@@ -4,8 +4,6 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { ConsumerEnrollmentController } from './consumer-enrollment.controller';
 import { CreditBureauService } from './credit-bureau.service';
 import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
-import { IdiqPullService } from '../report-pull/idiq-pull.service';
-import { ReportImportService } from '../report-import/report-import.service';
 
 const USER = {
   id: 'user-1',
@@ -93,8 +91,6 @@ describe('ConsumerEnrollmentController', () => {
           },
         },
         { provide: getRepositoryToken(CreditMonitorEnrollment), useValue: repo },
-        { provide: IdiqPullService, useValue: { pullReportText: jest.fn() } },
-        { provide: ReportImportService, useValue: { parse: jest.fn() } },
       ],
     }).compile();
     controller = moduleRef.get(ConsumerEnrollmentController);
@@ -255,43 +251,4 @@ describe('ConsumerEnrollmentController', () => {
     });
   });
 
-  describe('POST /hosted-verify', () => {
-    it('rejects without consent', async () => {
-      rows[0].provider = 'idiq';
-      await expect(
-        controller.hostedVerify(
-          { user: { sub: 'user-1', email: 'x@example.com' } } as never,
-          { username: 'u', password: 'p', consent: false },
-        ),
-      ).rejects.toThrow(BadRequestException);
-    });
-
-    it('rejects when no hosted enrollment is in progress', async () => {
-      rows[0].provider = 'mfsn';
-      await expect(
-        controller.hostedVerify(
-          { user: { sub: 'user-1', email: 'x@example.com' } } as never,
-          { username: 'u', password: 'p', consent: true },
-        ),
-      ).rejects.toThrow('No hosted enrollment in progress');
-    });
-
-    it('activates the enrollment and parses the report on a successful pull', async () => {
-      rows[0].provider = 'idiq';
-      rows[0].status = 'pending';
-      const moduleAny = controller as unknown as {
-        idiqPull: { pullReportText: jest.Mock };
-        reportImport: { parse: jest.Mock };
-      };
-      moduleAny.idiqPull.pullReportText.mockResolvedValue({ text: 'report text', pages: [] });
-      moduleAny.reportImport.parse.mockResolvedValue({ reportId: 'r1', tradelines: 3 });
-      const out = (await controller.hostedVerify(
-        { user: { sub: 'user-1', email: 'x@example.com' } } as never,
-        { username: 'u', password: 'p', consent: true },
-      )) as { status: string };
-      expect(out.status).toBe('active');
-      expect(rows[0].status).toBe('active');
-      expect(moduleAny.reportImport.parse).toHaveBeenCalledWith('user-1', 'report text', 'merged');
-    });
-  });
 });

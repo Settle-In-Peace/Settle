@@ -377,8 +377,8 @@ export default function EnrollPage() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4">
             You'll finish enrollment on {providerName}'s secure page — identity verification, final pricing,
             and payment all happen with them directly. Settle In Peace never sees your SSN or card number.
-            Once enrolled, return here to confirm — then pull your 3-bureau report straight
-            into your dispute workspace with one click. No downloads, no file handling.
+            Once enrolled, return here to confirm — then import your first report into
+            your dispute workspace in about a minute.
           </p>
           <div className="flex gap-3">
             <button
@@ -585,7 +585,7 @@ export default function EnrollPage() {
           <h2 className="font-semibold text-emerald-800 dark:text-emerald-200 mb-2">Membership submitted</h2>
           <p className="text-sm text-emerald-700 dark:text-emerald-300 mb-4">
             {isIdiq
-              ? 'Your enrollment is being verified against our partner report — usually within one business day. Meanwhile you can pull your first 3-bureau report straight into your dispute workspace from the Credit Monitoring page — one click, no downloads.'
+              ? 'Your enrollment is being verified against our partner report — usually within one business day. Meanwhile you can import your first report into your dispute workspace from the Credit Monitoring page.'
               : 'Your credit monitoring membership is being activated. Your first report and ongoing monitoring appear on your dashboard once the bureau partner confirms the account — this usually takes a few minutes. Monitoring status is always visible on your Credit Monitoring page.'}
           </p>
           <Link href="/dashboard/credit" className="rounded-xl bg-blue-600 px-6 py-3 font-semibold text-white inline-block">Go to Credit Monitoring</Link>

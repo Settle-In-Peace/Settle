@@ -351,16 +351,27 @@ export default function CreditMonitoringPage() {
                     {status.enrollment?.status}
                   </div>
                   <div className="text-xs text-zinc-400 mt-2">
-                    Refreshes about every {status.refreshIntervalDays ?? 7} days
+                    {status.enrollment?.provider === 'idiq'
+                      ? 'Update your workspace anytime by importing your latest report'
+                      : `Refreshes about every ${status.refreshIntervalDays ?? 7} days`}
                   </div>
                 </div>
-                <button
-                  onClick={handleRefresh}
-                  disabled={refreshing || status.enrollment?.status !== 'active'}
-                  className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-40"
-                >
-                  {refreshing ? 'Refreshing…' : 'Refresh Now'}
-                </button>
+                {status.enrollment?.provider === 'idiq' ? (
+                  <Link
+                    href="/report-import"
+                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 text-center"
+                  >
+                    Import latest report
+                  </Link>
+                ) : (
+                  <button
+                    onClick={handleRefresh}
+                    disabled={refreshing || status.enrollment?.status !== 'active'}
+                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-40"
+                  >
+                    {refreshing ? 'Refreshing…' : 'Refresh Now'}
+                  </button>
+                )}
               </div>
             </div>
 

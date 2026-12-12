@@ -9,13 +9,14 @@ import { Lead } from '../entities/lead.entity';
 import { Match } from '../entities/match.entity';
 import { User } from '../entities/user.entity';
 import { NurtureSequence } from '../close-flow/nurture-sequence.entity';
+import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
 import { EmailModule } from '../email/email.module';
 import { MatchingModule } from '../matching/matching.module';
 import { ProvidersModule } from '../providers/providers.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Provider, Lead, Match, User, NurtureSequence]),
+    TypeOrmModule.forFeature([Provider, Lead, Match, User, NurtureSequence, CreditMonitorEnrollment]),
     EmailModule,
     MatchingModule,
     ProvidersModule,

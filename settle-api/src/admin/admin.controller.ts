@@ -25,6 +25,16 @@ import { CreateAdminUserDto } from './dto/create-admin-user.dto';
 export class AdminController {
   constructor(private adminService: AdminService) {}
 
+  /**
+   * Reconcile hosted credit-monitoring enrollments against the IDIQ
+   * affiliate conversion report. Body: { text } — any paste containing
+   * conversion subids; matching pending enrollments flip active.
+   */
+  @Post('credit-enrollments/reconcile')
+  async reconcileCreditEnrollments(@Body() body: { text?: string }) {
+    return this.adminService.reconcileCreditEnrollments(body?.text ?? '');
+  }
+
   /** List all providers (all statuses). */
   @Get('providers')
   async getAllProviders() {

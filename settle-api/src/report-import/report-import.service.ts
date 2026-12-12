@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReportImport, ReportImportStatus, ParsedTradeline } from './entities/report-import.entity';
 import { Debt } from '../entities/debt.entity';
+import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
 import { LlmClientService, LlmNotConfiguredError, LlmUpstreamError } from '../ai/llm-client.service';
 import { ConfirmTradelineDto } from './dto/report-import.dto';
 import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
@@ -63,6 +64,8 @@ export class ReportImportService {
     private readonly importsRepo: Repository<ReportImport>,
     @InjectRepository(Debt)
     private readonly debtsRepo: Repository<Debt>,
+    @InjectRepository(CreditMonitorEnrollment)
+    private readonly enrollmentsRepo: Repository<CreditMonitorEnrollment>,
     private readonly llm: LlmClientService,
     @Optional() private readonly referralPartners?: ReferralPartnersService,
   ) {}
@@ -194,6 +197,39 @@ export class ReportImportService {
 
     if (this.referralPartners) {
       void this.referralPartners.recordProgressEvent(userId, ReferralMilestoneType.REPORT_IMPORTED);
+    }
+
+    // Hosted-enrollment activation: a confirmed report import is evidence the
+    // member completed checkout and holds their report — the workspace is now
+    // genuinely useful to them, so a pending hosted enrollment flips active.
+    // (Direct vendor verification is impossible for IDIQ hosted memberships:
+    // the member portal is bot-shielded; see .devin/AGENT_STATE.md 2026-12-12.)
+    try {
+      const enrollment = await this.enrollmentsRepo.findOne({
+        where: { userId },
+        order: { createdAt: 'DESC' },
+      });
+      if (
+        enrollment &&
+        enrollment.provider === 'idiq' &&
+        enrollment.status === 'pending' &&
+        ['hosted-redirect', 'pending-verification'].includes(
+          enrollment.enrollmentState?.step ?? '',
+        )
+      ) {
+        enrollment.status = 'active';
+        enrollment.enrollmentState = {
+          ...(enrollment.enrollmentState ?? {}),
+          step: 'completed',
+          verifiedAt: new Date().toISOString(),
+          verifyMethod: 'report-import',
+          updatedAt: new Date().toISOString(),
+        };
+        await this.enrollmentsRepo.save(enrollment);
+      }
+    } catch (err) {
+      // activation is best-effort — a failed flip must never break the import itself
+      this.logger.warn(`enrollment activation hook failed: ${(err as Error).message}`);
     }
 
     return { created, skipped, total: selected.length };

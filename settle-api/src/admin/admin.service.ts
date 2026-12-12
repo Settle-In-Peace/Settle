@@ -11,6 +11,7 @@ import { Lead } from '../entities/lead.entity';
 import { Match } from '../entities/match.entity';
 import { User } from '../entities/user.entity';
 import { NurtureSequence } from '../close-flow/nurture-sequence.entity';
+import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
 import { EmailService } from '../email/email.service';
 import { MatchingService } from '../matching/matching.service';
 import { ProvidersService } from '../providers/providers.service';
@@ -24,6 +25,8 @@ export class AdminService {
   constructor(
     @InjectRepository(Provider)
     private providersRepository: Repository<Provider>,
+    @InjectRepository(CreditMonitorEnrollment)
+    private creditEnrollments: Repository<CreditMonitorEnrollment>,
     @InjectRepository(Lead)
     private leadsRepository: Repository<Lead>,
     @InjectRepository(Match)
@@ -460,5 +463,54 @@ export class AdminService {
 
   private stripPassword({ password: _, ...rest }: Provider): SafeProvider {
     return rest;
+  }
+
+  /**
+   * Reconcile hosted IDIQ enrollments against the affiliate conversion
+   * report. Staff paste the report text (any format — CSV, spreadsheet
+   * paste, plain list); every UUID in it is treated as a conversion subid
+   * (subid = enrollment row id, set at hosted-start). Matching enrollments
+   * still pending flip active with verifyMethod 'conversion-report'.
+   */
+  async reconcileCreditEnrollments(reportText: string) {
+    const ids = Array.from(
+      new Set(
+        (reportText.match(/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/g) || []).map(
+          (x) => x.toLowerCase(),
+        ),
+      ),
+    );
+    if (!ids.length) {
+      return { matched: 0, alreadyActive: 0, unmatched: [], note: 'no subids found in the pasted text' };
+    }
+    const matched: string[] = [];
+    const alreadyActive: string[] = [];
+    const unmatched: string[] = [];
+    for (const id of ids) {
+      const row = await this.creditEnrollments.findOne({ where: { id } });
+      if (!row) {
+        unmatched.push(id);
+        continue;
+      }
+      if (row.status === 'active') {
+        alreadyActive.push(id);
+        continue;
+      }
+      if (row.status !== 'pending') {
+        unmatched.push(id);
+        continue;
+      }
+      row.status = 'active';
+      row.enrollmentState = {
+        ...(row.enrollmentState ?? {}),
+        step: 'completed',
+        verifiedAt: new Date().toISOString(),
+        verifyMethod: 'conversion-report',
+        updatedAt: new Date().toISOString(),
+      };
+      await this.creditEnrollments.save(row);
+      matched.push(id);
+    }
+    return { matched: matched.length, alreadyActive: alreadyActive.length, unmatched, matchedIds: matched };
   }
 }
