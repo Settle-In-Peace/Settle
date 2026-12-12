@@ -278,6 +278,12 @@ export default function CreditMonitoringPage() {
               inquiries, balance moves, and score movement. Reports are pulled as soft inquiries,
               which do not affect your credit score.
             </p>
+            <p className="text-zinc-500 dark:text-zinc-400 text-sm mb-6 max-w-2xl">
+              How it works: reports are provided through a credit-monitoring membership with our
+              credit bureau partner — a paid subscription billed by the partner (trial pricing
+              available, then recurring until you cancel with them). Settle In Peace may receive
+              compensation from the partner; you complete enrollment on the next step.
+            </p>
             <label className="flex items-start gap-3 mb-6 cursor-pointer">
               <input
                 type="checkbox"
@@ -301,10 +307,24 @@ export default function CreditMonitoringPage() {
             {status.enrollment?.status === 'pending' && (
               <div className="mb-6 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg p-4 text-amber-800 dark:text-amber-300 text-sm flex items-center justify-between gap-4 flex-wrap">
                 <span>
-                  {status.memberActive
-                    ? 'Your membership is confirmed — the first report pull is being scheduled.'
-                    : status.guidance ||
-                      'Your consent is recorded. Monitoring activates once your credit-monitoring membership is confirmed for this email.'}
+                  {status.memberActive ? (
+                    'Your membership is confirmed — the first report pull is being scheduled.'
+                  ) : (
+                    <>
+                      <span className="block">
+                        Your consent is recorded. To activate monitoring, complete the bureau
+                        partner&apos;s membership enrollment — a paid subscription billed by the
+                        partner (trial pricing, then recurring until you cancel with them).
+                      </span>
+                      {user?.email && (
+                        <span className="block mt-2 font-bold">
+                          ⚠️ Important: enroll with this exact email — {user.email}. Membership is
+                          matched to your account by email; a different email will not activate
+                          monitoring.
+                        </span>
+                      )}
+                    </>
+                  )}
                 </span>
                 {!status.memberActive && (
                   <Link
