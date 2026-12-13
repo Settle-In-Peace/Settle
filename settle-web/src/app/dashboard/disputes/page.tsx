@@ -260,6 +260,17 @@ export default function DisputesDashboardPage() {
     return confirmed[0] ?? null;
   }, [imports]);
 
+  const pipelineStep = useMemo(() => {
+    if (!latestImport) return 1;
+    if (items.length === 0) return 2;
+    if (rounds.length === 0) return 3;
+    const anyMailed = items.some((i) => ['mailed', 'investigating', 'resolved_deleted', 'resolved_verified', 'resolved_updated', 'no_response'].includes(i.status));
+    if (!anyMailed) return 4;
+    const anyActive = items.some((i) => ['mailed', 'investigating'].includes(i.status));
+    if (anyActive) return 5;
+    return 6;
+  }, [latestImport, items, rounds]);
+
   const unresolved = useMemo(
     () => items.filter((item) => ['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status)),
     [items],
@@ -483,17 +494,54 @@ export default function DisputesDashboardPage() {
           Educational software only — not legal advice and not a credit-repair service. Review each letter for factual accuracy before sending. Letters and outcomes you save are stored in your account so you can track rounds and export or print your own records.
         </div>
 
-        {unresolved.length > 0 && rounds.length === 0 ? (
-          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-600 to-blue-800 p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-blue-900">
-            <div>
-              <p className="font-bold">Your inventory is ready — {unresolved.length} item{unresolved.length === 1 ? '' : 's'} analyzed</p>
-              <p className="mt-1 text-sm text-blue-100">Next step: fill in your identity details and generate the round-1 letter packet. Review every letter before use.</p>
-            </div>
-            <a href="#round-packet" className="shrink-0 rounded-lg bg-white px-5 py-2.5 text-center text-sm font-bold text-blue-700 hover:bg-blue-50">
-              Go to packet generator ↓
-            </a>
-          </div>
-        ) : null}
+        {/* Pipeline stepper — the answer to 'where am I in this process'.
+            Six stages, deep-linked; the current stage carries its next action. */}
+        {(() => {
+          const steps = [
+            { n: 1, label: 'Import report', hint: 'drag & drop your PDF', href: '/report-import' },
+            { n: 2, label: 'Analyze items', hint: 'SI reviews negative accounts', href: '#analyze' },
+            { n: 3, label: 'Generate letters', hint: 'round-1 packet, you review', href: '#round-packet' },
+            { n: 4, label: 'Mail & send', hint: 'print free or Sprint Mail', href: '#round-packet' },
+            { n: 5, label: 'Track the clock', hint: 'bureaus have ~30 days', href: '#timeline' },
+            { n: 6, label: 'Record outcome', hint: 'then round 2 if needed', href: '#timeline' },
+          ];
+          return (
+            <nav className="mb-6 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+              <ol className="flex flex-wrap items-center gap-y-3">
+                {steps.map((step, i) => {
+                  const done = step.n < pipelineStep;
+                  const current = step.n === pipelineStep;
+                  return (
+                    <li key={step.n} className="flex items-center">
+                      <a href={step.href} className="group flex items-center gap-2.5">
+                        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                          done
+                            ? 'bg-emerald-500 text-white'
+                            : current
+                              ? 'bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-950'
+                              : 'bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500'
+                        }`}>
+                          {done ? '✓' : step.n}
+                        </span>
+                        <span>
+                          <span className={`block text-sm font-semibold leading-tight ${
+                            done ? 'text-emerald-700 dark:text-emerald-400'
+                            : current ? 'text-blue-700 dark:text-blue-300'
+                            : 'text-zinc-400 dark:text-zinc-500'
+                          }`}>{step.label}</span>
+                          <span className={`block text-[11px] leading-tight ${current ? 'text-blue-500 dark:text-blue-400' : 'text-zinc-400 dark:text-zinc-600'}`}>
+                            {current ? `← you are here: ${step.hint}` : step.hint}
+                          </span>
+                        </span>
+                      </a>
+                      {i < steps.length - 1 ? <span className="mx-3 h-px w-6 bg-zinc-200 dark:bg-zinc-700 sm:w-8" /> : null}
+                    </li>
+                  );
+                })}
+              </ol>
+            </nav>
+          );
+        })()}
 
         {(error || notice) && (
           <div className={`mb-6 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'}`}>
@@ -659,7 +707,7 @@ export default function DisputesDashboardPage() {
         })() : null}
 
         <section className="mb-8 grid gap-6 lg:grid-cols-3">
-          <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <div id="analyze" className="scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
             <h2 className="font-semibold text-black dark:text-white">Analyze imported report</h2>
             <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Uses parsed tradelines already saved from report import.</p>
             <select value={selectedImport} onChange={(e) => setSelectedImport(e.target.value)} className="mt-4 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
@@ -722,7 +770,7 @@ export default function DisputesDashboardPage() {
 
         <SmsAlertsUpsell />
 
-        <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <section id="timeline" className="mb-8 scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="font-semibold text-black dark:text-white">Round timeline</h2>
           {rounds.length === 0 ? (
             <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">No rounds yet. Generate a packet when your item inventory is ready.</p>
