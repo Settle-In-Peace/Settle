@@ -475,7 +475,10 @@ export default function DisputesDashboardPage() {
                 <p className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">Monitoring option</p>
                 <h2 className="mt-2 text-xl font-bold text-black dark:text-white">Enroll in credit monitoring</h2>
                 <p className="mt-3 flex-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                  Enroll through the credit bureau partner to make your report available for monitoring inside SI. $1 trial, then $29.90/mo unless you cancel — membership and recurring billing are provided and processed by MyFreeScoreNow.
+                  Enroll through the credit bureau partner to make your report available for monitoring inside SI. $1 trial, then $29.90/mo unless you cancel — membership and recurring billing are provided and processed by MyFreeScoreNow. An active membership includes Dispute Pro (round 2+ escalation letters, unlimited letter analysis) at no extra charge.
+                </p>
+                <p className="mt-2 flex-1 text-xs leading-5 text-zinc-500 dark:text-zinc-500">
+                  Settle In Peace earns a commission from the provider when you enroll through our link.
                 </p>
                 <Link href="/dashboard/credit" className="mt-6 inline-flex items-center justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700">
                   Review monitoring enrollment

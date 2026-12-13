@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { getAuthenticatedApi } from '../../lib/api';
 import { getStoredUser, getStoredToken, isAuthenticated } from '../../lib/authUtils';
 import ComplianceDisclosure from '../../components/ComplianceDisclosure';
+import OnboardingPaths from '../../components/OnboardingPaths';
 import SalesCRMDashboard from '../sales/SalesCRMDashboard';
 
 interface UserProfile {
@@ -489,6 +490,8 @@ export default function DashboardPage() {
             </div>
           </div>
         </section>
+
+        {!dataLoading && !hasReportAccess ? <OnboardingPaths /> : null}
 
         <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
           {/* Debts summary — the real account state, not static account metadata */}

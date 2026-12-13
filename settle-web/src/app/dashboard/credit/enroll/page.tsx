@@ -303,6 +303,10 @@ export default function EnrollPage() {
           ? 'Membership is provided and billed by our credit bureau partner. Your information goes directly to them — Settle In Peace never stores your SSN, card number, or member password.'
           : `Membership is provided and billed by our credit bureau partner, ${providerName}. Your information goes directly to them — Settle In Peace never stores your SSN, card number, or member password.`}
       </p>
+      <p className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+        <strong>Partner disclosure:</strong> Settle In Peace earns a commission from {providerName === 'our credit bureau partner' ? 'the provider' : providerName} when you enroll through this page. That commission is why Dispute Pro (round 2+ escalation letters, unlimited letter analysis) comes included with an active membership at no extra charge. The membership itself is a separate subscription billed by the provider — you may cancel with them anytime.
+      </p>
+
       <div className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-4 py-3">
         <span className="text-xs text-zinc-500">Brought to you by</span>
         {isIdiq ? (

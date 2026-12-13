@@ -59,10 +59,23 @@ async function extractText(file: File, onProgress: (msg: string) => void): Promi
     return parts.join('\n');
   }
   // Image path — OCR in-browser with tesseract; the photo never leaves the device.
+  // Engine + language data are self-hosted in /tess (CSP blocks the default CDN,
+  // and self-hosting keeps the privacy posture consistent with report-import).
   onProgress('Running OCR in your browser — first load downloads the recognition engine…');
-  const Tesseract = await import('tesseract.js');
-  const result = await Tesseract.recognize(file, 'eng');
-  return result.data.text;
+  const { createWorker } = await import('tesseract.js');
+  const worker = await createWorker('eng', 1, {
+    workerPath: '/tess/worker.min.js',
+    corePath: '/tess',
+    langPath: '/tess',
+    gzip: true,
+    cacheMethod: 'write',
+  });
+  try {
+    const result = await worker.recognize(file);
+    return result.data.text;
+  } finally {
+    await worker.terminate();
+  }
 }
 
 const TYPE_LABELS: Record<string, string> = {
