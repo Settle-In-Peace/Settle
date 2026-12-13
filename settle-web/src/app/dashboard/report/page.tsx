@@ -494,65 +494,59 @@ export default function CreditReportPage() {
           </section>
         ) : null}
 
-        {/* Score gauges */}
-        {scores && (scores.equifax || scores.experian || scores.transunion) ? (
-          <section className="mb-8 grid gap-4 md:grid-cols-3">
+        {/* Per-bureau cards — MFSN-style: gauge on top, stat cards, positive/negative counts */}
+        {scores || data.bureauSummaries ? (
+          <section className="mb-8 grid gap-4 lg:grid-cols-3">
             {BUREAUS.map((bureau) => {
-              const score = scores[bureau.key as 'equifax' | 'experian' | 'transunion'];
+              const bk = bureau.key as 'equifax' | 'experian' | 'transunion';
+              const score = scores?.[bk];
+              const sum = data.bureauSummaries?.[bk];
+              const ageY = sum?.averageAgeYears;
+              const ageFmt = ageY == null ? '—' : `${Math.floor(ageY)}y ${Math.round((ageY - Math.floor(ageY)) * 12)}m`;
+              const stats: { label: string; value: string | number; alert?: boolean }[] = [
+                { label: 'Total Accounts', value: sum?.totalAccounts ?? '—' },
+                { label: 'Total Credit Limit', value: sum?.totalCreditLimit != null ? money(sum.totalCreditLimit) : '—' },
+                { label: 'Available Credit', value: sum?.availableCredit != null ? money(sum.availableCredit) : '—' },
+                { label: 'Credit Utilization', value: sum?.utilizationPct != null ? `${sum.utilizationPct}%` : '—', alert: (sum?.utilizationPct ?? 0) > 30 },
+                { label: 'Inquiries', value: sum?.inquiryCount ?? '—' },
+                { label: 'Public Records', value: sum?.publicRecords ?? '—', alert: (sum?.publicRecords ?? 0) > 0 },
+                { label: 'Average Age of Accounts', value: ageFmt },
+              ];
               return (
-                <div key={bureau.key} className="rounded-xl border border-zinc-200 bg-white p-5 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-                  <h2 className={`text-sm font-bold uppercase tracking-wide ${bureau.color}`}>{bureau.label}</h2>
-                  <div className="mt-2 flex justify-center"><ScoreGauge score={score} /></div>
-                  <p className="mt-1 text-xs text-zinc-400">As of {scores.asOf || 'report date'}</p>
+                <div key={bureau.key} className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <div className={`border-b border-zinc-100 px-4 py-2.5 dark:border-zinc-800`}>
+                    <h2 className={`text-center text-sm font-black uppercase tracking-widest ${bureau.color}`}>{bureau.label}</h2>
+                  </div>
+                  <div className="px-4 pt-4 text-center">
+                    <div className="flex justify-center"><ScoreGauge score={score ?? null} /></div>
+                    <p className="mt-1 text-xs text-zinc-400">As of {scores?.asOf || 'report date'}</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 p-4">
+                    {stats.map((stat) => (
+                      <div key={stat.label} className="rounded-lg border border-zinc-100 bg-zinc-50 px-3 py-2 text-center dark:border-zinc-800 dark:bg-zinc-950/50">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{stat.label}</p>
+                        <p className={`mt-0.5 text-sm font-bold ${stat.alert ? 'text-red-600 dark:text-red-400' : 'text-zinc-800 dark:text-zinc-100'}`}>{stat.value}</p>
+                      </div>
+                    ))}
+                    <div className="col-span-2 grid grid-cols-2 gap-2">
+                      <div className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-center dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{sum?.positiveAccounts ?? '—'}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Positive Accounts</p>
+                      </div>
+                      <div className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-center dark:border-red-900/50 dark:bg-red-950/30">
+                        <p className="text-2xl font-black text-red-600 dark:text-red-400">{sum?.negativeAccounts ?? '—'}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Negative Accounts</p>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               );
             })}
-          </section>
-        ) : null}
-
-        {/* Per-bureau summary cards */}
-        {data.bureauSummaries ? (
-          <section className="mb-8 overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="border-b border-zinc-200 dark:border-zinc-800">
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">Summary</th>
-                  {BUREAUS.map((b) => <th key={b.key} className={`px-4 py-3 text-center text-xs font-bold uppercase tracking-wide ${b.color}`}>{b.label}</th>)}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                {([
-                  ['Total accounts', 'totalAccounts'],
-                  ['Open accounts', 'openAccounts'],
-                  ['Positive accounts', 'positiveAccounts'],
-                  ['Negative accounts', 'negativeAccounts'],
-                  ['Total credit limit', 'totalCreditLimit', money],
-                  ['Available credit', 'availableCredit', money],
-                  ['Credit utilization', 'utilizationPct', (v?: number | null) => (v == null ? '—' : `${v}%`)],
-                  ['Inquiries', 'inquiryCount'],
-                  ['Public records', 'publicRecords'],
-                  ['Average age of accounts', 'averageAgeYears', (v?: number | null) => (v == null ? '—' : `${v}y`)],
-                ] as const).map(([label, key, fmt]) => (
-                  <tr key={key}>
-                    <td className="px-4 py-2.5 font-medium text-zinc-700 dark:text-zinc-300">{label}</td>
-                    {BUREAUS.map((b) => {
-                      const raw = data.bureauSummaries?.[b.key as 'equifax']?.[key as keyof BureauSummary] as number | null | undefined;
-                      const display = fmt ? (fmt as (v?: number | null) => string)(raw) : raw ?? '—';
-                      const negative = key === 'negativeAccounts' && (raw ?? 0) > 0;
-                      const utilizationHigh = key === 'utilizationPct' && (raw ?? 0) > 30;
-                      return (
-                        <td key={b.key} className={`px-4 py-2.5 text-center font-semibold ${negative || utilizationHigh ? 'text-red-600 dark:text-red-400' : 'text-zinc-800 dark:text-zinc-200'}`}>{display}</td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
             {(() => {
               const utils = BUREAUS.map((b) => data.bureauSummaries?.[b.key as 'equifax']?.utilizationPct).filter((v): v is number => v != null);
               const maxUtil = utils.length ? Math.max(...utils) : 0;
               return maxUtil > 30 ? (
-                <p className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 lg:col-span-3">
                   Utilization above 30% drags scores even with perfect payment history. This is factual — paying balances down (not disputing) is what moves it.
                 </p>
               ) : null;

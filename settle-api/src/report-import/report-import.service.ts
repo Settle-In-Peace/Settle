@@ -229,6 +229,16 @@ export class ReportImportService {
         { maxTokens: 8_000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId, providerHint: 'gemini-free' },
       );
       if (bureauData && Object.keys(bureauData).length) {
+        // Fill derivable summary gaps the LLM commonly misses: utilization is
+        // (limit - available) / limit when both figures printed.
+        const sums = (bureauData as { bureauSummaries?: Record<string, { utilizationPct?: number | null; totalCreditLimit?: number | null; availableCredit?: number | null }> }).bureauSummaries;
+        if (sums) {
+          for (const sum of Object.values(sums)) {
+            if (sum && sum.utilizationPct == null && sum.totalCreditLimit && sum.availableCredit != null && sum.totalCreditLimit > 0) {
+              sum.utilizationPct = Math.round(((sum.totalCreditLimit - sum.availableCredit) / sum.totalCreditLimit) * 100);
+            }
+          }
+        }
         record.bureauData = bureauData as never;
         extractionMeta.pass2 = 'ok';
       } else {
