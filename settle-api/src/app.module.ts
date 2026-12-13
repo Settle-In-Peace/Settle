@@ -109,6 +109,10 @@ import { WebAuthnModule } from './webauthn/webauthn.module';
 import { SeatsModule } from './seats/seats.module';
 import { DisputesModule } from './disputes/disputes.module';
 import { CfpbModule } from './cfpb/cfpb.module';
+import { SuggestionsModule } from './suggestions/suggestions.module';
+import { DisputeProModule } from './dispute-pro/dispute-pro.module';
+import { CorrespondenceModule } from './correspondence/correspondence.module';
+import { Correspondence } from './correspondence/entities/correspondence.entity';
 import { DisputeItem } from './disputes/entities/dispute-item.entity';
 import { DisputeRound } from './disputes/entities/dispute-round.entity';
 import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
@@ -145,6 +149,7 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
         User,
         Activity,
         Debt,
+        Correspondence,
         Provider,
         Lead,
         Match,
@@ -285,6 +290,9 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
     ReliefPathsModule,
     ReportImportModule,
     CfpbModule,
+    SuggestionsModule,
+    DisputeProModule,
+    CorrespondenceModule,
     ReferralPartnersModule,
     ProvidersModule,
     LeadsModule,

@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, HttpException, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -8,6 +8,7 @@ import {
   DisputeStrategy,
 } from './entities/dispute-item.entity';
 import { DisputeRound, DisputeRoundStatus } from './entities/dispute-round.entity';
+import { DisputeProService } from '../dispute-pro/dispute-pro.service';
 import { DisputeLetter, DisputeLetterType } from './entities/dispute-letter.entity';
 import { ReportImport, ParsedTradeline } from '../report-import/entities/report-import.entity';
 import { ConsumerIdentity, DisputeLettersService } from './dispute-letters.service';
@@ -252,6 +253,7 @@ function recommend(input: {
 @Injectable()
 export class DisputesService {
   constructor(
+    private readonly disputePro: DisputeProService,
     @InjectRepository(DisputeItem) private readonly itemsRepo: Repository<DisputeItem>,
     @InjectRepository(DisputeRound) private readonly roundsRepo: Repository<DisputeRound>,
     @InjectRepository(DisputeLetter) private readonly lettersRepo: Repository<DisputeLetter>,
@@ -470,9 +472,22 @@ export class DisputesService {
 
   async createRound(userId: string) {
     const latest = await this.roundsRepo.findOne({ where: { userId }, order: { roundNumber: 'DESC' } });
+    const nextRoundNumber = (latest?.roundNumber || 0) + 1;
+    // Round 1 is free forever — the core consumer-directed dispute flow.
+    // Round 2+ escalation campaigns are the Dispute Pro software subscription.
+    if (nextRoundNumber >= 2 && !(await this.disputePro.entitled(userId))) {
+      throw new HttpException(
+        {
+          message:
+            'Round 2 escalation letters are part of Dispute Pro — a flat monthly software subscription. Round 1 stays free.',
+          upgradeRequired: true,
+        },
+        402,
+      );
+    }
     const round = this.roundsRepo.create({
       userId,
-      roundNumber: (latest?.roundNumber || 0) + 1,
+      roundNumber: nextRoundNumber,
       status: DisputeRoundStatus.DRAFT,
     });
     return this.roundsRepo.save(round);

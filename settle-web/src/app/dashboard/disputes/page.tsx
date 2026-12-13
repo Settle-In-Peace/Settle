@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
+import DisputeProUpsell, { isUpgradeRequiredError } from '../../../components/DisputeProUpsell';
 import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
 import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
 import ConsumerAcknowledgment, { AcknowledgmentStatus, fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
@@ -147,6 +148,8 @@ export default function DisputesDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [upgradeReason, setUpgradeReason] = useState<string>('');
+  const [suggestions, setSuggestions] = useState<{ id: string; priority: number; category: string; title: string; body: string; actionLabel?: string; actionHref?: string; evidence?: string }[]>([]);
   const [notice, setNotice] = useState('');
   const [selectedImport, setSelectedImport] = useState('');
   const [showAllPositive, setShowAllPositive] = useState(false);
@@ -177,6 +180,9 @@ export default function DisputesDashboardPage() {
       api<CreditMonitoringGateStatus>('/credit-monitoring/status', { method: 'GET' }).catch(() => null),
       api<SprintMailOrder[]>('/sprint-mail/orders', { method: 'GET' }).catch(() => []),
     ]);
+    api<{ id: string; priority: number; category: string; title: string; body: string; actionLabel?: string; actionHref?: string; evidence?: string }[]>('/suggestions', { method: 'GET' }).then((rows) => {
+      if (Array.isArray(rows)) setSuggestions(rows);
+    }).catch(() => {});
     fetchAcknowledgmentStatus().then((ack: AcknowledgmentStatus | null) => {
       if (ack?.signed) setAckStatus(ack);
     });
@@ -352,7 +358,17 @@ export default function DisputesDashboardPage() {
     await run('generate', async () => {
       localStorage.setItem('si_dispute_identity', JSON.stringify(identity));
       const api = getAuthenticatedApi();
-      const round = await api<DisputeRound>('/disputes/rounds', { method: 'POST', body: JSON.stringify({}) });
+      let round: DisputeRound;
+      try {
+        round = await api<DisputeRound>('/disputes/rounds', { method: 'POST', body: JSON.stringify({}) });
+      } catch (err) {
+        if (isUpgradeRequiredError(err)) {
+          setUpgradeReason('Round 2 escalation letters are part of Dispute Pro. Your round 1 letters stay free — print and mail them first, then upgrade when the bureau responds.');
+          return;
+        }
+        throw err;
+      }
+      setUpgradeReason('');
       try {
         const result = await api<{ letters: unknown[] }>(`/disputes/rounds/${round.id}/generate`, {
           method: 'POST',
@@ -543,6 +559,28 @@ export default function DisputesDashboardPage() {
           );
         })()}
 
+        {suggestions.length > 0 ? (
+          <div className="mb-6 rounded-xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-5 shadow-sm dark:border-blue-900/60 dark:from-blue-950/40 dark:to-zinc-900">
+            <p className="text-sm font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">SI suggestions — your next moves</p>
+            <ul className="mt-3 space-y-3">
+              {suggestions.slice(0, 3).map((sug) => (
+                <li key={sug.id} className="flex flex-col gap-2 rounded-lg border border-zinc-100 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-950 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{sug.title}</p>
+                    <p className="mt-1 max-w-2xl text-xs leading-5 text-zinc-600 dark:text-zinc-400">{sug.body}</p>
+                    {sug.evidence ? <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">{sug.evidence}</p> : null}
+                  </div>
+                  {sug.actionHref ? (
+                    <a href={sug.actionHref} className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700">
+                      {sug.actionLabel || 'Open'}
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+
         {(error || notice) && (
           <div className={`mb-6 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'}`}>
             {error || notice}
@@ -719,6 +757,16 @@ export default function DisputesDashboardPage() {
             <button onClick={analyzeImport} disabled={busy === 'analyze'} className="mt-3 w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
               {busy === 'analyze' ? 'Analyzing...' : 'Analyze report items'}
             </button>
+
+            <div className="mt-5 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+              <h3 className="text-sm font-semibold text-black dark:text-white">Got a letter from a creditor or collector?</h3>
+              <p className="mt-1 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
+                Drop a photo or PDF — SI identifies what it is, which deadlines matter, and your honest options. Lawsuits always escalate to attorney guidance.
+              </p>
+              <a href="/correspondence" className="mt-2 inline-block rounded-lg border border-blue-600 px-3 py-1.5 text-xs font-semibold text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-zinc-950">
+                Analyze a letter →
+              </a>
+            </div>
           </div>
 
           <form onSubmit={submitManual} className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 lg:col-span-2">
@@ -745,6 +793,12 @@ export default function DisputesDashboardPage() {
             </button>
           </form>
         </section>
+
+        {upgradeReason ? (
+          <div className="mb-8">
+            <DisputeProUpsell reason={upgradeReason} />
+          </div>
+        ) : null}
 
         <section id="round-packet" className="mb-8 scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
