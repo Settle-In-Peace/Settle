@@ -42,9 +42,9 @@ interface BureauData {
   inquiries?: { creditor: string; date?: string | null; bureau?: string | null; type?: string | null }[];
   accountMatrix?: {
     name: string;
-    eq?: { n?: string | null; m?: string | null; c?: string | null; b?: number | null } | null;
-    exp?: { n?: string | null; m?: string | null; c?: string | null; b?: number | null } | null;
-    tu?: { n?: string | null; m?: string | null; c?: string | null; b?: number | null } | null;
+    eq?: { n?: string | null; m?: string | null; c?: string | null; p?: string | null; b?: number | null } | null;
+    exp?: { n?: string | null; m?: string | null; c?: string | null; p?: string | null; b?: number | null } | null;
+    tu?: { n?: string | null; m?: string | null; c?: string | null; p?: string | null; b?: number | null } | null;
   }[];
   bureauSummaries?: { equifax?: BureauSummary; experian?: BureauSummary; transunion?: BureauSummary };
 }
@@ -144,6 +144,9 @@ export default function CreditReportPage() {
   const [disputing, setDisputing] = useState('');
   const [disputedKeys, setDisputedKeys] = useState<Set<string>>(new Set());
   const [disputeNotice, setDisputeNotice] = useState('');
+  const [selectedAccounts, setSelectedAccounts] = useState<Set<string>>(new Set());
+  const [preparingBulk, setPreparingBulk] = useState(false);
+  const [showPositive, setShowPositive] = useState(false);
 
   const bureauCanonical = (raw: string): string | null => {
     const v = (raw || '').toLowerCase();
@@ -177,6 +180,110 @@ export default function CreditReportPage() {
       setDisputing('');
     }
   };
+
+  type MatrixAccount = NonNullable<NonNullable<typeof data>['accountMatrix']>[number];
+
+  const NEG_RE = /late|past due|collection|charge|derog/i;
+  const cellNegative = (cell?: { c?: string | null; p?: string | null } | null) =>
+    !!cell && (NEG_RE.test(cell.p || '') || /derog/i.test(cell.c || ''));
+  const isNegativeAccount = (a: MatrixAccount) => cellNegative(a.eq) || cellNegative(a.exp) || cellNegative(a.tu);
+
+  const BUREAU_LABELS: [string, 'eq' | 'exp' | 'tu'][] = [['Equifax', 'eq'], ['Experian', 'exp'], ['TransUnion', 'tu']];
+
+  /** Builds the same verbatim mismatch string the server's escalation writes —
+   *  the §611 letter parser keys on it to quote the contradiction. */
+  const accountMismatchNote = (a: MatrixAccount): string | null => {
+    const statuses: string[] = [];
+    const conditions: string[] = [];
+    for (const [label, key] of BUREAU_LABELS) {
+      const cell = a[key];
+      if (!cell) continue;
+      if (cell.p) statuses.push(`${label} reports "${cell.p}"`);
+      if (cell.c) conditions.push(`${label} reports "${cell.c}"`);
+    }
+    const uniq = (arr: string[]) => new Set(arr.map((x) => x.toUpperCase())).size;
+    const hasCurrent = (a.eq?.p || a.exp?.p || a.tu?.p || '').toUpperCase().startsWith('CURRENT') ||
+      [a.eq?.p, a.exp?.p, a.tu?.p].some((v) => (v || '').trim().toUpperCase().startsWith('CURRENT'));
+    if (statuses.length >= 2 && uniq(statuses.map((x) => x.split('"')[1] || x)) > 1) {
+      return `cross-bureau payment status mismatch: ${statuses.join('; ')}`;
+    }
+    if (conditions.length >= 2 && uniq(conditions.map((x) => x.split('"')[1] || x)) > 1 && conditions.some((x) => NEG_RE.test(x))) {
+      return `cross-bureau account condition mismatch: ${conditions.join('; ')}`;
+    }
+    return null;
+  };
+
+  const inferType = (a: MatrixAccount): string => {
+    const text = [a.eq, a.exp, a.tu].map((c) => `${c?.p || ''} ${c?.c || ''}`).join(' ').toLowerCase();
+    if (text.includes('collection')) return 'collection';
+    if (text.includes('charge')) return 'chargeoff';
+    if (NEG_RE.test(text)) return 'late_payment';
+    return 'other';
+  };
+
+  const accountLast4 = (a: MatrixAccount): string | undefined => {
+    for (const cell of [a.eq, a.exp, a.tu]) {
+      const digits = (cell?.m || '').replace(/\D/g, '');
+      if (digits.length >= 2) return digits.slice(-4);
+    }
+    return undefined;
+  };
+
+  /** Create-or-reuse dispute items for the given matrix rows, then hand the
+   *  ids to the workspace via sessionStorage and route there — single account
+   *  and bulk share this exact path. */
+  const prepareLetters = async (accounts: MatrixAccount[]) => {
+    setPreparingBulk(true);
+    setDisputeNotice('');
+    try {
+      const api = getAuthenticatedApi();
+      const existing = await api<{ id: string; furnisherName: string; accountLast4?: string }[]>('/disputes/items', { method: 'GET' }).catch(() => [] as { id: string; furnisherName: string; accountLast4?: string }[]);
+      const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const ids: string[] = [];
+      for (const a of accounts) {
+        const last4 = accountLast4(a);
+        const match = (existing || []).find((it) => {
+          if (last4 && it.accountLast4) return it.accountLast4 === last4 && norm(it.furnisherName).includes(norm(a.name).slice(0, 8));
+          return norm(it.furnisherName) === norm(a.name) || norm(it.furnisherName).includes(norm(a.name)) || norm(a.name).includes(norm(it.furnisherName));
+        });
+        if (match) {
+          ids.push(match.id);
+          continue;
+        }
+        const mismatch = accountMismatchNote(a);
+        const bureaus = BUREAU_LABELS.filter(([, k]) => a[k]).map(([l]) => l.toLowerCase());
+        const balances = [a.eq?.b, a.exp?.b, a.tu?.b].filter((v): v is number => v != null);
+        const created = await api<{ id: string }>('/disputes/items', {
+          method: 'POST',
+          body: JSON.stringify({
+            furnisherName: a.name,
+            itemType: inferType(a),
+            accountLast4: last4,
+            balance: balances.length ? Math.max(...balances) : undefined,
+            bureaus: bureaus.length ? bureaus : undefined,
+            notes: `Tri-bureau comparison: ${BUREAU_LABELS.map(([l, k]) => `${l} — status ${a[k]?.p || 'not printed'}, condition ${a[k]?.c || 'not printed'}, balance ${a[k]?.b != null ? '$' + a[k]!.b : 'not printed'}`).join('; ')}.${mismatch ? ` ${mismatch.replace(/^cross-bureau /, 'cross-bureau ')}.` : ''}`,
+          }),
+        });
+        if (created?.id) ids.push(created.id);
+      }
+      if (!ids.length) {
+        setDisputeNotice('Those accounts are already in your dispute inventory.');
+        return;
+      }
+      sessionStorage.setItem('sip-preselect', JSON.stringify(ids));
+      router.push('/dashboard/disputes');
+    } catch {
+      setDisputeNotice('Could not prepare the items — try again.');
+    } finally {
+      setPreparingBulk(false);
+    }
+  };
+
+  const toggleAccount = (key: string) => setSelectedAccounts((prev) => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -514,59 +621,142 @@ export default function CreditReportPage() {
           </section>
         ) : null}
 
-        {/* Per-account tri-bureau matrix — mismatches are dispute ammunition */}
-        {data.accountMatrix?.length ? (
-          <section className="mb-8 rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="p-5 pb-3">
-              <h2 className="font-semibold text-black dark:text-white">Accounts across bureaus ({data.accountMatrix.length})</h2>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                How each bureau prints each account — name, masked number, condition, balance. Amber cells differ between bureaus: a field two bureaus agree on but the third reports differently is exactly what a factual dispute targets.
-              </p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-xs">
-                <thead>
-                  <tr className="border-y border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/60">
-                    <th className="px-3 py-2 text-left font-semibold text-zinc-500">Account</th>
-                    {BUREAUS.map((b) => <th key={b.key} className={`px-3 py-2 text-center font-bold ${b.color}`}>{b.label}</th>)}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {data.accountMatrix.map((account, i) => {
-                    const cells = [account.eq, account.exp, account.tu];
-                    const conditions = cells.map((c) => (c?.c || '').toUpperCase()).filter(Boolean);
-                    const condMismatch = new Set(conditions).size > 1;
-                    const balances = cells.map((c) => c?.b).filter((v): v is number => v != null);
-                    const balMismatch = new Set(balances.map((v) => Math.round(v))).size > 1;
-                    const derog = conditions.some((c) => c.includes('DEROG'));
-                    return (
-                      <tr key={i} className={derog ? 'bg-red-50/60 dark:bg-red-950/20' : ''}>
-                        <td className="px-3 py-2.5 font-semibold text-zinc-800 dark:text-zinc-200">{account.name}</td>
-                        {cells.map((cell, j) => (
-                          <td key={j} className="px-3 py-2.5 text-center">
-                            {!cell ? (
-                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-bold text-zinc-400 dark:bg-zinc-800">not reported</span>
-                            ) : (
-                              <div className="space-y-0.5">
-                                <p className="font-medium text-zinc-700 dark:text-zinc-300">{cell.n || '—'}</p>
-                                <p className="text-zinc-400">{cell.m || '—'}</p>
-                                <p className={`font-bold ${condMismatch ? 'rounded bg-amber-100 px-1 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' : ''} ${(cell.c || '').toUpperCase().includes('DEROG') ? 'text-red-600 dark:text-red-400' : 'text-zinc-600 dark:text-zinc-400'}`}>{cell.c || '—'}</p>
-                                <p className={`${balMismatch ? 'rounded bg-amber-100 px-1 font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' : 'text-zinc-500'}`}>{cell.b != null ? money(cell.b) : '—'}</p>
-                              </div>
-                            )}
-                          </td>
-                        ))}
+        {/* Accounts — MFSN-style per-bureau comparison with dispute actions.
+            Negative first: those rows are the dispute surface. */}
+        {data.accountMatrix?.length ? (() => {
+          const negative = data.accountMatrix.filter((a) => isNegativeAccount(a));
+          const positive = data.accountMatrix.filter((a) => !isNegativeAccount(a));
+          const keyOf = (a: (typeof data.accountMatrix)[number], idx: number) => `${a.name}::${idx}`;
+
+          const renderAccount = (account: (typeof data.accountMatrix)[number], idx: number, interactive: boolean) => {
+            const key = keyOf(account, idx);
+            const selected = selectedAccounts.has(key);
+            const mismatch = accountMismatchNote(account);
+            const cells = [account.eq, account.exp, account.tu];
+            const statuses = cells.map((c) => (c?.p || '').trim().toUpperCase()).filter(Boolean);
+            const statusMismatch = new Set(statuses).size > 1;
+            const conditions = cells.map((c) => (c?.c || '').trim().toUpperCase()).filter(Boolean);
+            const condMismatch = new Set(conditions).size > 1;
+            const row = (label: string, render: (cell: NonNullable<(typeof cells)[number]>, j: number) => React.ReactNode, mismatchRow: boolean) => (
+              <tr className="border-t border-zinc-100 dark:border-zinc-800">
+                <td className="bg-zinc-50 px-3 py-1.5 text-[11px] font-semibold text-zinc-500 dark:bg-zinc-950/60 dark:text-zinc-400">{label}</td>
+                {cells.map((cell, j) => (
+                  <td key={j} className={`px-3 py-1.5 text-center text-xs ${mismatchRow ? 'bg-amber-50 dark:bg-amber-950/20' : ''}`}>
+                    {cell ? render(cell, j) : <span className="font-bold text-zinc-300 dark:text-zinc-600">--</span>}
+                  </td>
+                ))}
+              </tr>
+            );
+            return (
+              <div key={key} className={`border-b border-zinc-200 last:border-b-0 dark:border-zinc-800 ${interactive && selected ? 'bg-blue-50/60 dark:bg-blue-950/20' : ''}`}>
+                <div className="flex flex-wrap items-center gap-2 px-3 py-2.5">
+                  {interactive ? (
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() => toggleAccount(key)}
+                      aria-label={`Select ${account.name} for letter preparation`}
+                      className="h-4 w-4 cursor-pointer accent-blue-600"
+                    />
+                  ) : null}
+                  <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-zinc-900 dark:text-white">{account.name}</h3>
+                  {mismatch ? (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">bureaus disagree</span>
+                  ) : null}
+                  {interactive ? (
+                    <button
+                      onClick={() => prepareLetters([account])}
+                      disabled={preparingBulk}
+                      className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-red-700 disabled:opacity-50"
+                    >
+                      Dispute this →
+                    </button>
+                  ) : null}
+                </div>
+                {mismatch ? (
+                  <p className="mx-3 mb-2 rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                    ⚠ {mismatch.replace(/^cross-bureau /, '')} — both cannot be accurate; that is factual-dispute grounds.
+                  </p>
+                ) : null}
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[560px] table-fixed">
+                    <colgroup><col className="w-28" /><col /><col /><col /></colgroup>
+                    <thead>
+                      <tr>
+                        <th className="bg-zinc-50 px-3 py-1 dark:bg-zinc-950/60" />
+                        {BUREAUS.map((b) => <th key={b.key} className={`bg-zinc-50 px-3 py-1 text-center text-[11px] font-bold dark:bg-zinc-950/60 ${b.color}`}>{b.label}</th>)}
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <p className="border-t border-zinc-100 px-5 py-3 text-[11px] leading-5 text-zinc-400 dark:border-zinc-800">
-              Automated extraction from the report text — verify against the original PDF before citing a mismatch in a letter.
-            </p>
-          </section>
-        ) : null}
+                    </thead>
+                    <tbody>
+                      {row('Account ID', (cell) => <span className="text-zinc-600 dark:text-zinc-300">{cell.m || '—'}</span>, false)}
+                      {row('Payment Status', (cell) => (
+                        <span className={`font-bold ${NEG_RE.test(cell.p || '') ? 'text-red-600 dark:text-red-400' : 'text-zinc-700 dark:text-zinc-300'}`}>{cell.p || '—'}</span>
+                      ), statusMismatch)}
+                      {row('Condition', (cell) => (
+                        <span className={`font-semibold ${/derog/i.test(cell.c || '') ? 'text-red-600 dark:text-red-400' : 'text-zinc-600 dark:text-zinc-400'}`}>{cell.c || '—'}</span>
+                      ), condMismatch)}
+                      {row('Balance', (cell) => <span className="text-zinc-700 dark:text-zinc-300">{cell.b != null ? money(cell.b) : '—'}</span>, false)}
+                      {row('Reported As', (cell) => <span className="text-zinc-500 dark:text-zinc-400">{cell.n || '—'}</span>, false)}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          };
+
+          const selectedList = data.accountMatrix.filter((a, i) => selectedAccounts.has(keyOf(a, i)));
+          return (
+            <section className="mb-8">
+              <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-black dark:text-white">Accounts across bureaus</h2>
+                  <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                    Click <span className="font-semibold text-red-600">Dispute this</span> on any negative account for one letter, or check several and prepare a bulk packet. Amber rows mean the bureaus disagree — that disagreement is your leverage.
+                  </p>
+                </div>
+              </div>
+
+              {/* Negative accounts — the dispute surface */}
+              <div className="rounded-xl border-2 border-red-200 bg-white shadow-sm dark:border-red-900/50 dark:bg-zinc-900">
+                <div className="flex items-center gap-2 border-b border-red-100 bg-red-50 px-4 py-2.5 dark:border-red-900/40 dark:bg-red-950/30">
+                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-red-500" />
+                  <h3 className="font-bold text-red-900 dark:text-red-200">Negative accounts ({negative.length})</h3>
+                  <span className="text-xs text-red-700/70 dark:text-red-300/60">these are what hurt you — every one is disputable</span>
+                </div>
+                {negative.length ? negative.map((a) => renderAccount(a, data.accountMatrix!.indexOf(a), true)) : (
+                  <p className="p-4 text-sm text-zinc-500">No negative accounts detected in the comparison data.</p>
+                )}
+              </div>
+
+              {/* Positive accounts — collapsed by default, they are not the work */}
+              <div className="mt-4 rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                <button onClick={() => setShowPositive(!showPositive)} className="flex w-full items-center gap-2 px-4 py-3 text-left">
+                  <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                  <h3 className="flex-1 font-bold text-zinc-800 dark:text-zinc-200">Positive &amp; other accounts ({positive.length})</h3>
+                  <svg className={`h-4 w-4 text-zinc-400 transition-transform ${showPositive ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                </button>
+                {showPositive ? positive.map((a) => renderAccount(a, data.accountMatrix!.indexOf(a), false)) : null}
+              </div>
+
+              {/* Sticky bulk action bar */}
+              {selectedList.length ? (
+                <div className="sticky bottom-4 z-20 mt-4 flex items-center gap-3 rounded-xl border border-blue-300 bg-white px-4 py-3 shadow-lg dark:border-blue-700 dark:bg-zinc-900">
+                  <p className="min-w-0 flex-1 truncate text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                    {selectedList.length} selected: {selectedList.map((a) => a.name).slice(0, 3).join(', ')}{selectedList.length > 3 ? ` +${selectedList.length - 3} more` : ''}
+                  </p>
+                  <button onClick={() => setSelectedAccounts(new Set())} className="text-xs font-medium text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300">Clear</button>
+                  <button
+                    onClick={() => prepareLetters(selectedList)}
+                    disabled={preparingBulk}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {preparingBulk ? 'Preparing…' : `Prepare letters (${selectedList.length}) →`}
+                  </button>
+                </div>
+              ) : null}
+            </section>
+          );
+        })() : null}
 
         {/* Inquiries */}
         {data.inquiries?.length ? (

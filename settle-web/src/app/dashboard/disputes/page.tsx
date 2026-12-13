@@ -284,6 +284,22 @@ export default function DisputesDashboardPage() {
     }
   };
 
+  // Preselection handoff from the tri-bureau report — clicking "Dispute this"
+  // or "Prepare letters" there drops item ids here so the user lands with the
+  // right rows already selected for the packet.
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('sip-preselect');
+      if (!raw) return;
+      const ids = JSON.parse(raw);
+      if (Array.isArray(ids) && ids.length) {
+        setSelectedIds((prev) => new Set([...prev, ...ids.filter((x): x is string => typeof x === 'string')]));
+        setNotice(`${ids.length} item${ids.length > 1 ? 's' : ''} selected from your report — fill in the identity block and generate the packet when ready.`);
+      }
+      sessionStorage.removeItem('sip-preselect');
+    } catch { /* ignore malformed handoff */ }
+  }, []);
+
   useEffect(() => {
     if (!isAuthenticated()) {
       router.push('/login');
