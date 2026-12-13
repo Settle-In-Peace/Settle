@@ -220,6 +220,8 @@ export default function DisputesDashboardPage() {
   const [notice, setNotice] = useState('');
   const [selectedImport, setSelectedImport] = useState('');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [activeStage, setActiveStage] = useState<string | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [identityWarning, setIdentityWarning] = useState(false);
   const [userGoal, setUserGoal] = useState<UserGoal | null>(null);
   const [goalDraft, setGoalDraft] = useState({ goal: '', timeline: '', state: '', partnerContactConsent: false });
@@ -1103,98 +1105,147 @@ export default function DisputesDashboardPage() {
           </section>
         ) : null}
 
-        <section className="grid gap-4 lg:grid-cols-5">
-          {STATUS_COLUMNS.map((column) => (
-            <div key={column.key} className={`rounded-xl border border-t-4 border-zinc-200 bg-zinc-100/70 p-3 dark:border-zinc-800 dark:bg-zinc-950 ${column.ring}`}>
-              <div className="mb-3 px-1">
-                <h2 className="flex items-center gap-2 font-semibold text-black dark:text-white"><span className={`inline-block h-2.5 w-2.5 rounded-full ${column.dot}`} />{column.title}</h2>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">{column.hint}</p>
-              </div>
-              <div className="space-y-3">
-                {(grouped.get(column.key) || []).map((item) => (
-                  <article
-                    key={item.id}
-                    onClick={(e) => {
-                      // Whole card is the click target — but never swallow clicks
-                      // meant for the controls inside it.
-                      const target = e.target as HTMLElement;
-                      if (target.closest('input, select, button, summary, details, a, label')) return;
-                      if (['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status)) {
-                        toggleSelected(item.id);
-                      }
-                    }}
-                    className={`rounded-lg border bg-white p-4 shadow-sm transition dark:bg-zinc-900 ${
-                      ['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status) ? 'cursor-pointer' : ''
-                    } ${
-                      selectedIds.has(item.id)
-                        ? 'border-blue-500 ring-2 ring-blue-400/60 dark:border-blue-400'
-                        : 'border-zinc-200 hover:border-blue-300 dark:border-zinc-800 dark:hover:border-blue-700'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-2">
-                        {['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status) ? (
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.has(item.id)}
-                            onChange={() => toggleSelected(item.id)}
-                            aria-label={`Include ${item.furnisherName} in the next round packet`}
-                            className="mt-1 h-4 w-4 cursor-pointer accent-blue-600"
-                          />
-                        ) : null}
-                        <div>
-                          <h3 className="font-semibold text-black dark:text-white">
-                            {rankById.get(item.id) ? <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{rankById.get(item.id)}</span> : null}
-                            {item.furnisherName}
-                          </h3>
-                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${typeChipClasses(item.itemType)}`}>{item.itemType.replace(/_/g, ' ')}</span>
-                            {item.accountLast4 ? <span className="text-[11px] text-zinc-500 dark:text-zinc-400">•••• {item.accountLast4}</span> : null}
-                            {item.priorityTier ? (
-                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TIER_STYLES[item.priorityTier]?.badge || ''}`}>{TIER_STYLES[item.priorityTier]?.label}</span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-                      <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${statusPillClasses(item.status)}`}>{statusLabel(item.status)}</span>
-                    </div>
-                    <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-600 dark:text-zinc-400">
-                      <div><dt className="font-medium text-zinc-500">Balance</dt><dd>{money(item.balance)}</dd></div>
-                      <div><dt className="font-medium text-zinc-500">Reported</dt><dd>{dateLabel(item.dateReported)}</dd></div>
-                      <div className="col-span-2"><dt className="font-medium text-zinc-500">Bureaus</dt><dd>{item.bureaus?.join(', ') || 'All bureaus'}</dd></div>
-                    </dl>
-                    <details className="mt-3 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
-                      <summary className="cursor-pointer font-semibold">SI recommendation: {strategyLabel(item.strategy)}</summary>
-                      {item.priorityRationale ? (
-                        <p className={`mt-1 font-semibold ${item.priorityTier === 'high' ? 'text-red-700 dark:text-red-300' : item.priorityTier === 'medium' ? 'text-yellow-800 dark:text-yellow-300' : 'text-green-700 dark:text-green-300'}`}>{item.priorityRationale}</p>
-                      ) : null}
-                      <p className="mt-1">{item.siExplanation}</p>
-                      {item.reasonCodes?.length ? <p className="mt-2 text-[11px] uppercase tracking-wide">Reason codes: {item.reasonCodes.join(', ')}</p> : null}
-                    </details>
-                    <label className="mt-3 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                      Strategy
-                      <select value={item.strategy} onChange={(e) => updateStrategy(item, e.target.value as Strategy)} className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
-                        <option value="factual_dispute">Factual dispute</option><option value="goodwill">Goodwill</option><option value="pay_for_delete">Pay-for-delete proposal</option>
-                      </select>
-                    </label>
-                    {item.status === 'investigating' || item.status === 'mailed' ? (
-                      <div className="mt-3 flex gap-2">
-                        <select value={outcomeDrafts[item.id] || ''} onChange={(e) => setOutcomeDrafts({ ...outcomeDrafts, [item.id]: e.target.value })} className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
-                          <option value="">Record outcome</option><option value="resolved_deleted">Deleted</option><option value="resolved_verified">Verified</option><option value="resolved_updated">Updated</option><option value="no_response">No response</option>
-                        </select>
-                        <button onClick={() => saveOutcome(item)} disabled={!outcomeDrafts[item.id] || busy === `outcome-${item.id}`} className="rounded-lg bg-zinc-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-black">Save</button>
-                      </div>
-                    ) : null}
-                    <button onClick={() => deleteItem(item)} disabled={busy === `delete-${item.id}`} className="mt-3 text-xs font-medium text-zinc-400 hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:text-red-400">
-                      Remove item
+        {(() => {
+          const stage = activeStage ?? (STATUS_COLUMNS.find((c) => (grouped.get(c.key) || []).length > 0) || STATUS_COLUMNS[0]).key;
+          const stageColumn = STATUS_COLUMNS.find((c) => c.key === stage) || STATUS_COLUMNS[0];
+          const stageItems = grouped.get(stage) || [];
+          const selectable = (item: DisputeItem) => ['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status);
+          const toggleExpanded = (id: string) => setExpandedIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id); else next.add(id);
+            return next;
+          });
+          return (
+            <section>
+              {/* Pipeline tracker — the whole round lifecycle at a glance. Click a stage to filter. */}
+              <div className="flex snap-x gap-2 overflow-x-auto pb-2">
+                {STATUS_COLUMNS.map((column) => {
+                  const count = (grouped.get(column.key) || []).length;
+                  const active = column.key === stage;
+                  return (
+                    <button
+                      key={column.key}
+                      onClick={() => setActiveStage(column.key)}
+                      className={`flex min-w-[136px] flex-1 snap-start flex-col rounded-xl border px-3 py-2.5 text-left transition ${
+                        active
+                          ? 'border-zinc-900 bg-white shadow-sm dark:border-white dark:bg-zinc-900'
+                          : 'border-zinc-200 bg-zinc-50 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-950 dark:hover:border-zinc-700'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5 text-xs font-semibold text-black dark:text-white">
+                        <span className={`inline-block h-2 w-2 rounded-full ${column.dot}`} />
+                        {column.title}
+                        <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold ${count ? 'bg-zinc-900 text-white dark:bg-white dark:text-black' : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500'}`}>{count}</span>
+                      </span>
+                      <span className="mt-0.5 text-[10px] leading-tight text-zinc-500 dark:text-zinc-400">{column.hint}</span>
                     </button>
-                  </article>
-                ))}
-                {(grouped.get(column.key) || []).length === 0 ? <p className="rounded-lg border border-dashed border-zinc-300 p-4 text-center text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">No items</p> : null}
+                  );
+                })}
               </div>
-            </div>
-          ))}
-        </section>
+
+              {/* Stage items — compact scannable rows, expand for detail */}
+              <div className="mt-3 overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                {stageItems.length === 0 ? (
+                  <p className="p-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                    No items in “{stageColumn.title}” yet{stage === 'identified' ? ' — analyze a report or add an item above' : ''}.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {stageItems.map((item) => {
+                      const expanded = expandedIds.has(item.id);
+                      const selected = selectedIds.has(item.id);
+                      const canSelect = selectable(item);
+                      return (
+                        <li key={item.id} className={`transition ${selected ? 'bg-blue-50/70 dark:bg-blue-950/20' : ''}`}>
+                          <div
+                            className={`flex items-center gap-3 px-3 py-2.5 sm:px-4 ${canSelect ? 'cursor-pointer' : ''}`}
+                            onClick={(e) => {
+                              const target = e.target as HTMLElement;
+                              if (target.closest('input, select, button, summary, details, a, label')) return;
+                              if (canSelect) toggleSelected(item.id); else toggleExpanded(item.id);
+                            }}
+                          >
+                            {canSelect ? (
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                onChange={() => toggleSelected(item.id)}
+                                aria-label={`Include ${item.furnisherName} in the next round packet`}
+                                className="h-4 w-4 shrink-0 cursor-pointer accent-blue-600"
+                              />
+                            ) : null}
+                            {rankById.get(item.id) ? (
+                              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{rankById.get(item.id)}</span>
+                            ) : null}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span className="truncate font-semibold text-black dark:text-white">{item.furnisherName}</span>
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${typeChipClasses(item.itemType)}`}>{item.itemType.replace(/_/g, ' ')}</span>
+                                {item.accountLast4 ? <span className="text-[11px] text-zinc-500 dark:text-zinc-400">•••• {item.accountLast4}</span> : null}
+                                {item.priorityTier ? (
+                                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TIER_STYLES[item.priorityTier]?.badge || ''}`}>{TIER_STYLES[item.priorityTier]?.label}</span>
+                                ) : null}
+                              </div>
+                              <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                                {strategyLabel(item.strategy)} · {item.bureaus?.join(', ') || 'all bureaus'}
+                              </p>
+                            </div>
+                            <span className="shrink-0 text-sm font-semibold text-zinc-700 dark:text-zinc-200">{money(item.balance)}</span>
+                            <span className={`hidden shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold sm:inline ${statusPillClasses(item.status)}`}>{statusLabel(item.status)}</span>
+                            <button
+                              onClick={() => toggleExpanded(item.id)}
+                              aria-label={expanded ? 'Collapse details' : 'Expand details'}
+                              className="shrink-0 rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+                            >
+                              <svg className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" /></svg>
+                            </button>
+                          </div>
+
+                          {expanded ? (
+                            <div className="border-t border-zinc-100 px-4 py-3 dark:border-zinc-800 sm:px-12">
+                              <dl className="grid grid-cols-2 gap-2 text-xs text-zinc-600 dark:text-zinc-400 sm:grid-cols-3">
+                                <div><dt className="font-medium text-zinc-500">Balance</dt><dd>{money(item.balance)}</dd></div>
+                                <div><dt className="font-medium text-zinc-500">Reported</dt><dd>{dateLabel(item.dateReported)}</dd></div>
+                                <div className="col-span-2 sm:col-span-1"><dt className="font-medium text-zinc-500">Bureaus</dt><dd>{item.bureaus?.join(', ') || 'All bureaus'}</dd></div>
+                              </dl>
+                              <details open className="mt-3 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
+                                <summary className="cursor-pointer font-semibold">SI recommendation: {strategyLabel(item.strategy)}</summary>
+                                {item.priorityRationale ? (
+                                  <p className={`mt-1 font-semibold ${item.priorityTier === 'high' ? 'text-red-700 dark:text-red-300' : item.priorityTier === 'medium' ? 'text-yellow-800 dark:text-yellow-300' : 'text-green-700 dark:text-green-300'}`}>{item.priorityRationale}</p>
+                                ) : null}
+                                <p className="mt-1">{item.siExplanation}</p>
+                                {item.reasonCodes?.length ? <p className="mt-2 text-[11px] uppercase tracking-wide">Reason codes: {item.reasonCodes.join(', ')}</p> : null}
+                              </details>
+                              <div className="mt-3 flex flex-wrap items-end gap-3">
+                                <label className="min-w-[180px] flex-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                                  Strategy
+                                  <select value={item.strategy} onChange={(e) => updateStrategy(item, e.target.value as Strategy)} className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                                    <option value="factual_dispute">Factual dispute</option><option value="goodwill">Goodwill</option><option value="pay_for_delete">Pay-for-delete proposal</option>
+                                  </select>
+                                </label>
+                                <button onClick={() => deleteItem(item)} disabled={busy === `delete-${item.id}`} className="pb-2 text-xs font-medium text-zinc-400 hover:text-red-600 disabled:opacity-50 dark:text-zinc-500 dark:hover:text-red-400">
+                                  Remove item
+                                </button>
+                              </div>
+                              {item.status === 'investigating' || item.status === 'mailed' ? (
+                                <div className="mt-3 flex gap-2">
+                                  <select value={outcomeDrafts[item.id] || ''} onChange={(e) => setOutcomeDrafts({ ...outcomeDrafts, [item.id]: e.target.value })} className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2 py-2 text-xs dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                                    <option value="">Record outcome</option><option value="resolved_deleted">Deleted</option><option value="resolved_verified">Verified</option><option value="resolved_updated">Updated</option><option value="no_response">No response</option>
+                                  </select>
+                                  <button onClick={() => saveOutcome(item)} disabled={!outcomeDrafts[item.id] || busy === `outcome-${item.id}`} className="rounded-lg bg-zinc-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-black">Save</button>
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          );
+        })()}
       </div>
       {showAckGate ? (
         <ConsumerAcknowledgment
