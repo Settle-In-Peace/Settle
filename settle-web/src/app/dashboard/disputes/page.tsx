@@ -67,6 +67,7 @@ interface ReportImportRecord {
   tradelines: ReportTradeline[];
   status?: 'parsed' | 'confirmed' | 'failed';
   confirmedAt?: string | null;
+  sourceChars?: number;
 }
 
 const NEGATIVE_PATTERN = /collection|charge.?off|late|delinquen|derog|default|repossess|foreclos|bankrupt|settled|write.?off/i;
@@ -511,95 +512,129 @@ export default function DisputesDashboardPage() {
           </section>
         ) : null}
 
-        {latestImport ? (
-          <section className="mb-8 rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-            <div className="border-b border-zinc-100 p-5 dark:border-zinc-800">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <h2 className="font-semibold text-black dark:text-white">Your credit report</h2>
-                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                    {latestImport.bureau} · imported {dateLabel(latestImport.createdAt)} · {latestImport.tradelines?.length ?? 0} accounts
+        {latestImport ? (() => {
+          const tls = latestImport.tradelines ?? [];
+          const negative = tls.filter(isNegativeTradeline);
+          const positive = tls.filter((t) => !isNegativeTradeline(t));
+          const openCount = tls.filter((t) => t.status === 'open').length;
+          const totalBalances = tls.reduce((sum, t) => sum + (t.balance ?? 0), 0);
+          // Legacy parses capped at 50k source chars AND 4k output tokens —
+          // real reports truncated silently (missing whole account sections).
+          // Anything imported before the parser upgrade is suspect.
+          const parseSuspect = (latestImport.sourceChars ?? 0) >= 49_000;
+          const renderRow = (t: ReportTradeline, i: number) => {
+            const neg = isNegativeTradeline(t);
+            return (
+              <li key={i} className="flex items-center gap-4 px-5 py-3.5">
+                <div className={`h-2.5 w-2.5 shrink-0 rounded-full ${neg ? 'bg-red-500' : t.status === 'open' ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-black dark:text-white">{t.creditor || 'Unknown creditor'}</p>
+                  <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                    {[
+                      t.accountType,
+                      t.status,
+                      t.paymentStatus && t.paymentStatus !== 'current' ? t.paymentStatus : null,
+                      t.accountNumberMasked,
+                      t.dateOpened ? `opened ${t.dateOpened}` : null,
+                    ].filter(Boolean).join(' · ')}
                   </p>
                 </div>
-                <div className="flex gap-4 text-sm">
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-black dark:text-white">{latestImport.tradelines?.length ?? 0}</p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">accounts</p>
-                  </div>
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-black dark:text-white">
-                      {latestImport.tradelines?.filter((t) => t.status === 'open').length ?? 0}
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-black dark:text-white">
+                    {t.balance != null ? `$${t.balance.toLocaleString()}` : '—'}
+                  </p>
+                  {neg ? (
+                    <p className="text-xs font-semibold text-red-600 dark:text-red-400">{t.paymentStatus || t.status || 'negative'}</p>
+                  ) : t.paymentStatus === 'current' ? (
+                    <p className="text-xs text-emerald-600 dark:text-emerald-400">current</p>
+                  ) : null}
+                </div>
+              </li>
+            );
+          };
+          return (
+            <section className="mb-8 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+              <div className="border-b border-zinc-100 p-5 dark:border-zinc-800">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <h2 className="font-semibold text-black dark:text-white">Your credit report</h2>
+                    <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                      {latestImport.bureau} · imported {dateLabel(latestImport.createdAt)}
                     </p>
+                  </div>
+                  <Link href="/report-import" className="text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400">Import a fresher report →</Link>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div className="rounded-lg bg-zinc-50 p-3 text-center dark:bg-zinc-950">
+                    <p className="text-xl font-bold text-black dark:text-white">{tls.length}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">total accounts</p>
+                  </div>
+                  <div className="rounded-lg bg-zinc-50 p-3 text-center dark:bg-zinc-950">
+                    <p className="text-xl font-bold text-black dark:text-white">{openCount}</p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">open</p>
                   </div>
-                  <div className="text-center">
-                    <p className="text-lg font-bold text-black dark:text-white">
-                      ${(latestImport.tradelines ?? []).reduce((sum, t) => sum + (t.balance ?? 0), 0).toLocaleString()}
-                    </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">total balances</p>
-                  </div>
-                  <div className="text-center">
-                    <p className={`text-lg font-bold ${(latestImport.tradelines ?? []).some(isNegativeTradeline) ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                      {(latestImport.tradelines ?? []).filter(isNegativeTradeline).length}
-                    </p>
+                  <div className={`rounded-lg p-3 text-center ${negative.length > 0 ? 'bg-red-50 dark:bg-red-950/40' : 'bg-zinc-50 dark:bg-zinc-950'}`}>
+                    <p className={`text-xl font-bold ${negative.length > 0 ? 'text-red-600 dark:text-red-400' : 'text-black dark:text-white'}`}>{negative.length}</p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">negative</p>
                   </div>
+                  <div className="rounded-lg bg-zinc-50 p-3 text-center dark:bg-zinc-950">
+                    <p className="text-xl font-bold text-black dark:text-white">${totalBalances.toLocaleString()}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">total balances</p>
+                  </div>
                 </div>
+
+                {parseSuspect ? (
+                  <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
+                    <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">⚠ This import may be incomplete</p>
+                    <p className="mt-1 text-sm leading-6 text-amber-700 dark:text-amber-300/80">
+                      This report was parsed under older limits that truncated long reports — accounts can be missing and statuses or balances wrong. The parser has since been upgraded.
+                      {' '}<Link href="/report-import" className="font-semibold underline">Re-import the same PDF</Link> for a complete extraction.
+                    </p>
+                  </div>
+                ) : null}
+
+                {negative.length === 0 && !parseSuspect && items.length === 0 ? (
+                  <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                    <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                      ✓ No negative items detected in the imported report
+                    </p>
+                    <p className="mt-1 text-sm leading-6 text-emerald-700 dark:text-emerald-300/80">
+                      Every extracted account reads current. Worth a scan against the paper report — automated extraction can miss items, and you know your history best. If you know of a collection, late payment, or charge-off that isn&apos;t listed below, add it manually — the workspace treats it the same.
+                    </p>
+                  </div>
+                ) : null}
               </div>
-              {!(latestImport.tradelines ?? []).some(isNegativeTradeline) && items.length === 0 ? (
-                <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-                  <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
-                    ✓ No negative items found — your report looks clean
-                  </p>
-                  <p className="mt-1 text-sm leading-6 text-emerald-700 dark:text-emerald-300/80">
-                    Every imported account is reported current. There is nothing to dispute right now — this workspace fills in automatically if a future report or monitoring pull surfaces a negative item. You can also add an item manually below if you know of one the import missed.
-                  </p>
+
+              {negative.length > 0 ? (
+                <div>
+                  <div className="flex items-center justify-between border-b border-red-100 bg-red-50/60 px-5 py-2.5 dark:border-red-900/40 dark:bg-red-950/20">
+                    <h3 className="text-sm font-bold text-red-700 dark:text-red-300">Negative accounts ({negative.length})</h3>
+                    <p className="text-xs text-red-600/80 dark:text-red-400/80">these are what the dispute analyzer works on</p>
+                  </div>
+                  <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                    {negative.map(renderRow)}
+                  </ul>
                 </div>
               ) : null}
-            </div>
-            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-              {[...(latestImport.tradelines ?? [])]
-                .sort((a, b) => Number(isNegativeTradeline(b)) - Number(isNegativeTradeline(a)))
-                .map((t, i) => {
-                  const negative = isNegativeTradeline(t);
-                  return (
-                    <li key={i} className="flex items-center gap-4 px-5 py-3.5">
-                      <div className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${negative ? 'bg-red-500' : t.status === 'open' ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-black dark:text-white">{t.creditor || 'Unknown creditor'}</p>
-                        <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
-                          {[
-                            t.accountType,
-                            t.status,
-                            t.paymentStatus && t.paymentStatus !== 'current' ? t.paymentStatus : null,
-                            t.accountNumberMasked,
-                            t.dateOpened ? `opened ${t.dateOpened}` : null,
-                          ].filter(Boolean).join(' · ')}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-sm font-semibold text-black dark:text-white">
-                          {t.balance != null ? `$${t.balance.toLocaleString()}` : '—'}
-                        </p>
-                        {negative ? (
-                          <p className="text-xs font-semibold text-red-600 dark:text-red-400">review below</p>
-                        ) : t.paymentStatus === 'current' ? (
-                          <p className="text-xs text-emerald-600 dark:text-emerald-400">current</p>
-                        ) : null}
-                      </div>
-                    </li>
-                  );
-                })}
-            </ul>
-            <div className="border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
-              <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                Balances are as-reported at import time and may be stale. Spot something wrong?
-                {' '}<Link href="/report-import" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">Import a fresher report</Link>
-                {' '}— or add the item manually below.
-              </p>
-            </div>
-          </section>
-        ) : null}
+
+              <div>
+                <div className="border-b border-zinc-100 bg-zinc-50/60 px-5 py-2.5 dark:border-zinc-800 dark:bg-zinc-950/40">
+                  <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Positive &amp; other accounts ({positive.length})</h3>
+                </div>
+                <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {positive.map(renderRow)}
+                </ul>
+              </div>
+
+              <div className="border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
+                <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                  Balances are as-reported at import time and may be stale. Extraction is automated — verify against the original report before relying on any figure in a dispute letter.
+                </p>
+              </div>
+            </section>
+          );
+        })() : null}
 
         <section className="mb-8 grid gap-6 lg:grid-cols-3">
           <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">

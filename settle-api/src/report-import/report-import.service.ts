@@ -10,7 +10,7 @@ import { ReferralPartnersService } from '../referral-partners/referral-partners.
 import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
 import { Optional } from '@nestjs/common';
 
-const MAX_SOURCE_CHARS = 50_000;
+const MAX_SOURCE_CHARS = 150_000;
 // Credit-report extraction is a long-form JSON generation job. The shared
 // si-gateway's free upstreams routinely exceed the generic 20s LLM timeout,
 // so this workflow gets a longer explicit budget (same production setting
@@ -42,6 +42,9 @@ Rules:
 - Include ONLY actual credit accounts and collections — never inquiries, personal information, addresses, employers, or public records sections.
 - Collection-agency entries count as tradelines (accountType "collection"); note the original creditor in the creditor field when printed as "ORIGINAL CREDITOR — COLLECTOR".
 - Use null for any value not printed. Never invent numbers.
+- DEROGATORY STATUS IS THE MOST IMPORTANT FIELD. Accounts shown as DEROG, "charge off", "in collections", "past due", or with any late-payment history MUST carry that in status or paymentStatus — never report them as "current". When the report groups accounts into positive/negative sections, use that grouping.
+- Balances: every tradeline in a bureau report prints a balance or amount-owed figure. Work hard to associate the correct dollar figure with each account — a balance of 0 is only correct for accounts explicitly shown as paid/zero.
+- Extract ALL tradelines in the document, however many there are — do not stop early, do not summarize, do not omit closed accounts.
 - If the same account appears twice (duplicate reporting), include it once.
 - Dollar amounts: strip $ and commas, return plain numbers.`;
 
@@ -71,7 +74,13 @@ export class ReportImportService {
   ) {}
 
   async parse(userId: string, text: string, bureauHint?: string) {
-    const trimmed = (text || '').replace(/\s+/g, ' ').trim();
+    // Normalize runs of spaces/tabs but KEEP newlines — bureau PDFs linearize
+    // as column-ish rows and the line structure is what lets the extractor
+    // associate balance/status fields with the correct account.
+    const trimmed = (text || '')
+      .replace(/[^\S\n]+/g, ' ')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
     if (trimmed.length < 200) {
       throw new BadRequestException(
         'Not enough report text to parse — make sure the PDF is a credit report, not a scan/image.',
@@ -90,7 +99,7 @@ export class ReportImportService {
           },
         ],
         {
-          maxTokens: 4000,
+          maxTokens: 16_000,
           temperature: 0,
           timeoutMs: PARSE_TIMEOUT_MS,
           userId,
