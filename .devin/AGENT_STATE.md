@@ -592,3 +592,4 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - Legal-advisory review: flat-rate only ✓ no outcome promises ✓ consumer-directed posture preserved (round 1 self-print free forever) ✓ lawsuit escalation guardrail ✓ FTC 255 inline disclosure in DisputeProUpsell ✓
 - Owner account (obdulr@gmail.com) idiq enrollment already status=active → Pro-entitled, won't hit own paywall.
 - Foreign WIP preserved: FirebasePhoneVerify.tsx/lib/firebase.ts (other agent's firebase phone auth) NOT committed.
+- 2026-12-13 cont. | onboarding monetization + compliance pass: OnboardingPaths two-door card on dashboard first-run (signup lands /dashboard), FTC 255 inline commission disclosures added to enroll wizard + disputes gate (were MISSING — compliance gap), tesseract OCR self-hosted in public/tess (CDN default would have been CSP-blocked in prod — same pdfjs lesson). Worker d012cf71 live, all /tess assets 200. Commit pending in this session's batch.
