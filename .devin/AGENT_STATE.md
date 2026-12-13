@@ -595,3 +595,13 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - Foreign WIP preserved: FirebasePhoneVerify.tsx/lib/firebase.ts (other agent's firebase phone auth) NOT committed.
 - 2026-12-13 cont. | onboarding monetization + compliance pass: OnboardingPaths two-door card on dashboard first-run (signup lands /dashboard), FTC 255 inline commission disclosures added to enroll wizard + disputes gate (were MISSING — compliance gap), tesseract OCR self-hosted in public/tess (CDN default would have been CSP-blocked in prod — same pdfjs lesson). Worker d012cf71 live, all /tess assets 200. Commit pending in this session's batch.
 - 2026-12-13 cont. | import-dedupe FIXED + verified (62d0c43): owner dupes (BofA/TD/VW/Missouri/NFCU exact copies from double-submitted confirm) deleted — 5 rows, debts now 50/$195,156. Dedupe is now creditor+last4 identity (legit same-name accounts survive: CapOne x4, CareCredit x2, LAFCU x2 verified distinct masks in parse), confirm idempotent, account_last4 column live (migration 71). Harness-verified against prod code+db: 4/4 verdicts PASS. Bonus fix: input cap aligned to 420k (DTO was rejecting 200-400k reports). Web worker d875230d carries accountNumberMasked passthrough.
+
+## 2026-12-13 — Rescan-diff engine + score trends (retention core)
+
+**Landed (this session):**
+- `GET /report-import/diff` — compares two most recent imports: added/removed/changed tradelines (identity match creditor+last4, mirrors confirm dedupe), per-bureau score deltas. Static route declared before `@Get()` for Nest ordering.
+- Report view: **score-trend SVG line chart** (equifax red/experian blue/transunion purple, points accumulate per import; one-import state shows "re-import in 30 days" prompt), **"What changed" card** (score deltas, green no-longer-reporting rows, red new-tradeline rows, amber updated-field rows).
+- Nav: `/dashboard/report` now linked ("My Report") in authenticated nav — was orphaned before.
+- API deployed (oracle-arm-opc), health 200. Web deploy in chain.
+
+**Known shape note:** `diff.available=false` + `reason:'diff_needs_two_imports'` until the owner re-imports — raw text never stored, so first diff data only exists after the SECOND post-matrix-import. That means trend/diff need 2 fresh imports; manage owner expectation: re-import now, again after first dispute outcomes land.

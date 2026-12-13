@@ -54,6 +54,7 @@ export default function Navigation() {
         { href: '/debts', label: 'My Debts' },
         { href: '/dashboard/credit', label: 'Credit Monitoring' },
         { href: '/relief-options', label: 'Relief Options' },
+        { href: '/dashboard/report', label: 'My Report' },
         { href: '/report-import', label: 'Import Report' },
       ]
     : [

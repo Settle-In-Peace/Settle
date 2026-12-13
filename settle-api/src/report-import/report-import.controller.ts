@@ -18,6 +18,12 @@ export class ReportImportController {
     return this.service.parse(req.user.sub, dto.text, dto.bureauHint);
   }
 
+  /** IMPORTANT: static routes before ':id' shapes — Nest matches in declaration order. */
+  @Get('diff')
+  diff(@Request() req) {
+    return this.service.diffLatest(req.user.sub);
+  }
+
   @Get()
   list(@Request() req) {
     return this.service.list(req.user.sub);

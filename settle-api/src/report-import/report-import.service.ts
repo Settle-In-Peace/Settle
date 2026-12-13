@@ -260,6 +260,91 @@ export class ReportImportService {
     };
   }
 
+  /**
+   * Rescan-diff engine — compares the two most recent imports and reports
+   * what changed. This is the retention core of the product: new collections
+   * appearing (red), items deleted (green — the wins), balances and statuses
+   * moving, and score deltas per bureau. Identity matching mirrors the
+   * confirm dedupe: creditor + last-4, so same-name distinct accounts
+   * don't collapse.
+   */
+  async diffLatest(userId: string) {
+    const imports = await this.importsRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+      take: 2,
+    });
+    const withLines = imports.filter((r) => (r.tradelines?.length ?? 0) > 0);
+    if (withLines.length < 2) {
+      return { available: false as const, reason: 'diff_needs_two_imports' };
+    }
+    const [latest, previous] = withLines;
+
+    const key = (t: ParsedTradeline) => {
+      const mask = (t.accountNumberMasked || '').replace(/\D/g, '').slice(-4);
+      return `${(t.creditor || '').trim().toLowerCase()}|${mask}`;
+    };
+    const prevMap = new Map(previous.tradelines.map((t) => [key(t), t]));
+    const nextMap = new Map(latest.tradelines.map((t) => [key(t), t]));
+
+    const added: ParsedTradeline[] = [];
+    const removed: ParsedTradeline[] = [];
+    const changed: {
+      creditor: string;
+      accountNumberMasked: string | null;
+      changes: { field: string; before: string | null; after: string | null }[];
+    }[] = [];
+
+    for (const [k, line] of nextMap) {
+      if (!prevMap.has(k)) {
+        added.push(line);
+        continue;
+      }
+      const before = prevMap.get(k)!;
+      const deltas: { field: string; before: string | null; after: string | null }[] = [];
+      const cmp = (field: 'balance' | 'status' | 'paymentStatus' | 'monthlyPayment') => {
+        const b = before[field];
+        const a = line[field];
+        if (String(b ?? '') !== String(a ?? '')) {
+          deltas.push({ field, before: b == null ? null : String(b), after: a == null ? null : String(a) });
+        }
+      };
+      cmp('balance');
+      cmp('status');
+      cmp('paymentStatus');
+      cmp('monthlyPayment');
+      if (deltas.length) {
+        changed.push({ creditor: line.creditor, accountNumberMasked: line.accountNumberMasked, changes: deltas });
+      }
+    }
+    for (const [k, line] of prevMap) {
+      if (!nextMap.has(k)) removed.push(line);
+    }
+
+    // Score deltas per bureau when both imports carry pass-2 extraction.
+    const scoreDelta: Record<string, { before: number; after: number; delta: number }> = {};
+    const readScores = (rec: typeof latest) => (rec.bureauData as { scores?: Record<string, number | null> } | undefined)?.scores || {};
+    const beforeScores = readScores(previous);
+    const afterScores = readScores(latest);
+    for (const bureau of ['equifax', 'experian', 'transunion']) {
+      const b = beforeScores?.[bureau];
+      const a = afterScores?.[bureau];
+      if (typeof b === 'number' && typeof a === 'number') {
+        scoreDelta[bureau] = { before: b, after: a, delta: a - b };
+      }
+    }
+
+    return {
+      available: true as const,
+      previousImportAt: previous.createdAt,
+      latestImportAt: latest.createdAt,
+      added,
+      removed,
+      changed,
+      scoreDelta,
+    };
+  }
+
   async list(userId: string) {
     return this.importsRepo.find({
       where: { userId },

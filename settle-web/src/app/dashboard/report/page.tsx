@@ -49,6 +49,17 @@ interface BureauData {
   bureauSummaries?: { equifax?: BureauSummary; experian?: BureauSummary; transunion?: BureauSummary };
 }
 
+interface DiffResult {
+  available: boolean;
+  reason?: string;
+  previousImportAt?: string;
+  latestImportAt?: string;
+  added?: { creditor: string; accountType: string; balance: number | null; status: string | null }[];
+  removed?: { creditor: string; accountType: string; balance: number | null; status: string | null }[];
+  changed?: { creditor: string; accountNumberMasked: string | null; changes: { field: string; before: string | null; after: string | null }[] }[];
+  scoreDelta?: Record<string, { before: number; after: number; delta: number }>;
+}
+
 interface ImportRecord {
   id: string;
   bureau: string;
@@ -125,6 +136,8 @@ function money(value?: number | null): string {
 export default function CreditReportPage() {
   const router = useRouter();
   const [record, setRecord] = useState<ImportRecord | null>(null);
+  const [allImports, setAllImports] = useState<ImportRecord[]>([]);
+  const [diff, setDiff] = useState<DiffResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [disputing, setDisputing] = useState('');
   const [disputedKeys, setDisputedKeys] = useState<Set<string>>(new Set());
@@ -175,6 +188,8 @@ export default function CreditReportPage() {
           .filter((r) => (r.tradelines?.length ?? 0) > 0)
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setRecord(sorted[0] ?? null);
+        setAllImports(sorted);
+        api<DiffResult>('/report-import/diff', { method: 'GET' }).then(setDiff).catch(() => undefined);
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -228,6 +243,120 @@ export default function CreditReportPage() {
           </div>
           <Link href="/report-import" className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300">Import a fresher report →</Link>
         </div>
+
+        {/* Score trend — points accumulate with each re-import */}
+        {(() => {
+          const points = allImports
+            .map((r) => ({
+              at: new Date(r.createdAt),
+              eq: r.bureauData?.scores?.equifax ?? null,
+              exp: r.bureauData?.scores?.experian ?? null,
+              tu: r.bureauData?.scores?.transunion ?? null,
+            }))
+            .filter((p) => p.eq != null || p.exp != null || p.tu != null)
+            .sort((a, b) => a.at.getTime() - b.at.getTime());
+          if (points.length === 0) return null;
+          if (points.length === 1) {
+            return (
+              <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
+                Score trend starts here — re-import a fresh report in 30 days to plot movement. Deletions and balance paydowns are what move these lines.
+              </div>
+            );
+          }
+          const allScores = points.flatMap((p) => [p.eq, p.exp, p.tu].filter((v): v is number => v != null));
+          const lo = Math.min(...allScores) - 10;
+          const hi = Math.max(...allScores) + 10;
+          const W = 600;
+          const H = 140;
+          const x = (i: number) => 40 + (i * (W - 60)) / Math.max(1, points.length - 1);
+          const y = (v: number) => H - 14 - ((v - lo) / Math.max(1, hi - lo)) * (H - 34);
+          const series = [
+            { key: 'eq' as const, color: '#dc2626', label: 'EQUIFAX' },
+            { key: 'exp' as const, color: '#2563eb', label: 'EXPERIAN' },
+            { key: 'tu' as const, color: '#9333ea', label: 'TRANSUNION' },
+          ];
+          return (
+            <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+              <h2 className="font-semibold text-black dark:text-white">Score trend</h2>
+              <div className="mt-3 overflow-x-auto">
+                <svg viewBox={`0 0 ${W} ${H}`} className="min-w-[480px]">
+                  {series.map((sr) => {
+                    const pts = points.map((p, i) => ({ i, v: p[sr.key] })).filter((p): p is { i: number; v: number } => p.v != null);
+                    if (!pts.length) return null;
+                    const d = pts.map((p, j) => `${j === 0 ? 'M' : 'L'} ${x(p.i)} ${y(p.v)}`).join(' ');
+                    return (
+                      <g key={sr.key}>
+                        <path d={d} fill="none" stroke={sr.color} strokeWidth="2.5" strokeLinejoin="round" />
+                        {pts.map((p) => <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r="4" fill={sr.color} />)}
+                        {pts.map((p) => <text key={`t${p.i}`} x={x(p.i)} y={y(p.v) - 8} textAnchor="middle" fontSize="9" fontWeight="700" fill={sr.color}>{p.v}</text>)}
+                      </g>
+                    );
+                  })}
+                  {points.map((p, i) => (
+                    <text key={i} x={x(i)} y={H - 2} textAnchor="middle" fontSize="8" className="fill-zinc-400">{p.at.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</text>
+                  ))}
+                </svg>
+              </div>
+              <div className="mt-2 flex gap-4 text-[11px] font-semibold">
+                <span className="text-red-600">— Equifax</span><span className="text-blue-600">— Experian</span><span className="text-purple-600">— TransUnion</span>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* What changed — the rescan diff */}
+        {diff?.available ? (
+          <section className="mb-8 rounded-xl border-2 border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <h2 className="font-semibold text-black dark:text-white">What changed since {diff.previousImportAt ? new Date(diff.previousImportAt).toLocaleDateString() : 'your last import'}</h2>
+            {diff.scoreDelta && Object.keys(diff.scoreDelta).length ? (
+              <div className="mt-3 flex flex-wrap gap-3">
+                {Object.entries(diff.scoreDelta).map(([bureau, d]) => (
+                  <span key={bureau} className={`rounded-full px-3 py-1.5 text-sm font-bold ${d.delta > 0 ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300' : d.delta < 0 ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'}`}>
+                    {bureau.charAt(0).toUpperCase() + bureau.slice(1)}: {d.before} → {d.after} ({d.delta > 0 ? '+' : ''}{d.delta})
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {diff.removed?.length ? (
+              <div className="mt-4">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-green-700 dark:text-green-400">No longer reporting ({diff.removed.length}) — verify these are deletions, not re-reporting gaps</h3>
+                <div className="mt-2 space-y-1.5">
+                  {diff.removed.map((t, i) => (
+                    <p key={i} className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-900 dark:bg-green-950/40 dark:text-green-200">✓ {t.creditor} — {t.status || 'previously reported'}{t.balance ? `, was ${money(t.balance)}` : ''}</p>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {diff.added?.length ? (
+              <div className="mt-4">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-red-700 dark:text-red-400">New on your report ({diff.added.length}) — check these first; new collections are time-sensitive</h3>
+                <div className="mt-2 space-y-1.5">
+                  {diff.added.map((t, i) => (
+                    <p key={i} className="rounded-lg bg-red-50 px-3 py-2 text-sm font-medium text-red-900 dark:bg-red-950/40 dark:text-red-200">⚠ {t.creditor} — {t.status || 'status not printed'}{t.balance ? `, ${money(t.balance)}` : ''}</p>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {diff.changed?.length ? (
+              <div className="mt-4">
+                <h3 className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Updated tradelines ({diff.changed.length})</h3>
+                <div className="mt-2 space-y-1.5">
+                  {diff.changed.map((c, i) => (
+                    <div key={i} className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                      <span className="font-medium">{c.creditor}</span>
+                      {c.changes.map((ch, j) => (
+                        <span key={j} className="ml-2 text-xs">{ch.field.replace(/([A-Z])/g, ' $1').toLowerCase()}: {ch.before ?? '—'} → <span className="font-bold">{ch.after ?? '—'}</span></span>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {!diff.added?.length && !diff.removed?.length && !diff.changed?.length ? (
+              <p className="mt-3 text-sm text-zinc-500">No tradeline changes detected between these two imports.</p>
+            ) : null}
+          </section>
+        ) : null}
 
         {/* Score gauges */}
         {scores && (scores.equifax || scores.experian || scores.transunion) ? (
