@@ -180,8 +180,8 @@ export default function DisputesDashboardPage() {
       api<CreditMonitoringGateStatus>('/credit-monitoring/status', { method: 'GET' }).catch(() => null),
       api<SprintMailOrder[]>('/sprint-mail/orders', { method: 'GET' }).catch(() => []),
     ]);
-    api<{ id: string; priority: number; category: string; title: string; body: string; actionLabel?: string; actionHref?: string; evidence?: string }[]>('/suggestions', { method: 'GET' }).then((rows) => {
-      if (Array.isArray(rows)) setSuggestions(rows);
+    api<{ suggestions: { id: string; priority: number; category: string; title: string; body: string; actionLabel?: string; actionHref?: string; evidence?: string }[] }>('/suggestions', { method: 'GET' }).then((res) => {
+      if (Array.isArray(res?.suggestions)) setSuggestions(res.suggestions);
     }).catch(() => {});
     fetchAcknowledgmentStatus().then((ack: AcknowledgmentStatus | null) => {
       if (ack?.signed) setAckStatus(ack);
@@ -624,7 +624,10 @@ export default function DisputesDashboardPage() {
           // real reports truncated silently (missing whole account sections).
           // Anything imported before the parser upgrade is suspect.
           const chars = latestImport.sourceChars ?? 0;
-          const parseSuspect = (chars >= 49_900 && chars <= 50_100) || chars >= 149_900;
+          const parseSuspect =
+            (chars >= 49_900 && chars <= 50_100) ||
+            (chars >= 149_900 && chars <= 150_100) ||
+            chars >= 399_900;
           const renderRow = (t: ReportTradeline, i: number) => {
             const neg = isNegativeTradeline(t);
             return (
@@ -691,7 +694,7 @@ export default function DisputesDashboardPage() {
                   <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
                     <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">⚠ This import may be incomplete</p>
                     <p className="mt-1 text-sm leading-6 text-amber-700 dark:text-amber-300/80">
-                      This report was parsed under older limits that truncated long reports — accounts can be missing and statuses or balances wrong. The parser has since been upgraded.
+                      This report hit the parser's character cap exactly, so the extraction was cut off mid-document — accounts can be missing and statuses or balances wrong.
                       {' '}<Link href="/report-import" className="font-semibold underline">Re-import the same PDF</Link> for a complete extraction.
                     </p>
                   </div>
