@@ -47,13 +47,34 @@ interface DisputeRound {
   responseDeadline?: string;
 }
 
+interface ReportTradeline {
+  creditor?: string;
+  accountType?: string;
+  balance?: number | null;
+  originalAmount?: number | null;
+  status?: string | null;
+  paymentStatus?: string | null;
+  accountNumberMasked?: string | null;
+  dateOpened?: string | null;
+  lastPaymentDate?: string | null;
+  monthlyPayment?: number | null;
+}
+
 interface ReportImportRecord {
   id: string;
   bureau: string;
   createdAt: string;
-  tradelines: unknown[];
+  tradelines: ReportTradeline[];
   status?: 'parsed' | 'confirmed' | 'failed';
   confirmedAt?: string | null;
+}
+
+const NEGATIVE_PATTERN = /collection|charge.?off|late|delinquen|derog|default|repossess|foreclos|bankrupt|settled|write.?off/i;
+
+function isNegativeTradeline(t: ReportTradeline): boolean {
+  return NEGATIVE_PATTERN.test(
+    `${t.status ?? ''} ${t.paymentStatus ?? ''} ${t.accountType ?? ''}`,
+  );
 }
 
 interface CreditMonitoringGateStatus {
@@ -229,6 +250,13 @@ export default function DisputesDashboardPage() {
     }
     return map;
   }, [items]);
+
+  const latestImport = useMemo(() => {
+    const confirmed = imports
+      .filter((r) => r.status === 'confirmed' || Boolean(r.confirmedAt) || (r.tradelines?.length ?? 0) > 0)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return confirmed[0] ?? null;
+  }, [imports]);
 
   const unresolved = useMemo(
     () => items.filter((item) => ['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status)),
@@ -459,7 +487,7 @@ export default function DisputesDashboardPage() {
           </div>
         )}
 
-        {items.length === 0 ? (
+        {items.length === 0 && !latestImport ? (
           <section className="mb-8 grid gap-6 lg:grid-cols-2">
             <div className="rounded-xl border border-blue-200 bg-gradient-to-br from-blue-600 to-blue-900 p-6 text-white shadow-sm dark:border-blue-900">
               <h2 className="text-2xl font-black">Start with your report</h2>
@@ -479,6 +507,96 @@ export default function DisputesDashboardPage() {
                 <li>You choose free self-mailing or explicit Sprint Mail fulfillment and keep certified-mail tracking proof.</li>
                 <li>You record the bureau or furnisher response.</li>
               </ul>
+            </div>
+          </section>
+        ) : null}
+
+        {latestImport ? (
+          <section className="mb-8 rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="border-b border-zinc-100 p-5 dark:border-zinc-800">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="font-semibold text-black dark:text-white">Your credit report</h2>
+                  <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                    {latestImport.bureau} · imported {dateLabel(latestImport.createdAt)} · {latestImport.tradelines?.length ?? 0} accounts
+                  </p>
+                </div>
+                <div className="flex gap-4 text-sm">
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-black dark:text-white">{latestImport.tradelines?.length ?? 0}</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">accounts</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-black dark:text-white">
+                      {latestImport.tradelines?.filter((t) => t.status === 'open').length ?? 0}
+                    </p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">open</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-black dark:text-white">
+                      ${(latestImport.tradelines ?? []).reduce((sum, t) => sum + (t.balance ?? 0), 0).toLocaleString()}
+                    </p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">total balances</p>
+                  </div>
+                  <div className="text-center">
+                    <p className={`text-lg font-bold ${(latestImport.tradelines ?? []).some(isNegativeTradeline) ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      {(latestImport.tradelines ?? []).filter(isNegativeTradeline).length}
+                    </p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">negative</p>
+                  </div>
+                </div>
+              </div>
+              {!(latestImport.tradelines ?? []).some(isNegativeTradeline) && items.length === 0 ? (
+                <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+                  <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                    ✓ No negative items found — your report looks clean
+                  </p>
+                  <p className="mt-1 text-sm leading-6 text-emerald-700 dark:text-emerald-300/80">
+                    Every imported account is reported current. There is nothing to dispute right now — this workspace fills in automatically if a future report or monitoring pull surfaces a negative item. You can also add an item manually below if you know of one the import missed.
+                  </p>
+                </div>
+              ) : null}
+            </div>
+            <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+              {[...(latestImport.tradelines ?? [])]
+                .sort((a, b) => Number(isNegativeTradeline(b)) - Number(isNegativeTradeline(a)))
+                .map((t, i) => {
+                  const negative = isNegativeTradeline(t);
+                  return (
+                    <li key={i} className="flex items-center gap-4 px-5 py-3.5">
+                      <div className={`mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ${negative ? 'bg-red-500' : t.status === 'open' ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-600'}`} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-black dark:text-white">{t.creditor || 'Unknown creditor'}</p>
+                        <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
+                          {[
+                            t.accountType,
+                            t.status,
+                            t.paymentStatus && t.paymentStatus !== 'current' ? t.paymentStatus : null,
+                            t.accountNumberMasked,
+                            t.dateOpened ? `opened ${t.dateOpened}` : null,
+                          ].filter(Boolean).join(' · ')}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-semibold text-black dark:text-white">
+                          {t.balance != null ? `$${t.balance.toLocaleString()}` : '—'}
+                        </p>
+                        {negative ? (
+                          <p className="text-xs font-semibold text-red-600 dark:text-red-400">review below</p>
+                        ) : t.paymentStatus === 'current' ? (
+                          <p className="text-xs text-emerald-600 dark:text-emerald-400">current</p>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
+            </ul>
+            <div className="border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
+              <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                Balances are as-reported at import time and may be stale. Spot something wrong?
+                {' '}<Link href="/report-import" className="font-semibold text-blue-600 hover:underline dark:text-blue-400">Import a fresher report</Link>
+                {' '}— or add the item manually below.
+              </p>
             </div>
           </section>
         ) : null}
