@@ -156,6 +156,7 @@ export default function ReportImport() {
               balance: t.balance,
               originalAmount: t.originalAmount,
               status: t.status,
+              accountNumberMasked: t.accountNumberMasked,
             })),
           }),
         },

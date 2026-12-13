@@ -51,6 +51,48 @@ Rules:
 - If the same account appears twice (duplicate reporting), include it once.
 - Dollar amounts: strip $ and commas, return plain numbers.`;
 
+/**
+ * Pass-2 extraction — report-level bureau intelligence: scores, personal
+ * information as-printed per bureau, inquiries, and per-bureau summaries.
+ * Kept separate from tradeline extraction on purpose: the tradeline pass is
+ * proven and output-heavy; this pass is small and independent, so a failure
+ * here degrades the bureau-view UI without breaking imports. The per-bureau
+ * comparison IS the dispute product — mismatched names, addresses and
+ * account details across bureaus are factual-dispute ammunition.
+ */
+const BUREAU_EXTRACTION_SYSTEM = `You are a credit-report bureau-metadata extraction engine. You receive raw text from a consumer credit report PDF (often a tri-merge) and return strict JSON only — no commentary, no markdown.
+
+Output shape:
+{
+  "scores": {
+    "model": string | null,            // e.g. "VantageScore 3.0" or "FICO 8" as printed
+    "asOf": string | null,             // report date as printed
+    "equifax": number | null,
+    "experian": number | null,
+    "transunion": number | null
+  },
+  "personalInfo": {
+    "names": [{ "value": string, "bureaus": string[] }],         // each distinct name variant AS PRINTED, bureaus reporting it
+    "birthYear": [{ "value": string, "bureaus": string[] }],
+    "addresses": [{ "value": string, "bureaus": string[], "current": boolean | null }],
+    "employers": [{ "value": string, "bureaus": string[], "updated": string | null }],
+    "ssnMasked": string | null           // masked form only, e.g. "xxxxx4585" — never digits beyond what is printed
+  },
+  "inquiries": [{ "creditor": string, "date": string | null, "bureau": string | null, "type": string | null }],
+  "bureauSummaries": {
+    "equifax":    { "totalAccounts": number|null, "openAccounts": number|null, "positiveAccounts": number|null, "negativeAccounts": number|null, "totalCreditLimit": number|null, "availableCredit": number|null, "utilizationPct": number|null, "inquiryCount": number|null, "publicRecords": number|null, "averageAgeYears": number|null },
+    "experian":   { same shape },
+    "transunion": { same shape }
+  }
+}
+
+Rules:
+- Only include sections actually present in the document; use null for anything not printed. Never invent values.
+- Names/addresses/employers: capture EVERY distinct printed variant per bureau — differences between bureaus matter and must be preserved exactly as printed (spacing, abbreviations).
+- For single-bureau reports, fill only that bureau's keys; use null elsewhere.
+- Inquiries: hard inquiries only, with the bureau each appears on.
+- Numbers: strip $ and commas.`;
+
 /** Map credit-report account types onto the debts table's enum-ish types. */
 function mapDebtType(accountType: string): string {
   const t = (accountType || '').toLowerCase();
@@ -143,6 +185,25 @@ export class ReportImportService {
         sourceChars: source.length,
       }),
     );
+
+    // Pass 2: bureau-level metadata (scores, personal info variants,
+    // inquiries, per-bureau summaries). Best-effort — the tradelines are the
+    // import; a metadata failure must never break it.
+    try {
+      const bureauData = await this.llm.chatJson<Record<string, unknown>>(
+        [
+          { role: 'system', content: BUREAU_EXTRACTION_SYSTEM },
+          { role: 'user', content: `Credit report text:\n\n${source}` },
+        ],
+        { maxTokens: 8_000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId, providerHint: 'gemini-free' },
+      );
+      if (bureauData && Object.keys(bureauData).length) {
+        record.bureauData = bureauData as never;
+        await this.importsRepo.save(record);
+      }
+    } catch (err) {
+      this.logger.warn(`bureau-metadata extraction failed (non-fatal): ${(err as Error).message}`);
+    }
 
     return {
       id: record.id,

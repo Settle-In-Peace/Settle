@@ -350,8 +350,10 @@ export class AuthService {
       await this.consentLogsRepository.save(
         this.consentLogsRepository.create({
           emailAddress: user.email,
+          phoneNumber: normalizedPhone,
           consentType: ConsentType.TERMS_OF_SERVICE,
           consentMethod: ConsentMethod.WEB_FORM,
+          granted: true,
           consentLanguage: `I agree to the Settle In Peace Terms of Service and Privacy Policy (version: ${registerDto.tosConsentVersion || 'unspecified'}).`,
           consentTimestamp: new Date(),
         }),
@@ -596,14 +598,14 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    // Check if email is being changed and if it's already taken
+    // Email is the account root — password resets and OTP recovery both
+    // flow through it, so a self-service email change turns any hijacked
+    // session into a full takeover. Owner policy: email changes go through
+    // support only, where identity can be verified out-of-band. Rejecting
+    // here (not just hiding the field in the UI) because a gate that only
+    // exists in the frontend is not a gate.
     if (updateProfileDto.email && updateProfileDto.email !== user.email) {
-      const existingUser = await this.usersRepository.findOne({ 
-        where: { email: updateProfileDto.email } 
-      });
-      if (existingUser) {
-        throw new BadRequestException('Email already in use');
-      }
+      throw new BadRequestException('Email changes must go through support — contact help@settleinpeace.com');
     }
 
     // Reset phone verification if phone number changed. Common formatting is
@@ -619,7 +621,6 @@ export class AuthService {
     await this.usersRepository.update(userId, {
       firstName: updateProfileDto.firstName,
       lastName: updateProfileDto.lastName,
-      email: updateProfileDto.email,
       phone: normalizedPhone,
       emailNotifications: updateProfileDto.emailNotifications,
       smsNotifications: updateProfileDto.smsNotifications,

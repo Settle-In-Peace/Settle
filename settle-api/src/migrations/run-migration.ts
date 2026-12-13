@@ -67,6 +67,9 @@ import { AlterEsignForAcknowledgments1700000000066 } from './1700000000066-Alter
 import { CreateCorrespondenceTable1700000000069 } from './1700000000069-CreateCorrespondenceTable';
 import { CreateDisputeProTable1700000000070 } from './1700000000070-CreateDisputeProTable';
 import { AddDebtAccountLast41700000000071 } from './1700000000071-AddDebtAccountLast4';
+import { AddDisputeItemPriority1700000000072 } from './1700000000072-AddDisputeItemPriority';
+import { CreateUserGoals1700000000073 } from './1700000000073-CreateUserGoals';
+import { AddImportBureauData1700000000074 } from './1700000000074-AddImportBureauData';
 import { CreateSmsAlertTables1700000000065 } from './1700000000065-CreateSmsAlertTables';
 
 type MigrationConstructor = new () => MigrationInterface;
@@ -140,6 +143,9 @@ const migrations: MigrationConstructor[] = [
   CreateCorrespondenceTable1700000000069,
   CreateDisputeProTable1700000000070,
   AddDebtAccountLast41700000000071,
+  AddDisputeItemPriority1700000000072,
+  CreateUserGoals1700000000073,
+  AddImportBureauData1700000000074,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

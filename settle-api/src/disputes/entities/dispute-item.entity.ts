@@ -79,6 +79,17 @@ export class DisputeItem {
   @Column({ type: 'jsonb', default: () => "'[]'", name: 'reason_codes' })
   reasonCodes: string[];
 
+  /** SI priority ranking — rule-based score (5-99) so users dispute the
+   *  strongest/highest-impact items first. NULL for rows predating scoring. */
+  @Column({ type: 'int', nullable: true, name: 'priority_score' })
+  priorityScore?: number;
+
+  @Column({ type: 'varchar', length: 10, nullable: true, name: 'priority_tier' })
+  priorityTier?: 'high' | 'medium' | 'low';
+
+  @Column({ type: 'varchar', length: 255, nullable: true, name: 'priority_rationale' })
+  priorityRationale?: string;
+
   /** Plain-English SI explanation of why this strategy was recommended. */
   @Column({ type: 'text', nullable: true, name: 'si_explanation' })
   siExplanation?: string;

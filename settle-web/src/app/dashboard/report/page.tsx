@@ -1,0 +1,324 @@
+'use client';
+
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useEffect, useMemo, useState } from 'react';
+import { getAuthenticatedApi } from '../../../lib/api';
+import { isAuthenticated } from '../../../lib/authUtils';
+
+/** Tri-bureau report viewer — modeled on the monitoring-dashboard UX
+ *  (scores, per-bureau summaries, comparison tables) because the
+ *  cross-bureau mismatches are the dispute product's ammunition. */
+
+interface BureauSummary {
+  totalAccounts?: number | null;
+  openAccounts?: number | null;
+  positiveAccounts?: number | null;
+  negativeAccounts?: number | null;
+  totalCreditLimit?: number | null;
+  availableCredit?: number | null;
+  utilizationPct?: number | null;
+  inquiryCount?: number | null;
+  publicRecords?: number | null;
+  averageAgeYears?: number | null;
+}
+
+interface InfoVariant {
+  value: string;
+  bureaus: string[];
+  current?: boolean | null;
+  updated?: string | null;
+}
+
+interface BureauData {
+  scores?: { model?: string | null; asOf?: string | null; equifax?: number | null; experian?: number | null; transunion?: number | null };
+  personalInfo?: {
+    names?: InfoVariant[];
+    birthYear?: InfoVariant[];
+    addresses?: InfoVariant[];
+    employers?: InfoVariant[];
+    ssnMasked?: string | null;
+  };
+  inquiries?: { creditor: string; date?: string | null; bureau?: string | null; type?: string | null }[];
+  bureauSummaries?: { equifax?: BureauSummary; experian?: BureauSummary; transunion?: BureauSummary };
+}
+
+interface ImportRecord {
+  id: string;
+  bureau: string;
+  createdAt: string;
+  bureauData?: BureauData;
+  tradelines?: { creditor: string; accountType: string; balance: number | null; status: string | null; paymentStatus: string | null; accountNumberMasked: string | null; dateOpened: string | null }[];
+}
+
+const BUREAUS = [
+  { key: 'equifax', label: 'Equifax', color: 'text-red-600', chip: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' },
+  { key: 'experian', label: 'Experian', color: 'text-blue-600', chip: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300' },
+  { key: 'transunion', label: 'TransUnion', color: 'text-purple-600', chip: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300' },
+] as const;
+
+function scoreBand(score?: number | null): { label: string; color: string } {
+  if (!score) return { label: 'No score', color: '#a1a1aa' };
+  if (score < 580) return { label: 'Poor', color: '#ef4444' };
+  if (score < 670) return { label: 'Fair', color: '#eab308' };
+  if (score < 740) return { label: 'Good', color: '#84cc16' };
+  if (score < 800) return { label: 'Very good', color: '#22c55e' };
+  return { label: 'Excellent', color: '#10b981' };
+}
+
+/** Semicircular score gauge — 300-850 scale with color bands, SVG arc. */
+function ScoreGauge({ score }: { score?: number | null }) {
+  const min = 300;
+  const max = 850;
+  const pct = score ? Math.max(0, Math.min(1, (score - min) / (max - min))) : 0;
+  const band = scoreBand(score);
+  // Arc from -180° to 0° (upper semicircle), radius 80, center (100,100)
+  const r = 80;
+  const cx = 100;
+  const cy = 95;
+  const arc = (from: number, to: number) => {
+    const start = { x: cx + r * Math.cos(Math.PI + (from * Math.PI)), y: cy + r * Math.sin(Math.PI + (from * Math.PI)) };
+    const end = { x: cx + r * Math.cos(Math.PI + (to * Math.PI)), y: cy + r * Math.sin(Math.PI + (to * Math.PI)) };
+    return `M ${start.x} ${start.y} A ${r} ${r} 0 0 1 ${end.x} ${end.y}`;
+  };
+  // Color zones as fractions of the 300-850 scale
+  const zones = [
+    { to: (580 - min) / (max - min), color: '#ef4444' },   // poor — red
+    { to: (670 - min) / (max - min), color: '#eab308' },   // fair — yellow
+    { to: (740 - min) / (max - min), color: '#84cc16' },   // good — light green
+    { to: (800 - min) / (max - min), color: '#22c55e' },   // very good — green
+    { to: 1, color: '#10b981' },                            // excellent — emerald
+  ];
+  let from = 0;
+  const needleAngle = Math.PI + pct * Math.PI;
+  const nx = cx + (r - 18) * Math.cos(needleAngle);
+  const ny = cy + (r - 18) * Math.sin(needleAngle);
+  return (
+    <svg viewBox="0 0 200 115" className="w-full max-w-[240px]">
+      {zones.map((zone, i) => {
+        const path = arc(from, zone.to);
+        const el = <path key={i} d={path} fill="none" stroke={zone.color} strokeWidth="14" strokeLinecap="butt" opacity="0.85" />;
+        from = zone.to;
+        return el;
+      })}
+      {score ? <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#18181b" strokeWidth="3" strokeLinecap="round" className="dark:stroke-white" /> : null}
+      <circle cx={cx} cy={cy} r="5" fill="#18181b" className="dark:fill-white" />
+      <text x={cx} y={cy - 26} textAnchor="middle" className="fill-zinc-900 text-2xl font-bold dark:fill-white" fontSize="26" fontWeight="800">{score ?? '—'}</text>
+      <text x={cx} y={cy - 8} textAnchor="middle" fontSize="11" fontWeight="700" fill={band.color}>{band.label}</text>
+      <text x="12" y="112" fontSize="9" className="fill-zinc-400">300</text>
+      <text x="178" y="112" fontSize="9" className="fill-zinc-400">850</text>
+    </svg>
+  );
+}
+
+function money(value?: number | null): string {
+  if (value == null) return '—';
+  return `$${Number(value).toLocaleString()}`;
+}
+
+export default function CreditReportPage() {
+  const router = useRouter();
+  const [record, setRecord] = useState<ImportRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!isAuthenticated()) {
+      router.push('/login');
+      return;
+    }
+    const api = getAuthenticatedApi();
+    api<ImportRecord[]>('/report-import', { method: 'GET' })
+      .then((rows: ImportRecord[]) => {
+        const sorted = (Array.isArray(rows) ? rows : [])
+          .filter((r) => (r.tradelines?.length ?? 0) > 0)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        setRecord(sorted[0] ?? null);
+      })
+      .catch(() => undefined)
+      .finally(() => setLoading(false));
+  }, [router]);
+
+  const data = record?.bureauData;
+  const mismatchCount = useMemo(() => {
+    const pi = data?.personalInfo;
+    if (!pi) return 0;
+    let count = 0;
+    for (const list of [pi.names, pi.birthYear, pi.addresses]) {
+      if ((list?.length ?? 0) > 1) count += (list?.length ?? 0) - 1;
+    }
+    return count;
+  }, [data]);
+
+  if (loading) {
+    return <div className="flex min-h-[60vh] items-center justify-center bg-zinc-50 dark:bg-black"><p className="text-sm text-zinc-500">Loading your report…</p></div>;
+  }
+
+  if (!record || !data) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold text-black dark:text-white">Tri-bureau report view</h1>
+        <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+          {record
+            ? 'This import was parsed before bureau-level extraction existed. Re-import the same PDF to unlock scores, per-bureau comparisons, and mismatch detection.'
+            : 'Import a credit report to see your scores and per-bureau comparison.'}
+        </p>
+        <Link href="/report-import" className="mt-6 inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+          Import a report →
+        </Link>
+      </div>
+    );
+  }
+
+  const scores = data.scores;
+  const pi = data.personalInfo;
+
+  return (
+    <div className="min-h-screen bg-zinc-50 pb-16 dark:bg-black">
+      <div className="mx-auto max-w-7xl px-4 pt-8 sm:px-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <Link href="/dashboard/disputes" className="text-sm text-blue-600 hover:underline dark:text-blue-400">← Back to dispute workspace</Link>
+            <h1 className="mt-2 text-2xl font-bold text-black dark:text-white">Your credit report</h1>
+            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+              {scores?.model || 'Credit scores'} · report date {scores?.asOf || new Date(record.createdAt).toLocaleDateString()}
+              {mismatchCount > 0 ? <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-300">{mismatchCount} cross-bureau mismatch{mismatchCount === 1 ? '' : 'es'} found</span> : null}
+            </p>
+          </div>
+          <Link href="/report-import" className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300">Import a fresher report →</Link>
+        </div>
+
+        {/* Score gauges */}
+        {scores && (scores.equifax || scores.experian || scores.transunion) ? (
+          <section className="mb-8 grid gap-4 md:grid-cols-3">
+            {BUREAUS.map((bureau) => {
+              const score = scores[bureau.key as 'equifax' | 'experian' | 'transunion'];
+              return (
+                <div key={bureau.key} className="rounded-xl border border-zinc-200 bg-white p-5 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <h2 className={`text-sm font-bold uppercase tracking-wide ${bureau.color}`}>{bureau.label}</h2>
+                  <div className="mt-2 flex justify-center"><ScoreGauge score={score} /></div>
+                  <p className="mt-1 text-xs text-zinc-400">As of {scores.asOf || 'report date'}</p>
+                </div>
+              );
+            })}
+          </section>
+        ) : null}
+
+        {/* Per-bureau summary cards */}
+        {data.bureauSummaries ? (
+          <section className="mb-8 overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <table className="w-full min-w-[640px] text-sm">
+              <thead>
+                <tr className="border-b border-zinc-200 dark:border-zinc-800">
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-zinc-500">Summary</th>
+                  {BUREAUS.map((b) => <th key={b.key} className={`px-4 py-3 text-center text-xs font-bold uppercase tracking-wide ${b.color}`}>{b.label}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                {([
+                  ['Total accounts', 'totalAccounts'],
+                  ['Open accounts', 'openAccounts'],
+                  ['Positive accounts', 'positiveAccounts'],
+                  ['Negative accounts', 'negativeAccounts'],
+                  ['Total credit limit', 'totalCreditLimit', money],
+                  ['Available credit', 'availableCredit', money],
+                  ['Credit utilization', 'utilizationPct', (v?: number | null) => (v == null ? '—' : `${v}%`)],
+                  ['Inquiries', 'inquiryCount'],
+                  ['Public records', 'publicRecords'],
+                  ['Average age of accounts', 'averageAgeYears', (v?: number | null) => (v == null ? '—' : `${v}y`)],
+                ] as const).map(([label, key, fmt]) => (
+                  <tr key={key}>
+                    <td className="px-4 py-2.5 font-medium text-zinc-700 dark:text-zinc-300">{label}</td>
+                    {BUREAUS.map((b) => {
+                      const raw = data.bureauSummaries?.[b.key as 'equifax']?.[key as keyof BureauSummary] as number | null | undefined;
+                      const display = fmt ? (fmt as (v?: number | null) => string)(raw) : raw ?? '—';
+                      const negative = key === 'negativeAccounts' && (raw ?? 0) > 0;
+                      const utilizationHigh = key === 'utilizationPct' && (raw ?? 0) > 30;
+                      return (
+                        <td key={b.key} className={`px-4 py-2.5 text-center font-semibold ${negative || utilizationHigh ? 'text-red-600 dark:text-red-400' : 'text-zinc-800 dark:text-zinc-200'}`}>{display}</td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {(() => {
+              const utils = BUREAUS.map((b) => data.bureauSummaries?.[b.key as 'equifax']?.utilizationPct).filter((v): v is number => v != null);
+              const maxUtil = utils.length ? Math.max(...utils) : 0;
+              return maxUtil > 30 ? (
+                <p className="border-t border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                  Utilization above 30% drags scores even with perfect payment history. This is factual — paying balances down (not disputing) is what moves it.
+                </p>
+              ) : null;
+            })()}
+          </section>
+        ) : null}
+
+        {/* Personal information comparison — the dispute ammunition table */}
+        {pi ? (
+          <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="mb-4">
+              <h2 className="font-semibold text-black dark:text-white">Personal information — as each bureau reports it</h2>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Differences between bureaus are highlighted. Wrong or outdated personal information is independently disputable — and mismatched identity data is how mixed files and mis-matched accounts happen.
+              </p>
+            </div>
+            {([
+              ['Names', pi.names],
+              ['Birth year', pi.birthYear],
+              ['Addresses', pi.addresses],
+              ['Employers', pi.employers],
+            ] as const).map(([label, list]) =>
+              list?.length ? (
+                <div key={label} className="mb-4">
+                  <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{label}</h3>
+                  <div className="space-y-2">
+                    {list.map((variant, i) => {
+                      const missing = BUREAUS.filter((b) => !variant.bureaus?.map((x) => x.toLowerCase()).some((x) => x.includes(b.key)));
+                      const isMismatch = (list?.length ?? 0) > 1;
+                      return (
+                        <div key={i} className={`flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm ${isMismatch ? 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30' : 'border-zinc-200 dark:border-zinc-800'}`}>
+                          <span className="min-w-0 flex-1 font-medium text-zinc-800 dark:text-zinc-200">{variant.value}</span>
+                          {variant.updated ? <span className="text-xs text-zinc-400">updated {variant.updated}</span> : null}
+                          <span className="flex gap-1">
+                            {BUREAUS.map((b) => {
+                              const has = variant.bureaus?.map((x) => x.toLowerCase()).some((x) => x.includes(b.key));
+                              return <span key={b.key} className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${has ? b.chip : 'bg-zinc-100 text-zinc-400 line-through dark:bg-zinc-800'}`}>{b.label.slice(0, 3).toUpperCase()}</span>;
+                            })}
+                          </span>
+                          {isMismatch ? <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-800 dark:text-amber-100">MISMATCH</span> : null}
+                          {missing.length === 0 && !isMismatch ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700 dark:bg-green-950 dark:text-green-300">CONSISTENT</span> : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null,
+            )}
+            {pi.ssnMasked ? <p className="text-xs text-zinc-500">SSN as reported: {pi.ssnMasked}</p> : null}
+          </section>
+        ) : null}
+
+        {/* Inquiries */}
+        {data.inquiries?.length ? (
+          <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <h2 className="font-semibold text-black dark:text-white">Hard inquiries ({data.inquiries.length})</h2>
+            <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">Only dispute an inquiry if you did not authorize it — disputing legitimate applications is the fastest way to get a dispute flagged frivolous.</p>
+            <div className="mt-3 divide-y divide-zinc-100 dark:divide-zinc-800">
+              {data.inquiries.map((inq, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-3 py-2.5 text-sm">
+                  <span className="min-w-0 flex-1 font-medium text-zinc-800 dark:text-zinc-200">{inq.creditor}</span>
+                  <span className="text-xs text-zinc-500">{inq.date || 'date not printed'}</span>
+                  {inq.bureau ? <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700 dark:bg-sky-950 dark:text-sky-300">{inq.bureau}</span> : null}
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
+        <p className="text-xs leading-5 text-zinc-400">
+          Extraction is automated — verify every figure against the original report before relying on it in a dispute letter. Scores shown are as printed on the imported report; Settle In Peace does not calculate or guarantee score movements.
+        </p>
+      </div>
+    </div>
+  );
+}

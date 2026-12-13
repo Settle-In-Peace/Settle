@@ -4,6 +4,9 @@ import { DisputeLetterType } from './entities/dispute-letter.entity';
 
 export interface ConsumerIdentity {
   fullName: string;
+  /** Generational suffix (Jr., Sr., II, III, IV) — bureaus key on it;
+   *  father/son mixed files are a classic matching failure. */
+  suffix?: string;
   addressLine1: string;
   addressLine2?: string;
   cityStateZip: string;
@@ -46,7 +49,7 @@ function itemBlock(item: DisputeItem): string {
 
 function identityBlock(consumer: ConsumerIdentity): string {
   return [
-    consumer.fullName,
+    consumer.suffix ? `${consumer.fullName}, ${consumer.suffix}` : consumer.fullName,
     consumer.addressLine1,
     consumer.addressLine2 || null,
     consumer.cityStateZip,

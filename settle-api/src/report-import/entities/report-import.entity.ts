@@ -49,6 +49,12 @@ export class ReportImport {
   @Column('jsonb')
   tradelines: ParsedTradeline[];
 
+  /** Pass-2 bureau metadata: scores, personal-info variants per bureau,
+   *  inquiries, per-bureau account summaries. Drives the tri-bureau
+   *  comparison report UI. */
+  @Column('jsonb', { nullable: true, name: 'bureau_data' })
+  bureauData?: Record<string, unknown>;
+
   @Column({ type: 'int', name: 'source_chars' })
   sourceChars: number;
 

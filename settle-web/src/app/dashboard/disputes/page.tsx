@@ -37,6 +37,9 @@ interface DisputeItem {
   reasonCodes: string[];
   siExplanation?: string;
   notes?: string;
+  priorityScore?: number;
+  priorityTier?: 'high' | 'medium' | 'low';
+  priorityRationale?: string;
 }
 
 interface DisputeRound {
@@ -92,6 +95,7 @@ interface DisputeSummary {
 
 interface IdentityForm {
   fullName: string;
+  suffix: string;
   addressLine1: string;
   addressLine2: string;
   cityStateZip: string;
@@ -99,16 +103,78 @@ interface IdentityForm {
   ssnLast4: string;
 }
 
-const STATUS_COLUMNS: { key: string; title: string; statuses: ItemStatus[]; hint: string }[] = [
-  { key: 'identified', title: 'Identified', statuses: ['identified'], hint: 'Review the recommendation' },
-  { key: 'letter_ready', title: 'Letter ready', statuses: ['letter_ready'], hint: 'Print, review, sign' },
-  { key: 'mailed', title: 'Mailed', statuses: ['mailed'], hint: 'Keep receipts' },
-  { key: 'investigating', title: 'Investigating', statuses: ['investigating'], hint: 'Track the response clock' },
-  { key: 'resolved', title: 'Resolved', statuses: ['resolved_deleted', 'resolved_verified', 'resolved_updated', 'no_response'], hint: 'Record what happened' },
+const STATUS_COLUMNS: { key: string; title: string; statuses: ItemStatus[]; hint: string; dot: string; ring: string }[] = [
+  { key: 'identified', title: 'Identified', statuses: ['identified'], hint: 'Click the items you want to dispute', dot: 'bg-blue-500', ring: 'border-t-blue-500' },
+  { key: 'letter_ready', title: 'Letter ready', statuses: ['letter_ready'], hint: 'Print, review, sign', dot: 'bg-violet-500', ring: 'border-t-violet-500' },
+  { key: 'mailed', title: 'Mailed', statuses: ['mailed'], hint: 'Keep receipts', dot: 'bg-amber-500', ring: 'border-t-amber-500' },
+  { key: 'investigating', title: 'Investigating', statuses: ['investigating'], hint: 'Track the response clock', dot: 'bg-orange-500', ring: 'border-t-orange-500' },
+  { key: 'resolved', title: 'Resolved', statuses: ['resolved_deleted', 'resolved_verified', 'resolved_updated', 'no_response'], hint: 'Record what happened', dot: 'bg-emerald-500', ring: 'border-t-emerald-500' },
 ];
+
+const GOAL_OPTIONS: { value: string; label: string; hint: string }[] = [
+  { value: 'home_purchase', label: 'Buy a home', hint: 'mortgage readiness' },
+  { value: 'home_refi', label: 'Refinance my home', hint: 'better rate' },
+  { value: 'auto', label: 'Buy or refinance a car', hint: 'auto lending' },
+  { value: 'business_funding', label: 'Business funding', hint: 'capital access' },
+  { value: 'lower_rates', label: 'Lower my interest rates', hint: 'cheaper credit' },
+  { value: 'rent', label: 'Rent an apartment', hint: 'screening approval' },
+  { value: 'rebuild', label: 'Just rebuild my credit', hint: 'general health' },
+  { value: 'other', label: 'Something else', hint: '' },
+];
+
+const GOAL_TIMELINES: { value: string; label: string }[] = [
+  { value: 'asap', label: 'As soon as possible' },
+  { value: '3-6', label: 'Within 3-6 months' },
+  { value: '6-12', label: 'Within 6-12 months' },
+  { value: 'improving', label: 'No deadline — just improving' },
+];
+
+/** Must match the API's logged consent language verbatim — the consent record
+ *  proves what was on screen. */
+const PARTNER_CONSENT_LANGUAGE =
+  'Optional — I agree Settle In Peace and its partners may contact me about offers related to my goals by phone, text, and email. Consent is not a condition of using the service.';
+
+interface UserGoal {
+  goal: string;
+  timeline?: string;
+  state?: string;
+  partnerContactConsent: boolean;
+}
+
+const TIER_STYLES: Record<string, { badge: string; label: string }> = {
+  high: { badge: 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300', label: 'High priority' },
+  medium: { badge: 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300', label: 'Medium priority' },
+  low: { badge: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300', label: 'Lower priority' },
+};
+
+function typeChipClasses(itemType: string): string {
+  switch (itemType) {
+    case 'collection': return 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300';
+    case 'chargeoff': return 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300';
+    case 'late_payment': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300';
+    case 'medical': return 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300';
+    case 'inquiry': return 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300';
+    case 'public_record': return 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300';
+    default: return 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
+  }
+}
+
+function statusPillClasses(status: string): string {
+  switch (status) {
+    case 'identified': return 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300';
+    case 'letter_ready': return 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300';
+    case 'mailed': return 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300';
+    case 'investigating': return 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300';
+    case 'resolved_deleted': return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300';
+    case 'resolved_verified': return 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300';
+    case 'resolved_updated': return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-950 dark:text-yellow-300';
+    default: return 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
+  }
+}
 
 const emptyIdentity: IdentityForm = {
   fullName: '',
+  suffix: '',
   addressLine1: '',
   addressLine2: '',
   cityStateZip: '',
@@ -152,6 +218,12 @@ export default function DisputesDashboardPage() {
   const [suggestions, setSuggestions] = useState<{ id: string; priority: number; category: string; title: string; body: string; actionLabel?: string; actionHref?: string; evidence?: string }[]>([]);
   const [notice, setNotice] = useState('');
   const [selectedImport, setSelectedImport] = useState('');
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [identityWarning, setIdentityWarning] = useState(false);
+  const [userGoal, setUserGoal] = useState<UserGoal | null>(null);
+  const [goalDraft, setGoalDraft] = useState({ goal: '', timeline: '', state: '', partnerContactConsent: false });
+  const [goalEditing, setGoalEditing] = useState(false);
+  const [goalDismissed, setGoalDismissed] = useState(() => typeof window !== 'undefined' && localStorage.getItem('si_goal_dismissed') === '1');
   const [showAllPositive, setShowAllPositive] = useState(false);
   const autoAnalyzedRef = useRef(false);
   const [identity, setIdentity] = useState<IdentityForm>(emptyIdentity);
@@ -256,6 +328,10 @@ export default function DisputesDashboardPage() {
       const col = STATUS_COLUMNS.find((candidate) => candidate.statuses.includes(item.status)) || STATUS_COLUMNS[0];
       map.get(col.key)?.push(item);
     }
+    // SI priority ranking inside every column — strongest candidates first.
+    for (const list of map.values()) {
+      list.sort((a, b) => (b.priorityScore ?? -1) - (a.priorityScore ?? -1));
+    }
     return map;
   }, [items]);
 
@@ -281,6 +357,64 @@ export default function DisputesDashboardPage() {
     () => items.filter((item) => ['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status)),
     [items],
   );
+
+  // Rank across the whole unresolved inventory — #1 is SI's strongest
+  // candidate regardless of which column the card sits in.
+  const rankById = useMemo(() => {
+    const sorted = [...unresolved].sort((a, b) => (b.priorityScore ?? -1) - (a.priorityScore ?? -1));
+    const map = new Map<string, number>();
+    sorted.forEach((item, index) => map.set(item.id, index + 1));
+    return map;
+  }, [unresolved]);
+
+  // Drop selections for items that are no longer unresolved (deleted/removed).
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const valid = new Set(unresolved.map((item) => item.id));
+      const next = new Set([...prev].filter((id) => valid.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [unresolved]);
+
+  useEffect(() => {
+    if (!isAuthenticated()) return;
+    const api = getAuthenticatedApi();
+    api<UserGoal | null>('/goals', { method: 'GET' })
+      .then((row) => {
+        if (row && row.goal) {
+          setUserGoal(row);
+          setGoalDraft({ goal: row.goal, timeline: row.timeline || '', state: row.state || '', partnerContactConsent: row.partnerContactConsent });
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const saveGoal = async () => {
+    if (!goalDraft.goal) return;
+    await run('goal', async () => {
+      const api = getAuthenticatedApi();
+      const saved = await api<UserGoal>('/goals', { method: 'PUT', body: JSON.stringify(goalDraft) });
+      setUserGoal(saved);
+      setGoalEditing(false);
+      setNotice('Goal saved — SI will tailor guidance to it.');
+    });
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const selectTopPicks = () => {
+    const top = [...unresolved]
+      .sort((a, b) => (b.priorityScore ?? -1) - (a.priorityScore ?? -1))
+      .slice(0, 3)
+      .map((item) => item.id);
+    setSelectedIds(new Set(top));
+  };
   const deletedCount = items.filter((item) => item.status === 'resolved_deleted').length;
   const activeDeadlines = rounds.filter((round) => round.responseDeadline && round.status === 'sent');
   const sprintOrderForRound = (roundId: string) => sprintOrders.find((order) => order.roundId === roundId && !['draft', 'failed'].includes(order.status));
@@ -337,11 +471,20 @@ export default function DisputesDashboardPage() {
     });
   };
 
-  const generatePacket = async () => {
+  const generatePacket = async (skipIdentityWarning = false) => {
     if (!identity.fullName || !identity.addressLine1 || !identity.cityStateZip) {
       setError('Add your name and mailing address before generating letters. They are used only to draft the letters you review.');
       return;
     }
+    // Bureaus match mailed disputes to files largely on DOB + SSN. Letters
+    // without them are routinely discarded as unverifiable — collect before
+    // anything goes out, while still respecting the user's choice to
+    // handwriting-sensitive data onto paper instead of storing it.
+    if (!skipIdentityWarning && (!identity.dateOfBirth.trim() || !identity.ssnLast4.trim())) {
+      setIdentityWarning(true);
+      return;
+    }
+    setIdentityWarning(false);
     // No-lawsuit gate: the acknowledgment screen must appear before the
     // FIRST packet generation. The server also hard-blocks generation
     // without it, so this precheck is a UX nicety, not the boundary.
@@ -372,7 +515,7 @@ export default function DisputesDashboardPage() {
       try {
         const result = await api<{ letters: unknown[] }>(`/disputes/rounds/${round.id}/generate`, {
           method: 'POST',
-          body: JSON.stringify({ consumer: identity, itemIds: unresolved.map((item) => item.id) }),
+          body: JSON.stringify({ consumer: identity, itemIds: unresolved.filter((item) => selectedIds.has(item.id)).map((item) => item.id) }),
         });
         setNotice(`Round ${round.roundNumber} packet drafted: ${result.letters.length} letter${result.letters.length === 1 ? '' : 's'}. Review every word before mailing.`);
       } catch (err) {
@@ -806,20 +949,104 @@ export default function DisputesDashboardPage() {
           </div>
         ) : null}
 
+        {items.length > 0 && !goalDismissed && (!userGoal || goalEditing) ? (
+          <section className="mb-8 rounded-xl border-2 border-emerald-300 bg-gradient-to-br from-emerald-50 to-teal-50 p-5 shadow-sm dark:border-emerald-700 dark:from-emerald-950/40 dark:to-teal-950/30">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-semibold text-black dark:text-white">What are you fixing your credit for?</h2>
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                  Optional — your answer tailors SI&apos;s guidance to your actual goal. A 6-month homebuyer needs a different playbook than someone rebuilding long-term.
+                </p>
+              </div>
+              <button onClick={() => { setGoalDismissed(true); localStorage.setItem('si_goal_dismissed', '1'); }} className="text-xs text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300">Skip</button>
+            </div>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {GOAL_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  onClick={() => setGoalDraft({ ...goalDraft, goal: option.value })}
+                  className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${goalDraft.goal === option.value ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-zinc-300 bg-white text-zinc-700 hover:border-emerald-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300'}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            {goalDraft.goal ? (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  When are you aiming for?
+                  <select value={goalDraft.timeline} onChange={(e) => setGoalDraft({ ...goalDraft, timeline: e.target.value })} className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+                    <option value="">Choose a timeline</option>
+                    {GOAL_TIMELINES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  State (optional)
+                  <input value={goalDraft.state} onChange={(e) => setGoalDraft({ ...goalDraft, state: e.target.value })} placeholder="CA" maxLength={2} className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm uppercase dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+                </label>
+              </div>
+            ) : null}
+            {goalDraft.goal ? (
+              <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-zinc-200 bg-white/70 p-3 dark:border-zinc-700 dark:bg-zinc-900/50">
+                <input type="checkbox" checked={goalDraft.partnerContactConsent} onChange={(e) => setGoalDraft({ ...goalDraft, partnerContactConsent: e.target.checked })} className="mt-0.5 h-4 w-4 accent-emerald-600" />
+                <span className="text-xs leading-5 text-zinc-600 dark:text-zinc-400">{PARTNER_CONSENT_LANGUAGE}</span>
+              </label>
+            ) : null}
+            <div className="mt-4 flex items-center gap-3">
+              <button onClick={saveGoal} disabled={!goalDraft.goal || busy === 'goal'} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                {busy === 'goal' ? 'Saving...' : userGoal ? 'Update my goal' : 'Save my goal'}
+              </button>
+              {userGoal ? <button onClick={() => setGoalEditing(false)} className="text-xs font-medium text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300">Cancel</button> : null}
+            </div>
+          </section>
+        ) : null}
+        {items.length > 0 && userGoal && !goalEditing ? (
+          <div className="mb-6 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 dark:border-emerald-800 dark:bg-emerald-950/40">
+            <span className="text-sm text-emerald-900 dark:text-emerald-200">
+              <span className="font-semibold">Your goal:</span> {GOAL_OPTIONS.find((o) => o.value === userGoal.goal)?.label || userGoal.goal}
+              {userGoal.timeline ? ` · ${GOAL_TIMELINES.find((t) => t.value === userGoal.timeline)?.label}` : ''}
+              {userGoal.state ? ` · ${userGoal.state}` : ''}
+            </span>
+            <button onClick={() => setGoalEditing(true)} className="ml-auto text-xs font-semibold text-emerald-700 hover:text-emerald-900 dark:text-emerald-300">Edit</button>
+          </div>
+        ) : null}
+
         <section id="round-packet" className="mb-8 scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="font-semibold text-black dark:text-white">Round packet generator</h2>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                Enter the identity details bureaus need to match your file. They are inserted into the letters you generate; review every letter before use.
+                Enter the identity details bureaus need to match your file. Then click the items you want to dispute on the cards below — SI ranks them strongest-first, and disputing a few well-chosen items per round is more credible than disputing everything at once. Review every letter before use.
               </p>
             </div>
-            <button onClick={generatePacket} disabled={busy === 'generate' || unresolved.length === 0} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
-              {busy === 'generate' ? 'Drafting...' : `Generate round packet (${unresolved.length} item${unresolved.length === 1 ? '' : 's'})`}
-            </button>
+            <div className="flex flex-col items-start gap-2 lg:items-end">
+              <button onClick={() => void generatePacket()} disabled={busy === 'generate' || selectedIds.size === 0} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50">
+                {busy === 'generate' ? 'Drafting...' : selectedIds.size === 0 ? 'Select items to dispute below' : `Generate round packet (${selectedIds.size} selected)`}
+              </button>
+              {unresolved.length > 0 ? (
+                <button onClick={selectTopPicks} className="text-xs font-semibold text-blue-600 hover:text-blue-500 dark:text-blue-400">
+                  Select SI&apos;s top 3 picks
+                </button>
+              ) : null}
+            </div>
           </div>
+          {identityWarning ? (
+            <div className="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 dark:border-amber-600 dark:bg-amber-950/40">
+              <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Your letters may be discarded without matching details</p>
+              <p className="mt-1 text-sm leading-6 text-amber-800 dark:text-amber-300">
+                Bureaus match mailed disputes to your file largely by date of birth and SSN. Letters missing both are routinely rejected as unverifiable — your round would be wasted. Add them above, or confirm you will write them on the printed letters by hand.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button onClick={() => setIdentityWarning(false)} className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700">I&apos;ll add them above</button>
+                <button onClick={() => void generatePacket(true)} disabled={busy === 'generate'} className="rounded-lg border border-amber-500 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50 dark:text-amber-200 dark:hover:bg-amber-900/40">I&apos;ll write them on the printed letters — continue</button>
+              </div>
+            </div>
+          ) : null}
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
             <input value={identity.fullName} onChange={(e) => setIdentity({ ...identity, fullName: e.target.value })} placeholder="Full name" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
+            <select value={identity.suffix} onChange={(e) => setIdentity({ ...identity, suffix: e.target.value })} aria-label="Name suffix" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+              <option value="">Suffix</option><option>Jr.</option><option>Sr.</option><option>II</option><option>III</option><option>IV</option><option>V</option>
+            </select>
             <input value={identity.addressLine1} onChange={(e) => setIdentity({ ...identity, addressLine1: e.target.value })} placeholder="Street address" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
             <input value={identity.addressLine2} onChange={(e) => setIdentity({ ...identity, addressLine2: e.target.value })} placeholder="Apt/unit" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
             <input value={identity.cityStateZip} onChange={(e) => setIdentity({ ...identity, cityStateZip: e.target.value })} placeholder="City, ST ZIP" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
@@ -877,20 +1104,58 @@ export default function DisputesDashboardPage() {
 
         <section className="grid gap-4 lg:grid-cols-5">
           {STATUS_COLUMNS.map((column) => (
-            <div key={column.key} className="rounded-xl border border-zinc-200 bg-zinc-100/70 p-3 dark:border-zinc-800 dark:bg-zinc-950">
+            <div key={column.key} className={`rounded-xl border border-t-4 border-zinc-200 bg-zinc-100/70 p-3 dark:border-zinc-800 dark:bg-zinc-950 ${column.ring}`}>
               <div className="mb-3 px-1">
-                <h2 className="font-semibold text-black dark:text-white">{column.title}</h2>
+                <h2 className="flex items-center gap-2 font-semibold text-black dark:text-white"><span className={`inline-block h-2.5 w-2.5 rounded-full ${column.dot}`} />{column.title}</h2>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">{column.hint}</p>
               </div>
               <div className="space-y-3">
                 {(grouped.get(column.key) || []).map((item) => (
-                  <article key={item.id} className="rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+                  <article
+                    key={item.id}
+                    onClick={(e) => {
+                      // Whole card is the click target — but never swallow clicks
+                      // meant for the controls inside it.
+                      const target = e.target as HTMLElement;
+                      if (target.closest('input, select, button, summary, details, a, label')) return;
+                      if (['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status)) {
+                        toggleSelected(item.id);
+                      }
+                    }}
+                    className={`rounded-lg border bg-white p-4 shadow-sm transition dark:bg-zinc-900 ${
+                      ['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status) ? 'cursor-pointer' : ''
+                    } ${
+                      selectedIds.has(item.id)
+                        ? 'border-blue-500 ring-2 ring-blue-400/60 dark:border-blue-400'
+                        : 'border-zinc-200 hover:border-blue-300 dark:border-zinc-800 dark:hover:border-blue-700'
+                    }`}
+                  >
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <h3 className="font-semibold text-black dark:text-white">{item.furnisherName}</h3>
-                        <p className="mt-0.5 text-xs uppercase tracking-wide text-zinc-500 dark:text-zinc-400">{item.itemType.replace(/_/g, ' ')}{item.accountLast4 ? ` · •••• ${item.accountLast4}` : ''}</p>
+                      <div className="flex items-start gap-2">
+                        {['identified', 'letter_ready', 'resolved_verified', 'resolved_updated', 'no_response'].includes(item.status) ? (
+                          <input
+                            type="checkbox"
+                            checked={selectedIds.has(item.id)}
+                            onChange={() => toggleSelected(item.id)}
+                            aria-label={`Include ${item.furnisherName} in the next round packet`}
+                            className="mt-1 h-4 w-4 cursor-pointer accent-blue-600"
+                          />
+                        ) : null}
+                        <div>
+                          <h3 className="font-semibold text-black dark:text-white">
+                            {rankById.get(item.id) ? <span className="mr-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{rankById.get(item.id)}</span> : null}
+                            {item.furnisherName}
+                          </h3>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${typeChipClasses(item.itemType)}`}>{item.itemType.replace(/_/g, ' ')}</span>
+                            {item.accountLast4 ? <span className="text-[11px] text-zinc-500 dark:text-zinc-400">•••• {item.accountLast4}</span> : null}
+                            {item.priorityTier ? (
+                              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${TIER_STYLES[item.priorityTier]?.badge || ''}`}>{TIER_STYLES[item.priorityTier]?.label}</span>
+                            ) : null}
+                          </div>
+                        </div>
                       </div>
-                      <span className="rounded-full bg-zinc-100 px-2 py-1 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">{statusLabel(item.status)}</span>
+                      <span className={`rounded-full px-2 py-1 text-[11px] font-semibold ${statusPillClasses(item.status)}`}>{statusLabel(item.status)}</span>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-2 text-xs text-zinc-600 dark:text-zinc-400">
                       <div><dt className="font-medium text-zinc-500">Balance</dt><dd>{money(item.balance)}</dd></div>
@@ -899,6 +1164,9 @@ export default function DisputesDashboardPage() {
                     </dl>
                     <details className="mt-3 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
                       <summary className="cursor-pointer font-semibold">SI recommendation: {strategyLabel(item.strategy)}</summary>
+                      {item.priorityRationale ? (
+                        <p className={`mt-1 font-semibold ${item.priorityTier === 'high' ? 'text-red-700 dark:text-red-300' : item.priorityTier === 'medium' ? 'text-yellow-800 dark:text-yellow-300' : 'text-green-700 dark:text-green-300'}`}>{item.priorityRationale}</p>
+                      ) : null}
                       <p className="mt-1">{item.siExplanation}</p>
                       {item.reasonCodes?.length ? <p className="mt-2 text-[11px] uppercase tracking-wide">Reason codes: {item.reasonCodes.join(', ')}</p> : null}
                     </details>

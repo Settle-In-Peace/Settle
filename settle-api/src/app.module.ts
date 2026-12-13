@@ -106,6 +106,7 @@ import { NurtureModule } from './nurture/nurture.module';
 import { EsignModule } from './esign/esign.module';
 import { SkiptraceModule } from './skiptrace/skiptrace.module';
 import { WebAuthnModule } from './webauthn/webauthn.module';
+import { GoalsModule } from './goals/goals.module';
 import { SeatsModule } from './seats/seats.module';
 import { DisputesModule } from './disputes/disputes.module';
 import { CfpbModule } from './cfpb/cfpb.module';
@@ -324,6 +325,7 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
     EsignModule,
     SkiptraceModule,
     WebAuthnModule,
+    GoalsModule,
     SeatsModule,
     DisputesModule,
     SprintMailModule,

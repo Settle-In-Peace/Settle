@@ -472,7 +472,7 @@ export default function SettingsPage() {
                   className="w-full px-3 py-2 border border-zinc-300 dark:border-zinc-700 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-500"
                 />
                 <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                  Email cannot be changed
+                  To change your email, contact help@settleinpeace.com — we verify your identity first for account security
                 </p>
               </div>
               <div>

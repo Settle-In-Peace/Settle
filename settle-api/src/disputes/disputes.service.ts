@@ -250,6 +250,76 @@ function recommend(input: {
   };
 }
 
+/**
+ * SI priority ranking — rule-based, explainable, no outcome promises.
+ * Two inputs: how much damage the item class does (severity) and how strong
+ * the consumer's factual position is (grounds). Goodwill is capped low
+ * because it is a favor request on facts the user accepts as accurate —
+ * the weakest lever, however negative the item. The point of the ranking is
+ * to focus early rounds on the strongest items instead of shotgun-disputing
+ * everything at once, which bureaus can dismiss as frivolous.
+ */
+interface Priority {
+  score: number;
+  tier: 'high' | 'medium' | 'low';
+  rationale: string;
+}
+
+function scorePriority(input: {
+  itemType: DisputeItemType;
+  strategy: DisputeStrategy;
+  reasonCodes: string[];
+  balance?: number | null;
+}): Priority {
+  const severity: Record<DisputeItemType, number> = {
+    [DisputeItemType.COLLECTION]: 58,
+    [DisputeItemType.CHARGEOFF]: 54,
+    [DisputeItemType.PUBLIC_RECORD]: 54,
+    [DisputeItemType.MEDICAL]: 48,
+    [DisputeItemType.LATE_PAYMENT]: 34,
+    [DisputeItemType.INQUIRY]: 18,
+    [DisputeItemType.OTHER]: 28,
+  };
+  let score = severity[input.itemType] ?? 28;
+  const factors: string[] = [];
+  const codes = input.reasonCodes || [];
+
+  if (codes.includes('outdated')) {
+    score += 20;
+    factors.push('near or past the seven-year reporting window');
+  }
+  if (codes.includes('never_mine') || codes.includes('unauthorized')) {
+    score += 18;
+    factors.push('you say it may not be yours');
+  }
+  if (codes.includes('inaccurate_balance') || codes.includes('inaccurate_dates') || codes.includes('inaccurate_payment_history')) {
+    score += 10;
+    factors.push('you dispute the reported facts');
+  }
+  const balance = input.balance ?? 0;
+  if (balance >= 10000) {
+    score += 10;
+    factors.push('large reported balance');
+  } else if (balance >= 1000) {
+    score += 5;
+  }
+
+  if (input.strategy === DisputeStrategy.GOODWILL) {
+    // A goodwill request concedes the facts are accurate — it is a favor,
+    // not a dispute right, so it can never outrank factual grounds.
+    score = Math.min(score, 45);
+    if (!factors.length) factors.push('goodwill is a request for leniency, not a dispute right');
+  }
+
+  score = Math.max(5, Math.min(99, score));
+  const tier: Priority['tier'] = score >= 65 ? 'high' : score >= 40 ? 'medium' : 'low';
+  const typeLabel = input.itemType.replace(/_/g, ' ');
+  const rationale = factors.length
+    ? `${typeLabel[0].toUpperCase()}${typeLabel.slice(1)} — ${factors.slice(0, 2).join('; ')}.`
+    : `${typeLabel[0].toUpperCase()}${typeLabel.slice(1)} — standard verification grounds.`;
+  return { score, tier, rationale };
+}
+
 @Injectable()
 export class DisputesService {
   constructor(
@@ -264,7 +334,14 @@ export class DisputesService {
   ) {}
 
   listItems(userId: string) {
-    return this.itemsRepo.find({ where: { userId }, order: { updatedAt: 'DESC' } });
+    // Priority-ranked: strongest dispute candidates surface first. NULLS LAST
+    // keeps unscored legacy rows below scored ones rather than floating on top.
+    return this.itemsRepo
+      .createQueryBuilder('item')
+      .where('item.user_id = :userId', { userId })
+      .orderBy('item.priority_score', 'DESC', 'NULLS LAST')
+      .addOrderBy('item.updated_at', 'DESC')
+      .getMany();
   }
 
   async createItem(userId: string, input: ManualDisputeInput) {
@@ -285,6 +362,15 @@ export class DisputesService {
       siExplanation: analysis.explanation,
       notes: input.notes,
     });
+    const priority = scorePriority({
+      itemType: entity.itemType,
+      strategy: entity.strategy,
+      reasonCodes: entity.reasonCodes,
+      balance: entity.balance,
+    });
+    entity.priorityScore = priority.score;
+    entity.priorityTier = priority.tier;
+    entity.priorityRationale = priority.rationale;
     return this.itemsRepo.save(entity);
   }
 
@@ -324,6 +410,15 @@ export class DisputesService {
     item.reasonCodes = input.userAssertion || input.paymentStatus || input.statusText ? refreshed.reasonCodes : item.reasonCodes;
     if (!input.strategy) item.strategy = refreshed.strategy;
     item.siExplanation = refreshed.explanation;
+    const priority = scorePriority({
+      itemType: item.itemType,
+      strategy: item.strategy,
+      reasonCodes: item.reasonCodes,
+      balance: item.balance,
+    });
+    item.priorityScore = priority.score;
+    item.priorityTier = priority.tier;
+    item.priorityRationale = priority.rationale;
     return this.itemsRepo.save(item);
   }
 
@@ -457,15 +552,33 @@ export class DisputesService {
         existing.reasonCodes = rec.reasonCodes;
         existing.siExplanation = rec.explanation;
       }
+      const priority = scorePriority({
+        itemType: existing.itemType,
+        strategy: existing.strategy,
+        reasonCodes: existing.reasonCodes,
+        balance: existing.balance,
+      });
+      existing.priorityScore = priority.score;
+      existing.priorityTier = priority.tier;
+      existing.priorityRationale = priority.rationale;
       return this.itemsRepo.save(existing);
     }
 
+    const priority = scorePriority({
+      itemType: rec.itemType,
+      strategy: rec.strategy,
+      reasonCodes: rec.reasonCodes,
+      balance: values.balance,
+    });
     return this.itemsRepo.save(this.itemsRepo.create({
       ...values,
       userId,
       strategy: rec.strategy,
       reasonCodes: rec.reasonCodes,
       siExplanation: rec.explanation,
+      priorityScore: priority.score,
+      priorityTier: priority.tier,
+      priorityRationale: priority.rationale,
       status: DisputeItemStatus.IDENTIFIED,
     }));
   }
