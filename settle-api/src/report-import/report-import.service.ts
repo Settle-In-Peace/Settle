@@ -219,6 +219,7 @@ export class ReportImportService {
     // Pass 2: bureau-level metadata (scores, personal info variants,
     // inquiries, per-bureau summaries). Best-effort — the tradelines are the
     // import; a metadata failure must never break it.
+    const extractionMeta: Record<string, string> = {};
     try {
       const bureauData = await this.llm.chatJson<Record<string, unknown>>(
         [
@@ -229,8 +230,13 @@ export class ReportImportService {
       );
       if (bureauData && Object.keys(bureauData).length) {
         record.bureauData = bureauData as never;
+        extractionMeta.pass2 = 'ok';
+      } else {
+        extractionMeta.pass2 = 'empty';
+        this.logger.warn('bureau-metadata extraction returned empty (non-fatal)');
       }
     } catch (err) {
+      extractionMeta.pass2 = `failed: ${(err as Error).message?.slice(0, 200)}`;
       this.logger.warn(`bureau-metadata extraction failed (non-fatal): ${(err as Error).message}`);
     }
 
@@ -246,10 +252,16 @@ export class ReportImportService {
       );
       if (matrix && Array.isArray((matrix as { accounts?: unknown[] }).accounts)) {
         record.bureauData = { ...(record.bureauData || {}), accountMatrix: matrix.accounts } as never;
+        extractionMeta.pass3 = `ok:${(matrix as { accounts: unknown[] }).accounts.length}`;
+      } else {
+        extractionMeta.pass3 = 'empty';
+        this.logger.warn('account-matrix extraction returned no accounts (non-fatal)');
       }
     } catch (err) {
+      extractionMeta.pass3 = `failed: ${(err as Error).message?.slice(0, 200)}`;
       this.logger.warn(`account-matrix extraction failed (non-fatal): ${(err as Error).message}`);
     }
+    record.bureauData = { ...(record.bureauData || {}), _meta: { ...extractionMeta, at: new Date().toISOString() } } as never;
     if (record.bureauData && Object.keys(record.bureauData).length) {
       await this.importsRepo.save(record);
     }

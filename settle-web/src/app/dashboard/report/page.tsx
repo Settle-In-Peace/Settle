@@ -60,6 +60,8 @@ interface DiffResult {
   scoreDelta?: Record<string, { before: number; after: number; delta: number }>;
 }
 
+interface ExtractionMeta { pass2?: string; pass3?: string; at?: string }
+
 interface ImportRecord {
   id: string;
   bureau: string;
@@ -243,6 +245,33 @@ export default function CreditReportPage() {
           </div>
           <Link href="/report-import" className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-300">Import a fresher report →</Link>
         </div>
+
+        {/* Extraction health — never let a silent failure look like missing data */}
+        {(() => {
+          const meta = (record?.bureauData as { _meta?: ExtractionMeta } | undefined)?._meta;
+          const hasScores = !!(record?.bureauData?.scores?.equifax || record?.bureauData?.scores?.experian || record?.bureauData?.scores?.transunion);
+          const hasMatrix = Array.isArray((record?.bureauData as { accountMatrix?: unknown[] } | undefined)?.accountMatrix);
+          if (!record) return null;
+          if (!meta) {
+            return (
+              <div className="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                This import predates bureau-level extraction — scores, the personal-info comparison, and the account matrix are unavailable for it. <a href="/report-import" className="font-semibold underline">Re-import your PDF</a> to unlock them.
+              </div>
+            );
+          }
+          const failures: string[] = [];
+          if (meta.pass2 && meta.pass2 !== 'ok') failures.push(`bureau details (${meta.pass2.startsWith('failed') ? 'extraction error' : 'empty result'})`);
+          if (meta.pass3 && !meta.pass3.startsWith('ok')) failures.push(`account matrix (${meta.pass3.startsWith('failed') ? 'extraction error' : 'empty result'})`);
+          if (meta.pass2 === 'ok' && meta.pass3?.startsWith('ok') && !hasScores && !hasMatrix) {
+            failures.push('the extractor ran but found no bureau-level fields in this PDF — it may not be a tri-merge report');
+          }
+          if (!failures.length) return null;
+          return (
+            <div className="mb-6 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+              <span className="font-semibold">Partial extraction:</span> {failures.join('; ')}. Your tradelines imported fine — this only affects the comparison views. {meta.pass2?.startsWith('failed') || meta.pass3?.startsWith('failed') ? 'Extraction errors are usually temporary capacity on the free analysis tier — ' : ''}<a href="/report-import" className="font-semibold underline">re-import the PDF</a> to retry.
+            </div>
+          );
+        })()}
 
         {/* Score trend — points accumulate with each re-import */}
         {(() => {
