@@ -635,6 +635,14 @@ export class DisputesService {
         existing.reasonCodes = rec.reasonCodes;
         existing.siExplanation = rec.explanation;
       }
+      // Notes carry the cross-bureau contradiction verbatim — the §611 letter
+      // builds its centerpiece paragraph from them — so they must refresh on
+      // re-analysis, not just at creation. Tradeline-sourced notes are
+      // system-generated; user-entered context on manual items never passes
+      // through this path.
+      if (values.notes && values.notes !== existing.notes) {
+        existing.notes = values.notes;
+      }
       const priority = scorePriority({
         itemType: existing.itemType,
         strategy: existing.strategy,
