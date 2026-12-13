@@ -70,6 +70,7 @@ import { AddDebtAccountLast41700000000071 } from './1700000000071-AddDebtAccount
 import { AddDisputeItemPriority1700000000072 } from './1700000000072-AddDisputeItemPriority';
 import { CreateUserGoals1700000000073 } from './1700000000073-CreateUserGoals';
 import { AddImportBureauData1700000000074 } from './1700000000074-AddImportBureauData';
+import { AddPersonalInfoItemType1700000000075 } from './1700000000075-AddPersonalInfoItemType';
 import { CreateSmsAlertTables1700000000065 } from './1700000000065-CreateSmsAlertTables';
 
 type MigrationConstructor = new () => MigrationInterface;
@@ -146,6 +147,7 @@ const migrations: MigrationConstructor[] = [
   AddDisputeItemPriority1700000000072,
   CreateUserGoals1700000000073,
   AddImportBureauData1700000000074,
+  AddPersonalInfoItemType1700000000075,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

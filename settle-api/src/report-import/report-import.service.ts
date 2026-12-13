@@ -93,6 +93,34 @@ Rules:
 - Inquiries: hard inquiries only, with the bureau each appears on.
 - Numbers: strip $ and commas.`;
 
+/**
+ * Pass-3 extraction — per-account tri-bureau matrix. Tri-merge reports print
+ * each tradeline once per bureau with DIFFERENT masks, spellings, conditions
+ * and balances; those mismatches are factual-dispute ammunition, so they are
+ * extracted as a compact per-bureau matrix rather than flattened away.
+ * Compact keys keep 55+ accounts inside the output-token budget.
+ */
+const MATRIX_EXTRACTION_SYSTEM = `You are a credit-report tri-bureau comparison extraction engine. You receive raw text from a tri-merge credit report and return strict JSON only — no commentary.
+
+Output shape:
+{
+  "accounts": [
+    {
+      "name": string,                 // canonical creditor name
+      "eq": { "n": string|null, "m": string|null, "c": string|null, "b": number|null } | null,
+      "exp": { same shape } | null,
+      "tu": { same shape } | null
+    }
+  ]
+}
+
+Key meanings per bureau object: n = creditor name AS PRINTED by that bureau, m = masked account number as printed, c = account CONDITION as printed (OPEN/CLOSED/DEROG etc), b = balance in dollars or null. Bureau value is null when that bureau does not report the account.
+
+Rules:
+- One row per unique account — match accounts across bureaus even when names/masks differ slightly (bureaus abbreviate differently); use the printed masks and dates to match.
+- Never invent values; if a field is not printed use null.
+- Extract ALL accounts however many there are — do not stop early.`;
+
 /** Map credit-report account types onto the debts table's enum-ish types. */
 function mapDebtType(accountType: string): string {
   const t = (accountType || '').toLowerCase();
@@ -199,10 +227,29 @@ export class ReportImportService {
       );
       if (bureauData && Object.keys(bureauData).length) {
         record.bureauData = bureauData as never;
-        await this.importsRepo.save(record);
       }
     } catch (err) {
       this.logger.warn(`bureau-metadata extraction failed (non-fatal): ${(err as Error).message}`);
+    }
+
+    // Pass 3: per-account tri-bureau matrix. Independent best-effort pass —
+    // heaviest output of the three, so isolated to fail alone.
+    try {
+      const matrix = await this.llm.chatJson<Record<string, unknown>>(
+        [
+          { role: 'system', content: MATRIX_EXTRACTION_SYSTEM },
+          { role: 'user', content: `Credit report text:\n\n${source}` },
+        ],
+        { maxTokens: 12_000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId, providerHint: 'gemini-free' },
+      );
+      if (matrix && Array.isArray((matrix as { accounts?: unknown[] }).accounts)) {
+        record.bureauData = { ...(record.bureauData || {}), accountMatrix: matrix.accounts } as never;
+      }
+    } catch (err) {
+      this.logger.warn(`account-matrix extraction failed (non-fatal): ${(err as Error).message}`);
+    }
+    if (record.bureauData && Object.keys(record.bureauData).length) {
+      await this.importsRepo.save(record);
     }
 
     return {

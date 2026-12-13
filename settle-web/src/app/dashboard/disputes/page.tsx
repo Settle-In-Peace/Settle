@@ -155,6 +155,7 @@ function typeChipClasses(itemType: string): string {
     case 'medical': return 'bg-pink-100 text-pink-700 dark:bg-pink-950 dark:text-pink-300';
     case 'inquiry': return 'bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300';
     case 'public_record': return 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300';
+    case 'personal_info': return 'bg-teal-100 text-teal-700 dark:bg-teal-950 dark:text-teal-300';
     default: return 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300';
   }
 }

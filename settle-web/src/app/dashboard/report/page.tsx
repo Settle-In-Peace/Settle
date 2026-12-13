@@ -40,6 +40,12 @@ interface BureauData {
     ssnMasked?: string | null;
   };
   inquiries?: { creditor: string; date?: string | null; bureau?: string | null; type?: string | null }[];
+  accountMatrix?: {
+    name: string;
+    eq?: { n?: string | null; m?: string | null; c?: string | null; b?: number | null } | null;
+    exp?: { n?: string | null; m?: string | null; c?: string | null; b?: number | null } | null;
+    tu?: { n?: string | null; m?: string | null; c?: string | null; b?: number | null } | null;
+  }[];
   bureauSummaries?: { equifax?: BureauSummary; experian?: BureauSummary; transunion?: BureauSummary };
 }
 
@@ -120,6 +126,42 @@ export default function CreditReportPage() {
   const router = useRouter();
   const [record, setRecord] = useState<ImportRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [disputing, setDisputing] = useState('');
+  const [disputedKeys, setDisputedKeys] = useState<Set<string>>(new Set());
+  const [disputeNotice, setDisputeNotice] = useState('');
+
+  const bureauCanonical = (raw: string): string | null => {
+    const v = (raw || '').toLowerCase();
+    if (v.includes('equifax') || v.includes('efx')) return 'equifax';
+    if (v.includes('experian') || v.includes('exp')) return 'experian';
+    if (v.includes('transunion') || v.includes('tu') || v.includes('tuc')) return 'transunion';
+    return null;
+  };
+
+  const disputeVariant = async (field: string, variant: InfoVariant, key: string) => {
+    setDisputing(key);
+    setDisputeNotice('');
+    try {
+      const api = getAuthenticatedApi();
+      const bureaus = (variant.bureaus || []).map(bureauCanonical).filter((b): b is string => Boolean(b));
+      const fieldLabel = field === 'Addresses' ? 'address' : field === 'Names' ? 'name' : field === 'Birth year' ? 'birth year' : 'employer';
+      await api('/disputes/items', {
+        method: 'POST',
+        body: JSON.stringify({
+          furnisherName: variant.value,
+          itemType: 'personal_info',
+          bureaus: bureaus.length ? bureaus : undefined,
+          notes: `The consumer reports that the following personal identifying information is inaccurate or outdated as printed: ${fieldLabel} entry "${variant.value}"${bureaus.length ? `, reported by ${bureaus.join(', ')}` : ''}. The consumer's correct current identifying information appears in the letterhead of this letter. Please verify, correct, or delete the inaccurate entry.`,
+        }),
+      });
+      setDisputedKeys((prev) => new Set([...prev, key]));
+      setDisputeNotice('Added to your dispute inventory — review it in the workspace.');
+    } catch {
+      setDisputeNotice('Could not add the item — it may already be in your inventory.');
+    } finally {
+      setDisputing('');
+    }
+  };
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -287,6 +329,17 @@ export default function CreditReportPage() {
                           </span>
                           {isMismatch ? <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-800 dark:text-amber-100">MISMATCH</span> : null}
                           {missing.length === 0 && !isMismatch ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700 dark:bg-green-950 dark:text-green-300">CONSISTENT</span> : null}
+                          {disputedKeys.has(`${label}-${i}`) ? (
+                            <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">IN DISPUTE INVENTORY ✓</span>
+                          ) : (
+                            <button
+                              onClick={() => void disputeVariant(label, variant, `${label}-${i}`)}
+                              disabled={disputing === `${label}-${i}`}
+                              className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                            >
+                              {disputing === `${label}-${i}` ? 'Adding…' : 'Dispute this'}
+                            </button>
+                          )}
                         </div>
                       );
                     })}
@@ -295,6 +348,65 @@ export default function CreditReportPage() {
               ) : null,
             )}
             {pi.ssnMasked ? <p className="text-xs text-zinc-500">SSN as reported: {pi.ssnMasked}</p> : null}
+            {disputeNotice ? (
+              <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 dark:bg-blue-950/40 dark:text-blue-200">
+                {disputeNotice} <Link href="/dashboard/disputes" className="underline">Open workspace →</Link>
+              </p>
+            ) : null}
+          </section>
+        ) : null}
+
+        {/* Per-account tri-bureau matrix — mismatches are dispute ammunition */}
+        {data.accountMatrix?.length ? (
+          <section className="mb-8 rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="p-5 pb-3">
+              <h2 className="font-semibold text-black dark:text-white">Accounts across bureaus ({data.accountMatrix.length})</h2>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                How each bureau prints each account — name, masked number, condition, balance. Amber cells differ between bureaus: a field two bureaus agree on but the third reports differently is exactly what a factual dispute targets.
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[760px] text-xs">
+                <thead>
+                  <tr className="border-y border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950/60">
+                    <th className="px-3 py-2 text-left font-semibold text-zinc-500">Account</th>
+                    {BUREAUS.map((b) => <th key={b.key} className={`px-3 py-2 text-center font-bold ${b.color}`}>{b.label}</th>)}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+                  {data.accountMatrix.map((account, i) => {
+                    const cells = [account.eq, account.exp, account.tu];
+                    const conditions = cells.map((c) => (c?.c || '').toUpperCase()).filter(Boolean);
+                    const condMismatch = new Set(conditions).size > 1;
+                    const balances = cells.map((c) => c?.b).filter((v): v is number => v != null);
+                    const balMismatch = new Set(balances.map((v) => Math.round(v))).size > 1;
+                    const derog = conditions.some((c) => c.includes('DEROG'));
+                    return (
+                      <tr key={i} className={derog ? 'bg-red-50/60 dark:bg-red-950/20' : ''}>
+                        <td className="px-3 py-2.5 font-semibold text-zinc-800 dark:text-zinc-200">{account.name}</td>
+                        {cells.map((cell, j) => (
+                          <td key={j} className="px-3 py-2.5 text-center">
+                            {!cell ? (
+                              <span className="rounded bg-zinc-100 px-1.5 py-0.5 font-bold text-zinc-400 dark:bg-zinc-800">not reported</span>
+                            ) : (
+                              <div className="space-y-0.5">
+                                <p className="font-medium text-zinc-700 dark:text-zinc-300">{cell.n || '—'}</p>
+                                <p className="text-zinc-400">{cell.m || '—'}</p>
+                                <p className={`font-bold ${condMismatch ? 'rounded bg-amber-100 px-1 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' : ''} ${(cell.c || '').toUpperCase().includes('DEROG') ? 'text-red-600 dark:text-red-400' : 'text-zinc-600 dark:text-zinc-400'}`}>{cell.c || '—'}</p>
+                                <p className={`${balMismatch ? 'rounded bg-amber-100 px-1 font-semibold text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' : 'text-zinc-500'}`}>{cell.b != null ? money(cell.b) : '—'}</p>
+                              </div>
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="border-t border-zinc-100 px-5 py-3 text-[11px] leading-5 text-zinc-400 dark:border-zinc-800">
+              Automated extraction from the report text — verify against the original PDF before citing a mismatch in a letter.
+            </p>
           </section>
         ) : null}
 

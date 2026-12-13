@@ -14,6 +14,7 @@ export enum DisputeItemType {
   PUBLIC_RECORD = 'public_record',
   MEDICAL = 'medical',
   INQUIRY = 'inquiry',
+  PERSONAL_INFO = 'personal_info',
   OTHER = 'other',
 }
 

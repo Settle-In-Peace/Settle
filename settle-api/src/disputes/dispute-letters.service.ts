@@ -119,6 +119,30 @@ export class DisputeLettersService {
     const recipient = BUREAU_ADDRESSES[key];
     if (!recipient) throw new BadRequestException('fcra611 letters require bureau equifax, experian, or transunion');
     const reasons = item.reasonCodes?.length ? item.reasonCodes.join(', ') : 'inaccurate or incomplete reporting';
+
+    // Personal-information corrections are their own dispute species: the
+    // subject matter is the file's identifying data itself, not a tradeline.
+    // Wrong/outdated identity data is the mechanism behind mixed files, and
+    // §1681i obligates the bureau to investigate it like anything else.
+    if (item.itemType === ('personal_info' as never)) {
+      return `${this.heading(consumer, recipient, 'Dispute of inaccurate personal identifying information')}To whom it may concern:
+
+I am disputing the accuracy of personal identifying information appearing in my consumer report and requesting an investigation under the Fair Credit Reporting Act, 15 U.S.C. § 1681i(a).
+
+${item.notes?.trim() || `The following identifying information is inaccurate or outdated as reported: ${item.furnisherName}.`}
+
+Accurate identifying information matters because mismatched names, addresses, and birth data cause accounts belonging to other consumers to be merged into files, and cause my own accounts to fail to match. Please verify the identifying information you maintain and report, correct any information that is inaccurate, and delete any information that cannot be verified or is obsolete.
+
+This is a dispute of specific reported information, not a general complaint. Please provide me with the results of your reinvestigation and an updated copy of my consumer report within the time required by law.
+
+Enclosures: copy of government-issued identification; copy of proof of current address; copy of the relevant credit-report page showing the information disputed, if available.
+
+Sincerely,
+
+${consumer.fullName}
+${certifiedInstructions(key)}`;
+    }
+
     return `${this.heading(consumer, recipient, `Dispute of inaccurate or incomplete information — ${item.furnisherName}`)}To whom it may concern:
 
 I am disputing information appearing in my consumer report and requesting an investigation under the Fair Credit Reporting Act, 15 U.S.C. § 1681i(a). Please investigate the following item:

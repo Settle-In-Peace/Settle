@@ -241,6 +241,16 @@ function recommend(input: {
     };
   }
 
+  if (type === DisputeItemType.PERSONAL_INFO) {
+    reasons.add('identity_data_mismatch');
+    return {
+      itemType: type,
+      strategy: DisputeStrategy.FACTUAL_DISPUTE,
+      reasonCodes: [...reasons],
+      explanation: 'Wrong or outdated personal information is independently disputable under FCRA §611 — and mismatched names, addresses, or birth data are how accounts from other people end up merged into a file. The recommended step is a factual correction request: the bureau must verify the identifying information it reports and correct or delete what it cannot verify.',
+    };
+  }
+
   reasons.add('inaccurate_or_incomplete');
   return {
     itemType: type,
@@ -278,6 +288,7 @@ function scorePriority(input: {
     [DisputeItemType.MEDICAL]: 48,
     [DisputeItemType.LATE_PAYMENT]: 34,
     [DisputeItemType.INQUIRY]: 18,
+    [DisputeItemType.PERSONAL_INFO]: 42,
     [DisputeItemType.OTHER]: 28,
   };
   let score = severity[input.itemType] ?? 28;
