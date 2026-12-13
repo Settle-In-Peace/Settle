@@ -29,6 +29,9 @@ export class Debt {
   @Column({ type: 'varchar', length: 50, default: 'active' })
   status!: string; // active, settled, in_progress, default
 
+  @Column({ type: 'varchar', length: 4, nullable: true, name: 'account_last4' })
+  accountLast4?: string;
+
   @Column({ type: 'text', nullable: true })
   notes?: string;
 

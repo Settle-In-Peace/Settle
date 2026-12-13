@@ -14,7 +14,7 @@ import { Type } from 'class-transformer';
 export class ParseReportDto {
   /** Plain text extracted from the credit-report PDF (client-side). */
   @IsString()
-  @MaxLength(200_000)
+  @MaxLength(420_000)
   text!: string;
 
   @IsOptional()
@@ -46,6 +46,12 @@ export class ConfirmTradelineDto {
   @IsOptional()
   @IsString()
   notes?: string;
+
+  /** Masked account number as printed (e.g. '****9439') — the account-identity
+   *  key that separates genuinely distinct accounts sharing a creditor name. */
+  @IsOptional()
+  @IsString()
+  accountNumberMasked?: string | null;
 }
 
 export class ConfirmImportDto {

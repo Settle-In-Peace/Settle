@@ -164,15 +164,38 @@ export class ReportImportService {
     const record = await this.importsRepo.findOne({ where: { id: importId, userId } });
     if (!record) throw new NotFoundException('Import not found');
 
+    // Idempotency: a confirm that already completed returns its original
+    // result instead of creating a second copy of every debt (double-clicks
+    // and retried requests were a confirmed source of duplicate rows).
+    if (record.confirmedAt && record.confirmResult) {
+      return { ...record.confirmResult, total: selected.length, idempotent: true };
+    }
+
+    const last4Of = (masked?: string | null): string =>
+      (masked || '').replace(/\D/g, '').slice(-4);
+    // Account identity = creditor + last-4. Creditor-only matching collapses
+    // genuinely distinct accounts that share a furnisher name (two Capital One
+    // cards, two Care Credit tradelines); the last-4 separates them. Rows
+    // without a last-4 fall back to creditor+type+balance — still tighter than
+    // name-alone, which was merging distinct accounts in both directions.
+    const keyFor = (creditor: string, last4: string, type?: string | null, balance?: number | null): string => {
+      const c = creditor.trim().toLowerCase();
+      if (last4) return `${c}|${last4}`;
+      return `${c}|${(type || '').toLowerCase()}|${Number(balance ?? 0).toFixed(2)}`;
+    };
+
     const existing = await this.debtsRepo.find({ where: { userId } });
-    const existingNames = new Map(existing.map((d) => [d.creditor.trim().toLowerCase(), d]));
+    const existingKeys = new Map(
+      existing.map((d) => [keyFor(d.creditor, d.accountLast4 || '', d.type, d.balance), d]),
+    );
 
     let created = 0;
     const skipped: string[] = [];
 
     for (const t of selected) {
-      const key = t.creditor.trim().toLowerCase();
-      const prior = existingNames.get(key);
+      const last4 = last4Of(t.accountNumberMasked);
+      const key = keyFor(t.creditor, last4, t.accountType, t.balance);
+      const prior = existingKeys.get(key);
       if (prior) {
         // Refresh balance on the existing record rather than duplicating the debt.
         if (t.balance != null && Number(t.balance) !== Number(prior.balance)) {
@@ -188,7 +211,7 @@ export class ReportImportService {
         t.accountType ? `reported type: ${t.accountType}` : null,
         t.notes || null,
       ].filter(Boolean);
-      await this.debtsRepo.save(
+      const row = await this.debtsRepo.save(
         this.debtsRepo.create({
           userId,
           creditor: t.creditor.slice(0, 100),
@@ -196,9 +219,11 @@ export class ReportImportService {
           originalBalance: t.originalAmount ?? undefined,
           type: mapDebtType(t.accountType),
           status: 'active',
+          accountLast4: last4 || undefined,
           notes: notesParts.join('; '),
         }),
       );
+      existingKeys.set(key, row);
       created += 1;
     }
 
