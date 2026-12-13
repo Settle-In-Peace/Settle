@@ -107,6 +107,13 @@ function inferType(input: {
   if (text.includes('collection')) return DisputeItemType.COLLECTION;
   if (text.includes('charge') || text.includes('charged off') || text.includes('charge-off')) return DisputeItemType.CHARGEOFF;
   if (text.includes('late') || text.includes('delinquent') || text.includes('30 days') || text.includes('60 days') || text.includes('90 days')) return DisputeItemType.LATE_PAYMENT;
+  // DEROG is the bureaus' canonical negative-condition flag (tri-merge
+  // reports print it as the account CONDITION, not in the type or payment
+  // status). Without this, derog-coded accounts that aren't explicitly
+  // labeled collection/charge-off/late — e.g. a factoring-company entry
+  // like Midland reporting as type OTHER — fall through and vanish from
+  // the negative inventory entirely.
+  if (text.includes('derog') || text.includes('unpaid')) return DisputeItemType.CHARGEOFF;
   return DisputeItemType.OTHER;
 }
 

@@ -10,7 +10,10 @@ import { ReferralPartnersService } from '../referral-partners/referral-partners.
 import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
 import { Optional } from '@nestjs/common';
 
-const MAX_SOURCE_CHARS = 150_000;
+// Tri-merge reports with full creditor-contact directories flatten to
+// 150-300k chars. Gemini flash-lite's context absorbs this easily; the
+// extraction instructions already exclude those sections from OUTPUT.
+const MAX_SOURCE_CHARS = 400_000;
 // Credit-report extraction is a long-form JSON generation job. The shared
 // si-gateway's free upstreams routinely exceed the generic 20s LLM timeout,
 // so this workflow gets a longer explicit budget (same production setting
