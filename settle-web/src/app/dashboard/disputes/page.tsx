@@ -1180,18 +1180,18 @@ export default function DisputesDashboardPage() {
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span className="truncate font-semibold text-black dark:text-white">{item.furnisherName}</span>
-                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${typeChipClasses(item.itemType)}`}>{item.itemType.replace(/_/g, ' ')}</span>
+                                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{item.itemType.replace(/_/g, ' ')}</span>
                                 {item.accountLast4 ? <span className="text-[11px] text-zinc-500 dark:text-zinc-400">•••• {item.accountLast4}</span> : null}
                                 {item.priorityTier ? (
                                   <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TIER_STYLES[item.priorityTier]?.badge || ''}`}>{TIER_STYLES[item.priorityTier]?.label}</span>
                                 ) : null}
                               </div>
-                              <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
-                                {strategyLabel(item.strategy)} · {item.bureaus?.join(', ') || 'all bureaus'}
-                              </p>
+                              {item.priorityRationale ? (
+                                <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">{item.priorityRationale}</p>
+                              ) : null}
                             </div>
+                            <span className="hidden shrink-0 text-xs font-medium text-zinc-500 dark:text-zinc-400 md:inline">{strategyLabel(item.strategy)}</span>
                             <span className="shrink-0 text-sm font-semibold text-zinc-700 dark:text-zinc-200">{money(item.balance)}</span>
-                            <span className={`hidden shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold sm:inline ${statusPillClasses(item.status)}`}>{statusLabel(item.status)}</span>
                             <button
                               onClick={() => toggleExpanded(item.id)}
                               aria-label={expanded ? 'Collapse details' : 'Expand details'}
