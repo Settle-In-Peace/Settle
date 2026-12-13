@@ -108,6 +108,7 @@ import { SkiptraceModule } from './skiptrace/skiptrace.module';
 import { WebAuthnModule } from './webauthn/webauthn.module';
 import { SeatsModule } from './seats/seats.module';
 import { DisputesModule } from './disputes/disputes.module';
+import { CfpbModule } from './cfpb/cfpb.module';
 import { DisputeItem } from './disputes/entities/dispute-item.entity';
 import { DisputeRound } from './disputes/entities/dispute-round.entity';
 import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
@@ -283,6 +284,7 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
     DebtsModule,
     ReliefPathsModule,
     ReportImportModule,
+    CfpbModule,
     ReferralPartnersModule,
     ProvidersModule,
     LeadsModule,
