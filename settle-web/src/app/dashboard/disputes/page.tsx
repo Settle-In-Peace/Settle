@@ -149,6 +149,7 @@ export default function DisputesDashboardPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [selectedImport, setSelectedImport] = useState('');
+  const [showAllPositive, setShowAllPositive] = useState(false);
   const autoAnalyzedRef = useRef(false);
   const [identity, setIdentity] = useState<IdentityForm>(emptyIdentity);
   const [manual, setManual] = useState({
@@ -482,6 +483,18 @@ export default function DisputesDashboardPage() {
           Educational software only — not legal advice and not a credit-repair service. Review each letter for factual accuracy before sending. Letters and outcomes you save are stored in your account so you can track rounds and export or print your own records.
         </div>
 
+        {unresolved.length > 0 && rounds.length === 0 ? (
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-blue-200 bg-gradient-to-r from-blue-600 to-blue-800 p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-blue-900">
+            <div>
+              <p className="font-bold">Your inventory is ready — {unresolved.length} item{unresolved.length === 1 ? '' : 's'} analyzed</p>
+              <p className="mt-1 text-sm text-blue-100">Next step: fill in your identity details and generate the round-1 letter packet. Review every letter before use.</p>
+            </div>
+            <a href="#round-packet" className="shrink-0 rounded-lg bg-white px-5 py-2.5 text-center text-sm font-bold text-blue-700 hover:bg-blue-50">
+              Go to packet generator ↓
+            </a>
+          </div>
+        ) : null}
+
         {(error || notice) && (
           <div className={`mb-6 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'}`}>
             {error || notice}
@@ -521,7 +534,8 @@ export default function DisputesDashboardPage() {
           // Legacy parses capped at 50k source chars AND 4k output tokens —
           // real reports truncated silently (missing whole account sections).
           // Anything imported before the parser upgrade is suspect.
-          const parseSuspect = (latestImport.sourceChars ?? 0) >= 49_000;
+          const chars = latestImport.sourceChars ?? 0;
+          const parseSuspect = (chars >= 49_900 && chars <= 50_100) || chars >= 149_900;
           const renderRow = (t: ReportTradeline, i: number) => {
             const neg = isNegativeTradeline(t);
             return (
@@ -623,8 +637,16 @@ export default function DisputesDashboardPage() {
                   <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Positive &amp; other accounts ({positive.length})</h3>
                 </div>
                 <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-                  {positive.map(renderRow)}
+                  {(showAllPositive ? positive : positive.slice(0, 6)).map(renderRow)}
                 </ul>
+                {positive.length > 6 ? (
+                  <button
+                    onClick={() => setShowAllPositive(!showAllPositive)}
+                    className="w-full border-t border-zinc-100 px-5 py-2.5 text-center text-xs font-semibold text-blue-600 hover:bg-zinc-50 dark:border-zinc-800 dark:text-blue-400 dark:hover:bg-zinc-950"
+                  >
+                    {showAllPositive ? 'Show fewer' : `Show all ${positive.length} accounts`}
+                  </button>
+                ) : null}
               </div>
 
               <div className="border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
@@ -676,7 +698,7 @@ export default function DisputesDashboardPage() {
           </form>
         </section>
 
-        <section className="mb-8 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <section id="round-packet" className="mb-8 scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h2 className="font-semibold text-black dark:text-white">Round packet generator</h2>
@@ -767,11 +789,11 @@ export default function DisputesDashboardPage() {
                       <div><dt className="font-medium text-zinc-500">Reported</dt><dd>{dateLabel(item.dateReported)}</dd></div>
                       <div className="col-span-2"><dt className="font-medium text-zinc-500">Bureaus</dt><dd>{item.bureaus?.join(', ') || 'All bureaus'}</dd></div>
                     </dl>
-                    <div className="mt-3 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
-                      <p className="font-semibold">SI recommendation: {strategyLabel(item.strategy)}</p>
+                    <details className="mt-3 rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-900 dark:bg-blue-950/40 dark:text-blue-100">
+                      <summary className="cursor-pointer font-semibold">SI recommendation: {strategyLabel(item.strategy)}</summary>
                       <p className="mt-1">{item.siExplanation}</p>
                       {item.reasonCodes?.length ? <p className="mt-2 text-[11px] uppercase tracking-wide">Reason codes: {item.reasonCodes.join(', ')}</p> : null}
-                    </div>
+                    </details>
                     <label className="mt-3 block text-xs font-medium text-zinc-500 dark:text-zinc-400">
                       Strategy
                       <select value={item.strategy} onChange={(e) => updateStrategy(item, e.target.value as Strategy)} className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
