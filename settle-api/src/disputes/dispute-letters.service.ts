@@ -120,6 +120,14 @@ export class DisputeLettersService {
     if (!recipient) throw new BadRequestException('fcra611 letters require bureau equifax, experian, or transunion');
     const reasons = item.reasonCodes?.length ? item.reasonCodes.join(', ') : 'inaccurate or incomplete reporting';
 
+    // Cross-bureau contradiction is the centerpiece of the dispute when it
+    // exists — two contradictory entries cannot both be accurate, which is a
+    // factual defect the bureau must resolve regardless of payment history.
+    const mismatchMatch = item.notes?.match(/cross-bureau (payment status mismatch|account condition mismatch): ([^\n]+)/);
+    const mismatchParagraph = mismatchMatch
+      ? `The reporting of this account is internally contradictory across the nationwide consumer reporting agencies: ${mismatchMatch[2].trim()}. These entries cannot all be accurate. I am disputing the accuracy of the negative reporting on that basis and request that you verify the correct account status and payment history with the furnisher's account-level records, and correct or delete any reporting that cannot be verified as accurate.\n\n`
+      : '';
+
     // Personal-information corrections are their own dispute species: the
     // subject matter is the file's identifying data itself, not a tradeline.
     // Wrong/outdated identity data is the mechanism behind mixed files, and
@@ -149,7 +157,7 @@ I am disputing information appearing in my consumer report and requesting an inv
 
 ${itemBlock(item)}
 
-Disputed data fields: furnisher identification, account status, balance, payment history, dates associated with the account, and completeness of the reported account information. Reason codes identified during my review: ${reasons}.
+${mismatchParagraph}Disputed data fields: furnisher identification, account status, balance, payment history, dates associated with the account, and completeness of the reported account information. Reason codes identified during my review: ${reasons}.
 
 This is a dispute of specific reported information, not a general complaint. Please verify each data field with the furnisher rather than treating the account as accurate merely because it appears in your system. If any portion cannot be verified as accurate and complete, please correct or delete that portion as required by the FCRA. Please also update the item if the furnisher verifies different information from what is currently reported.
 

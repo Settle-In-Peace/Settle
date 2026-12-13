@@ -471,7 +471,8 @@ export class DisputesService {
     if (body.importId) {
       const report = await this.importsRepo.findOne({ where: { id: body.importId, userId } });
       if (!report) throw new NotFoundException('report import not found');
-      analyzed.push(...await this.analyzeTradelines(userId, report.tradelines || [], report.bureau, report.id));
+      const matrix = (report.bureauData as { accountMatrix?: unknown[] } | undefined)?.accountMatrix;
+      analyzed.push(...await this.analyzeTradelines(userId, report.tradelines || [], report.bureau, report.id, matrix));
     }
 
     if (Array.isArray(body.tradelines) && body.tradelines.length) {
@@ -501,7 +502,66 @@ export class DisputesService {
     };
   }
 
-  private async analyzeTradelines(userId: string, tradelines: ParsedTradeline[], bureau?: string, sourceImportId?: string): Promise<DisputeItem[]> {
+  /**
+   * Cross-bureau mismatch detection — the strongest factual-dispute signal a
+   * tri-merge report contains. When one bureau prints CURRENT and another
+   * prints LATE/COLLECTION for the same account, both cannot be accurate:
+   * the item upgrades from goodwill (a favor) to a factual dispute (a right),
+   * and the letter quotes the mismatch verbatim.
+   */
+  private findMatrixRow(matrix: unknown[], creditor: string, last4?: string): Record<string, { n?: string; m?: string; c?: string; p?: string; b?: number } | null> | null {
+    const norm = (v: string) => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const target = norm(creditor);
+    for (const row of matrix as Record<string, unknown>[]) {
+      const name = norm(String(row?.name || ''));
+      if (!name) continue;
+      const nameHit = name.includes(target) || target.includes(name) || name === target;
+      if (!nameHit) {
+        // bureau-printed names often abbreviate — check those too
+        const perBureau = ['eq', 'exp', 'tu'].map((k) => norm(String((row?.[k] as { n?: string } | null)?.n || '')));
+        if (!perBureau.some((bn) => bn && (bn.includes(target) || target.includes(bn)))) continue;
+      }
+      if (last4) {
+        const masks = ['eq', 'exp', 'tu'].map((k) => String((row?.[k] as { m?: string } | null)?.m || '').replace(/\D/g, '').slice(-4));
+        // a mask mismatch does not rule out the row — bureaus print different
+        // masks for the same account — but a matching mask confirms identity
+        if (!masks.includes(last4) && !nameHit) continue;
+      }
+      return row as Record<string, { n?: string; m?: string; c?: string; p?: string; b?: number } | null>;
+    }
+    return null;
+  }
+
+  private mismatchEscalation(row: Record<string, { c?: string; p?: string } | null>): { detail: string } | null {
+    const labels: Record<string, string> = { eq: 'Equifax', exp: 'Experian', tu: 'TransUnion' };
+    const statuses: { bureau: string; value: string }[] = [];
+    const conditions: { bureau: string; value: string }[] = [];
+    for (const key of ['eq', 'exp', 'tu']) {
+      const cell = row[key];
+      if (!cell) continue;
+      if (cell.p) statuses.push({ bureau: labels[key], value: cell.p });
+      if (cell.c) conditions.push({ bureau: labels[key], value: cell.c });
+    }
+    const negative = (v: string) => /late|past due|collection|charge|derog/i.test(v);
+    const current = (v: string) => /^current/i.test(v.trim());
+    // payment-status contradiction: at least one bureau says current while
+    // another reports late/collection — both cannot be accurate.
+    if (statuses.length >= 2 && statuses.some((x) => current(x.value)) && statuses.some((x) => negative(x.value))) {
+      return { detail: 'payment status mismatch: ' + statuses.map((x) => `${x.bureau} reports "${x.value}"`).join('; ') };
+    }
+    // otherwise, any disagreement between bureaus on payment status or
+    // condition is still a factual-verification lever, though weaker.
+    const uniq = (arr: { value: string }[]) => new Set(arr.map((x) => x.value.trim().toUpperCase())).size;
+    if (statuses.length >= 2 && uniq(statuses) > 1) {
+      return { detail: 'payment status mismatch: ' + statuses.map((x) => `${x.bureau} reports "${x.value}"`).join('; ') };
+    }
+    if (conditions.length >= 2 && uniq(conditions) > 1 && conditions.some((x) => negative(x.value))) {
+      return { detail: 'account condition mismatch: ' + conditions.map((x) => `${x.bureau} reports "${x.value}"`).join('; ') };
+    }
+    return null;
+  }
+
+  private async analyzeTradelines(userId: string, tradelines: ParsedTradeline[], bureau?: string, sourceImportId?: string, accountMatrix?: unknown[]): Promise<DisputeItem[]> {
     const analyzed: DisputeItem[] = [];
     const bureaus = normalizeBureau(bureau);
     for (const tradeline of tradelines || []) {
@@ -512,7 +572,7 @@ export class DisputesService {
         paymentStatus: tradeline.paymentStatus,
       });
       if (!this.isNegativeCandidate(itemType, tradeline)) continue;
-      const rec = recommend({
+      let rec = recommend({
         itemType,
         balance: tradeline.balance,
         dateOpened: parseDate(tradeline.dateOpened),
@@ -520,6 +580,18 @@ export class DisputesService {
         paymentStatus: tradeline.paymentStatus,
         statusText: tradeline.status,
       });
+      const last4 = tradeline.accountNumberMasked?.replace(/\D/g, '').slice(-4) || undefined;
+      const matrixRow = accountMatrix?.length ? this.findMatrixRow(accountMatrix, tradeline.creditor, last4) : null;
+      const mismatch = matrixRow ? this.mismatchEscalation(matrixRow) : null;
+      if (mismatch) {
+        const upgraded = rec.strategy !== DisputeStrategy.FACTUAL_DISPUTE;
+        rec = {
+          ...rec,
+          strategy: DisputeStrategy.FACTUAL_DISPUTE,
+          reasonCodes: [...new Set([...rec.reasonCodes, 'cross_bureau_mismatch'])],
+          explanation: `The bureaus disagree with each other on this account — ${mismatch.detail}. Both cannot be accurate, which makes this a factual dispute under FCRA §611 regardless of what you remember: the letter quotes the contradiction and requires the bureau to verify which reporting is correct. ${upgraded ? 'This overrides the goodwill approach — never ask for a favor when the reporting itself is contradictory.' : ''}`.trim(),
+        };
+      }
       analyzed.push(await this.upsertAnalyzedItem(userId, {
         furnisherName: tradeline.creditor.trim(),
         accountLast4: tradeline.accountNumberMasked?.replace(/\D/g, '').slice(-4) || undefined,
@@ -528,7 +600,7 @@ export class DisputesService {
         balance: tradeline.balance ?? undefined,
         dateOpened: parseDate(tradeline.dateOpened),
         lastPaymentDate: parseDate(tradeline.lastPaymentDate),
-        notes: `Imported status: ${tradeline.status || 'not printed'}; payment status: ${tradeline.paymentStatus || 'not printed'}`,
+        notes: `Imported status: ${tradeline.status || 'not printed'}; payment status: ${tradeline.paymentStatus || 'not printed'}${mismatch ? ` — cross-bureau ${mismatch.detail}` : ''}`,
         sourceImportId,
       }, rec));
     }

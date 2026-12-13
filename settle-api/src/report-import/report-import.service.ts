@@ -107,14 +107,16 @@ Output shape:
   "accounts": [
     {
       "name": string,                 // canonical creditor name
-      "eq": { "n": string|null, "m": string|null, "c": string|null, "b": number|null } | null,
+      "eq": { "n": string|null, "m": string|null, "c": string|null, "p": string|null, "b": number|null } | null,
       "exp": { same shape } | null,
       "tu": { same shape } | null
     }
   ]
 }
 
-Key meanings per bureau object: n = creditor name AS PRINTED by that bureau, m = masked account number as printed, c = account CONDITION as printed (OPEN/CLOSED/DEROG etc), b = balance in dollars or null. Bureau value is null when that bureau does not report the account.
+Key meanings per bureau object: n = creditor name AS PRINTED by that bureau, m = masked account number as printed, c = account CONDITION as printed (OPEN/CLOSED/DEROG etc), p = PAYMENT STATUS as printed (CURRENT, LATE 30/60/90 DAYS, OVER 120 DAYS PAST DUE, COLLECTION, CHARGE-OFF etc), b = balance in dollars or null. Bureau value is null when that bureau does not report the account.
+
+CROSS-BUREAU PAYMENT-STATUS ACCURACY IS THE POINT OF THIS EXTRACTION. When one bureau prints CURRENT and another prints LATE or COLLECTION for the same account, both cannot be correct — capture each bureau's printed value faithfully and never average or merge them.
 
 Rules:
 - One row per unique account — match accounts across bureaus even when names/masks differ slightly (bureaus abbreviate differently); use the printed masks and dates to match.
