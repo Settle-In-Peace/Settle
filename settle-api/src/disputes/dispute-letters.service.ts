@@ -38,15 +38,25 @@ function accountLabel(item: DisputeItem): string {
   return item.accountLast4 ? `account ending in ${item.accountLast4}` : 'the account identified below';
 }
 
+/** pg returns `date` columns as JS Date objects at runtime even though the
+ *  entity types declare string — printing either form raw leaks machine
+ *  gibberish ("Wed Mar 01 2023 00:00:00 GMT+0000…") into a formal letter. */
+function letterDate(value?: string | Date | null): string | null {
+  if (!value) return null;
+  const d = value instanceof Date ? value : new Date(/T/.test(value) ? value : `${value}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
+
 function itemBlock(item: DisputeItem): string {
   return [
     `Furnisher / creditor: ${item.furnisherName}`,
     `Account identifier: ${item.accountLast4 ? `ending in ${item.accountLast4}` : 'not available — please use the identifying information in this letter'}`,
     `Item type: ${item.itemType.replace(/_/g, ' ')}`,
     `Reported balance: ${money(item.balance)}`,
-    item.dateReported ? `Date reported: ${item.dateReported}` : null,
-    item.dateOpened ? `Date opened: ${item.dateOpened}` : null,
-    item.lastPaymentDate ? `Last payment date: ${item.lastPaymentDate}` : null,
+    item.dateReported ? `Date reported: ${letterDate(item.dateReported)}` : null,
+    item.dateOpened ? `Date opened: ${letterDate(item.dateOpened)}` : null,
+    item.lastPaymentDate ? `Last payment date: ${letterDate(item.lastPaymentDate)}` : null,
   ].filter(Boolean).join('\n');
 }
 
@@ -193,7 +203,7 @@ export class DisputeLettersService {
     const key = (bureau || '').toLowerCase();
     const recipient = BUREAU_ADDRESSES[key];
     if (!recipient) throw new BadRequestException('fcra611 letters require bureau equifax, experian, or transunion');
-    const reasons = item.reasonCodes?.length ? item.reasonCodes.join(', ') : 'inaccurate or incomplete reporting';
+    const reasons = item.reasonCodes?.length ? item.reasonCodes.map((code) => code.replace(/_/g, ' ')).join(', ') : 'inaccurate or incomplete reporting';
 
     // Cross-bureau contradiction is the centerpiece of the dispute when it
     // exists — two contradictory entries cannot both be accurate, which is a
