@@ -121,6 +121,34 @@ const FURNISHER_ALIASES: [RegExp, string][] = [
   [/^boa\b/i, 'bank of america'],
 ];
 
+/** Curated fallback directory of major-furnisher credit-reporting dispute
+ *  addresses, each verified against the issuer's own published disclosure
+ *  (Dec 2026): Synchrony cardholder disclosure, capitalone.com help center,
+ *  Apple Card Customer Agreement, Citi cardmember agreement, TD Bank consumer
+ *  dispute form, midlandcredit.com, Chase/scorevera. Used ONLY when the
+ *  consumer's own report directory yields no match — the report's directory
+ *  is fresher by construction. The letter footer still instructs the consumer
+ *  to verify the address before mailing, because issuers rotate lockboxes. */
+const STATIC_FURNISHER_DIRECTORY: { pattern: RegExp; contact: CreditorContact }[] = [
+  { pattern: /target/i, contact: { name: 'Target Card Services (TD Bank USA, N.A.)', address: 'Target Card Services\nP.O. Box 673\nMinneapolis, MN 55440-0673' } },
+  { pattern: /^jpmcb\b|jpmorgan chase/i, contact: { name: 'JPMorgan Chase Bank, N.A.', address: 'Card Services\nP.O. Box 15298\nWilmington, DE 19850' } },
+  { pattern: /^syncb\b|synchrony/i, contact: { name: 'Synchrony Bank', address: 'Credit Bureau Disputes\nP.O. Box 965036\nOrlando, FL 32896-5036' } },
+  { pattern: /capital one/i, contact: { name: 'Capital One', address: 'P.O. Box 31293\nSalt Lake City, UT 84131-1293' } },
+  { pattern: /citicards|citibank|\bciti\b/i, contact: { name: 'Citibank', address: 'Citi Brands Credit Bureau Disputes\nP.O. Box 6241\nSioux Falls, SD 57117' } },
+  { pattern: /apple card|gs bank|goldman sachs/i, contact: { name: 'Goldman Sachs Bank USA (Apple Card)', address: 'Lockbox 6112\nP.O. Box 7247\nPhiladelphia, PA 19170-6112' } },
+  { pattern: /bank of america/i, contact: { name: 'Bank of America', address: 'Attn: Credit Bureau Services\nP.O. Box 982238\nEl Paso, TX 79998' } },
+  { pattern: /\btd bank/i, contact: { name: 'TD Bank', address: 'Credit Disputes\nP.O. Box 71466\nPhiladelphia, PA 19176-1466' } },
+  { pattern: /midland/i, contact: { name: 'Midland Credit Management, Inc.', address: 'P.O. Box 939069\nSan Diego, CA 92193' } },
+];
+
+function matchStaticFurnisher(furnisherName: string): CreditorContact | null {
+  if (!furnisherName) return null;
+  for (const entry of STATIC_FURNISHER_DIRECTORY) {
+    if (entry.pattern.test(furnisherName)) return entry.contact;
+  }
+  return null;
+}
+
 export function matchCreditorContact(furnisherName: string, contacts: CreditorContact[]): CreditorContact | null {
   if (!furnisherName || !contacts?.length) return null;
   let expanded = furnisherName;
@@ -167,7 +195,7 @@ export class DisputeLettersService {
 
   generate(type: DisputeLetterType, item: DisputeItem, consumer: ConsumerIdentity, bureau?: string, roundNumber = 1, creditorContacts?: CreditorContact[]): string {
     this.validateIdentity(consumer);
-    const contact = creditorContacts?.length ? matchCreditorContact(item.furnisherName, creditorContacts) : null;
+    const contact = (creditorContacts?.length ? matchCreditorContact(item.furnisherName, creditorContacts) : null) ?? matchStaticFurnisher(item.furnisherName);
     switch (type) {
       case DisputeLetterType.FCRA611:
         return this.fcra611(item, consumer, bureau);

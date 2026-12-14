@@ -625,16 +625,33 @@ export class DisputesService {
   }
 
   private async upsertAnalyzedItem(userId: string, values: Partial<DisputeItem>, rec: Recommendation): Promise<DisputeItem> {
-    const existing = await this.itemsRepo
+    // Extraction variance across imports truncates or re-cases furnisher names
+    // ("Midland Credit Manag" vs "Midland Credit Management") — an exact-lower
+    // match would duplicate the item on every re-import. Normalize: strip
+    // non-alphanumerics, then treat exact-match OR one-being-a-prefix-of-the-
+    // other (truncation) as the same furnisher. Truncation tolerance is only
+    // applied alongside the same last-4 + item type, so cross-furnisher false
+    // merges are vanishingly unlikely.
+    const norm = (v?: string) => (v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const target = norm(values.furnisherName);
+    const candidates = await this.itemsRepo
       .createQueryBuilder('item')
       .where('item.user_id = :userId', { userId })
-      .andWhere('lower(item.furnisher_name) = lower(:name)', { name: values.furnisherName })
       .andWhere('item.item_type = :type', { type: rec.itemType })
       .andWhere('coalesce(item.account_last4, :blank) = coalesce(:last4, :blank)', {
         last4: values.accountLast4 || null,
         blank: '',
       })
-      .getOne();
+      .getMany();
+    const existing = candidates.find((item) => {
+      const cand = norm(item.furnisherName);
+      if (!cand || !target) return false;
+      if (cand === target) return true;
+      // prefix tolerance only for meaningful names — a two-letter stub must
+      // never merge distinct furnishers
+      if (cand.length < 4 || target.length < 4) return false;
+      return cand.startsWith(target) || target.startsWith(cand);
+    });
 
     if (existing) {
       existing.bureaus = [...new Set([...(existing.bureaus || []), ...(values.bureaus || [])])];
