@@ -136,7 +136,7 @@ function normalizeDobVariant(value?: string): string | null {
  * (RANCHO CUCAMONGA) can't be split reliably without a gazetteer, so when in
  * doubt we take fewer words — the user reviews the prefill anyway.
  */
-function parseReportAddressLine(line: string): { line1: string; line2: string; cityStateZip: string } | null {
+function parseReportAddressLine(line: string): { line1: string; line2: string; city: string; state: string; zip: string } | null {
   const m = line.trim().match(/^(\d[\w\s.]*)\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/);
   if (!m) return null;
   let street = m[1].trim();
@@ -151,7 +151,9 @@ function parseReportAddressLine(line: string): { line1: string; line2: string; c
   return {
     line1: line1.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()),
     line2,
-    cityStateZip: `${city.charAt(0)}${city.slice(1).toLowerCase()}, ${m[3]} ${m[4]}`,
+    city: city.charAt(0) + city.slice(1).toLowerCase(),
+    state: m[3],
+    zip: m[4],
   };
 }
 
@@ -209,6 +211,11 @@ interface IdentityForm {
   suffix: string;
   addressLine1: string;
   addressLine2: string;
+  city: string;
+  state: string;
+  zip: string;
+  /** Composed "City, ST ZIP" — what the letters and API consume. Persisted
+   *  for backward compatibility with saves that predate the split fields. */
   cityStateZip: string;
   dateOfBirth: string;
   ssnLast4: string;
@@ -284,11 +291,20 @@ function statusPillClasses(status: string): string {
   }
 }
 
+const US_STATES = [
+  'AL','AK','AZ','AR','CA','CO','CT','DE','DC','FL','GA','HI','ID','IL','IN','IA','KS','KY','LA','ME',
+  'MD','MA','MI','MN','MS','MO','MT','NE','NV','NH','NJ','NM','NY','NC','ND','OH','OK','OR','PA','RI',
+  'SC','SD','TN','TX','UT','VT','VA','WA','WV','WI','WY','PR','GU','VI','AS','MP',
+];
+
 const emptyIdentity: IdentityForm = {
   fullName: '',
   suffix: '',
   addressLine1: '',
   addressLine2: '',
+  city: '',
+  state: '',
+  zip: '',
   cityStateZip: '',
   dateOfBirth: '',
   ssnLast4: '',
@@ -398,7 +414,7 @@ export default function DisputesDashboardPage() {
             if (dob) { next.dateOfBirth = dob; break; }
           }
         }
-        if (!next.addressLine1 || !next.cityStateZip) {
+        if (!next.addressLine1 || !next.city || !next.state || !next.zip) {
           const variant = pickReportAddress(pi);
           if (variant) {
             if (variant.street && variant.city && variant.state && variant.zip) {
@@ -407,7 +423,9 @@ export default function DisputesDashboardPage() {
                 next.addressLine1 = titleCase(variant.street);
                 if (variant.unit && !next.addressLine2) next.addressLine2 = variant.unit;
               }
-              if (!next.cityStateZip) next.cityStateZip = `${titleCase(variant.city)}, ${variant.state} ${variant.zip}`;
+              if (!next.city) next.city = titleCase(variant.city);
+              if (!next.state) next.state = variant.state;
+              if (!next.zip) next.zip = variant.zip;
             } else if (variant.value) {
               const parsed = parseReportAddressLine(variant.value);
               if (parsed) {
@@ -415,7 +433,9 @@ export default function DisputesDashboardPage() {
                   next.addressLine1 = parsed.line1;
                   if (parsed.line2 && !next.addressLine2) next.addressLine2 = parsed.line2;
                 }
-                if (!next.cityStateZip) next.cityStateZip = parsed.cityStateZip;
+                if (!next.city) next.city = parsed.city;
+                if (!next.state) next.state = parsed.state;
+                if (!next.zip) next.zip = parsed.zip;
               }
             }
           }
@@ -471,6 +491,14 @@ export default function DisputesDashboardPage() {
       parsed = savedIdentity ? JSON.parse(savedIdentity) : {};
     } catch {
       parsed = {};
+    }
+    // Migrate saves that predate the split fields: parse "City, ST ZIP"
+    // into parts so the user never retypes anything.
+    if (parsed.cityStateZip && !parsed.city && !parsed.state && !parsed.zip) {
+      const m = parsed.cityStateZip.match(/^(.+?),\s*([A-Za-z]{2})\s+(\d{5}(?:-\d{4})?)$/);
+      if (m) {
+        parsed = { ...parsed, city: m[1].trim(), state: m[2].toUpperCase(), zip: m[3] };
+      }
     }
     setIdentity({
       ...emptyIdentity,
@@ -688,9 +716,14 @@ export default function DisputesDashboardPage() {
     return dt.getMonth() === mo - 1 && dt.getDate() === dy;
   };
 
+  const composedCityStateZip = [identity.city.trim(), identity.state.trim(), identity.zip.trim()].every(Boolean)
+    ? `${identity.city.trim()}, ${identity.state.trim().toUpperCase()} ${identity.zip.trim()}`
+    : '';
+  const zipValid = /^\d{5}(-\d{4})?$/.test(identity.zip.trim());
+
   const generatePacket = async (skipIdentityWarning = false) => {
-    if (!identity.fullName || !identity.addressLine1 || !identity.cityStateZip) {
-      setError('Add your name and mailing address before generating letters. They are used only to draft the letters you review.');
+    if (!identity.fullName || !identity.addressLine1 || !identity.city.trim() || !identity.state.trim() || !zipValid) {
+      setError('Add your name and full mailing address — street, city, state, and a 5-digit ZIP — before generating letters. They are used only to draft the letters you review.');
       return;
     }
     // Bureaus match mailed disputes to files largely on DOB + SSN. Letters
@@ -716,7 +749,7 @@ export default function DisputesDashboardPage() {
       return;
     }
     await run('generate', async () => {
-      localStorage.setItem('si_dispute_identity', JSON.stringify(identity));
+      localStorage.setItem('si_dispute_identity', JSON.stringify({ ...identity, cityStateZip: composedCityStateZip }));
       const api = getAuthenticatedApi();
       let round: DisputeRound;
       try {
@@ -732,7 +765,7 @@ export default function DisputesDashboardPage() {
       try {
         const result = await api<{ letters: unknown[] }>(`/disputes/rounds/${round.id}/generate`, {
           method: 'POST',
-          body: JSON.stringify({ consumer: identity, itemIds: unresolved.filter((item) => selectedIds.has(item.id)).map((item) => item.id) }),
+          body: JSON.stringify({ consumer: { ...identity, cityStateZip: composedCityStateZip }, itemIds: unresolved.filter((item) => selectedIds.has(item.id)).map((item) => item.id) }),
         });
         setNotice(`Round ${round.roundNumber} packet drafted: ${result.letters.length} letter${result.letters.length === 1 ? '' : 's'}. Review every word before mailing.`);
       } catch (err) {
@@ -1173,7 +1206,12 @@ export default function DisputesDashboardPage() {
             </select>
             <input value={identity.addressLine1} onChange={(e) => setIdentity({ ...identity, addressLine1: e.target.value })} placeholder="Street address" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
             <input value={identity.addressLine2} onChange={(e) => setIdentity({ ...identity, addressLine2: e.target.value })} placeholder="Apt/unit" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
-            <input value={identity.cityStateZip} onChange={(e) => setIdentity({ ...identity, cityStateZip: e.target.value })} placeholder="City, ST ZIP" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
+            <input value={identity.city} onChange={(e) => setIdentity({ ...identity, city: e.target.value })} placeholder="City" aria-label="City" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
+            <select value={identity.state} onChange={(e) => setIdentity({ ...identity, state: e.target.value })} aria-label="State" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
+              <option value="">State</option>
+              {US_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
+            </select>
+            <input maxLength={10} inputMode="numeric" value={identity.zip} onChange={(e) => setIdentity({ ...identity, zip: e.target.value.replace(/[^\d-]/g, '').slice(0, 10) })} placeholder="ZIP" aria-label="ZIP code" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
             <input inputMode="numeric" value={identity.dateOfBirth} onChange={(e) => setIdentity({ ...identity, dateOfBirth: formatDob(e.target.value) })} placeholder="DOB — MM/DD/YYYY *" aria-label="Date of birth, required" aria-required="true" className={`rounded-lg border bg-white px-3 py-2 text-sm dark:bg-zinc-950 dark:text-white lg:col-span-2 ${identityWarning && !dobValid(identity.dateOfBirth) ? 'border-red-400 dark:border-red-600' : 'border-zinc-300 dark:border-zinc-700'}`} />
             <input maxLength={4} inputMode="numeric" value={identity.ssnLast4} onChange={(e) => setIdentity({ ...identity, ssnLast4: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="SSN last 4 *" aria-label="SSN last four, required" aria-required="true" className={`rounded-lg border bg-white px-3 py-2 text-sm dark:bg-zinc-950 dark:text-white lg:col-span-2 ${identityWarning && identity.ssnLast4.trim().length !== 4 ? 'border-red-400 dark:border-red-600' : 'border-zinc-300 dark:border-zinc-700'}`} />
           </div>

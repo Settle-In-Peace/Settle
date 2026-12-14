@@ -116,14 +116,22 @@ function senderFromSavedIdentity() {
       fullName?: string;
       addressLine1?: string;
       addressLine2?: string;
+      city?: string;
+      state?: string;
+      zip?: string;
       cityStateZip?: string;
     };
-    if (!saved.fullName || !saved.addressLine1 || !saved.cityStateZip) return undefined;
+    // Identity fields split into city/state/zip in Dec 2026 — compose the
+    // single line the mailer expects, falling back to the legacy saved value.
+    const composed = [saved.city, saved.state, saved.zip].every((s) => s?.trim())
+      ? `${saved.city!.trim()}, ${saved.state!.trim().toUpperCase()} ${saved.zip!.trim()}`
+      : (saved.cityStateZip || '');
+    if (!saved.fullName || !saved.addressLine1 || !composed) return undefined;
     return {
       fullName: saved.fullName,
       addressLine1: saved.addressLine1,
       addressLine2: saved.addressLine2 || undefined,
-      cityStateZip: saved.cityStateZip,
+      cityStateZip: composed,
     };
   } catch {
     return undefined;
