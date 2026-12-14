@@ -25,6 +25,15 @@ class HttpError extends Error {
 function createJsonApiClient(options) {
     const timeout = options.timeout || 25000;
     return async function jsonApiCall(endpoint, requestOptions = {}) {
+        // Per-call timeout override — long-running endpoints (LLM-backed parses)
+        // blow past the 25s default. Passed as a non-standard `timeout` field and
+        // stripped before fetch. The abort error is also translated so users see
+        // a timeout message instead of "signal is aborted without reason".
+        const callTimeout = typeof requestOptions.timeout === 'number'
+            ? requestOptions.timeout
+            : timeout;
+        if ('timeout' in requestOptions)
+            delete requestOptions.timeout;
         const [baseUrl, token] = await Promise.all([
             options.getBaseUrl(),
             options.getToken ? options.getToken() : Promise.resolve(null),
@@ -39,9 +48,9 @@ function createJsonApiClient(options) {
         };
         let controller;
         let timeoutId;
-        if (timeout > 0) {
+        if (callTimeout > 0) {
             controller = new AbortController();
-            timeoutId = setTimeout(() => controller?.abort(), timeout);
+            timeoutId = setTimeout(() => controller?.abort(new Error(`Request timed out after ${Math.round(callTimeout / 1000)}s — the server may still be working; check back shortly`)), callTimeout);
         }
         try {
             const response = await fetch(url, {

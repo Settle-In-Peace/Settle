@@ -623,3 +623,25 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - `a548141` + web `7a4b1fba` — dispute pipeline redesign: kanban columns replaced with clickable tracker bar + expandable compact rows.
 
 **OPEN:** owner re-imported report (import 329f2449) — if re-imported AFTER the API deploy (~19:41 UTC), matrix now has payment statuses; mismatch escalation fires on next analysis run. Items need re-analysis (analyze endpoint) to pick up upgrades — existing items keep old recommendations until re-analyzed. NOTE: verify whether analyze re-run preserves user-modified strategies.
+
+## 2026-12-14 (overnight, owner asleep, auto-approve mode) — identity prefill + creditor contacts + Next 16.5 prep + infra fixes
+
+**Working copy:** ~/Sites/settle-work (drive still offline at session start; everything committed+pushed, git pull reconciles on return).
+
+**Landed:**
+- **Identity auto-populate** (owner request): dispute round-packet identity block now prefills empty fields — name from profile, on-file mailing address + masked-SSN last4 + printed birth dates from the report's personalInfo extraction. Structured address parsing added to pass-2 prompt (street/unit/city/state/zip + birthDates); legacy one-line fallback parser is conservative (null over wrong). User verifies before generating; nothing overwritten.
+- **Creditor contacts**: pass-2 extraction now captures the report's furnisher contact directory (name/address/phone). Goodwill + pay-for-delete letters print the real furnisher address/phone instead of the verify-before-mailing placeholder; bureau acronym expansion (JPMCB→jpmorgan chase bank, SYNCB→synchrony bank, citicards cbna→citibank, amex/dsnb, cap one, boa) + fuzzy matcher; falls back to placeholder, never invents. Furnisher directory also surfaces in the dispute workspace inventory UI (collapsible).
+- **Inventory display dedupe**: cross-bureau mirrored tradelines no longer render twice (Midland-style doubles) — creditor+last4 key matching backend analysis dedupe.
+- **PRODUCTION DEPLOY TRUTH CORRECTED**: `oracle` x86 (165.1.68.35) is a STALE REPLICA serving no traffic — the settle tunnel (a202a286) runs on `oracle-arm` (146.235.196.144) and routes to localhost:4025 THERE. Deploys must use oracle-arm with `--rsync-path="sudo rsync"` and `sudo -u opc` for pm2 (ssh user ubuntu). Creditor-contacts API deployed to ARM correctly, verified on-box + through tunnel.
+- **Watchdog flap root cause fixed**: pm2 max_memory_restart was 450M (tuned for the retired 945MB x86 micro) on the 24GB ARM box — LLM extraction passes spiked past it, pm2 killed the API mid-request → tunnel timeouts. Recreated pm2 entry via ecosystem.config.cjs with 2G cap, pm2 save'd. Flaps should stop; watch mobile-ops watchdog.
+
+**IN FLIGHT — Next.js security prep (patch day Dec 15, 8 HIGH, 16.5.x line only):**
+- settle-web bumped next 16.4.6→16.5.1 + eslint-config-next. Config clean (no removed flags).
+- FIRST 16.5.1 deploy (adapter 1.20.16) MISCOMPILED — esbuild duplicate-case warnings, runtime `ReferenceError: e is not defined`, error 1101 site-wide. Rolled back to worker version 177 (58bb5f98) — site confirmed 200 again.
+- Adapter bumped to 1.21.0 (Dec 11 release, @opennextjs/aws 4.3.0 — the 16.5-support line; 3 days old, accepted early because patch day is tomorrow — documented tradeoff). Rebuild+local preview verification in progress; deploy ONLY after preview passes.
+- Tomorrow: patch lands as 16.5.x+1 — bump patch-level, rebuild, deploy. Same verify-then-deploy discipline.
+
+**Owner-action needed when awake:**
+- Replug external drive (still invisible to macOS); then `cd /Volumes/Os_Sites*/Settle && git pull` — path changed to /Volumes/Os_Sites (no " 1").
+- Re-import credit report PDF once — unlocks full matrix extraction, structured addresses, birth dates, and the creditor-contact directory (raw text never stored, can't backfill).
+- App Store: settle v1.0.0 b12 REJECTED — needs ASC Resolution Center pull (human login).
