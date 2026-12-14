@@ -222,7 +222,7 @@ export class DisputeLettersService {
 
 I am disputing the accuracy of personal identifying information appearing in my consumer report and requesting an investigation under the Fair Credit Reporting Act, 15 U.S.C. § 1681i(a).
 
-${item.notes?.trim() || `The following identifying information is inaccurate or outdated as reported: ${item.furnisherName}.`}
+${(item.notes?.trim() || `The following identifying information is inaccurate or outdated as reported: ${item.furnisherName}.`).replace(/^The consumer reports that /i, 'I report that ')}
 
 Accurate identifying information matters because mismatched names, addresses, and birth data cause accounts belonging to other consumers to be merged into files, and cause my own accounts to fail to match. Please verify the identifying information you maintain and report, correct any information that is inaccurate, and delete any information that cannot be verified or is obsolete.
 
