@@ -546,11 +546,17 @@ export default function CreditReportPage() {
               }
               const ageY = sum?.averageAgeYears;
               const ageFmt = ageY == null ? '—' : `${Math.floor(ageY)}y ${Math.round((ageY - Math.floor(ageY)) * 12)}m`;
+              // Prefer utilization computed from limit − available over the
+              // extractor's figure — the printed number is occasionally
+              // mis-captured, and the inputs are right on the card.
+              const utilPct = (sum?.totalCreditLimit != null && sum?.availableCredit != null && sum.totalCreditLimit > 0)
+                ? Math.round(((sum.totalCreditLimit - sum.availableCredit) / sum.totalCreditLimit) * 100)
+                : sum?.utilizationPct ?? null;
               const stats: { label: string; value: string | number; alert?: boolean }[] = [
                 { label: 'Total Accounts', value: sum?.totalAccounts ?? '—' },
                 { label: 'Total Credit Limit', value: sum?.totalCreditLimit != null ? money(sum.totalCreditLimit) : '—' },
                 { label: 'Available Credit', value: sum?.availableCredit != null ? money(sum.availableCredit) : '—' },
-                { label: 'Credit Utilization', value: sum?.utilizationPct != null ? `${sum.utilizationPct}%` : '—', alert: (sum?.utilizationPct ?? 0) > 30 },
+                { label: 'Credit Utilization', value: utilPct != null ? `${utilPct}%` : '—', alert: (utilPct ?? 0) > 30 },
                 { label: 'Inquiries', value: sum?.inquiryCount ?? '—' },
                 { label: 'Public Records', value: sum?.publicRecords ?? '—', alert: (sum?.publicRecords ?? 0) > 0 },
                 { label: 'Average Age of Accounts', value: ageFmt },
