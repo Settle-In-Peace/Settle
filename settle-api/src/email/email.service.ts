@@ -535,8 +535,59 @@ export class EmailService {
     }
   }
 
+  private readonly brand = {
+    name: 'Settle In Peace',
+    tagline: 'The debt relief marketplace that puts you in control.',
+    logoUrl: 'https://settleinpeace.com/brand/sp-mark-white.png',
+    siteUrl: 'https://settleinpeace.com',
+    accent: '#2563eb',
+    headerBg: '#0f172a',
+  };
+
+  /**
+   * Drop a legacy render's inner content into the branded shell — strips the
+   * old text-logo header + footer so all 14 templates get the logo card look
+   * without rewriting each one.
+   */
+  private branded(docHtml: string): string {
+    const b = this.brand;
+    let inner = docHtml
+      .replace(/<!DOCTYPE[^>]*>/i, '')
+      .replace(/<\/?html[^>]*>/gi, '')
+      .replace(/<body[^>]*>/i, '')
+      .replace(/<\/body>/i, '')
+      // old text-wordmark header block
+      .replace(
+        /<div[^>]*>\s*<h1[^>]*>\s*Settle\s*<span[^>]*>\s*InPeace\s*<\/span>\s*<\/h1>\s*<\/div>/i,
+        '',
+      )
+      // old footer: hr + "Settle In Peace, Inc. — ..." tagline
+      .replace(/<hr[^>]*>\s*<p[^>]*>\s*Settle In Peace[^<]*<\/p>/i, '');
+    return `<!DOCTYPE html>
+<html><body style="margin:0;padding:0;background-color:#f1f5f9;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;">
+<tr><td align="center" style="padding:32px 16px;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;">
+    <tr><td style="background-color:${b.headerBg};border-radius:12px 12px 0 0;padding:20px 32px;">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td><img src="${b.logoUrl}" width="36" height="36" alt="${b.name}" style="display:block;border-radius:8px;" /></td>
+        <td style="padding-left:12px;font-family:Arial,sans-serif;font-size:20px;font-weight:700;color:#ffffff;letter-spacing:-0.3px;">${b.name}</td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="background-color:#ffffff;padding:32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:15px;line-height:1.6;color:#18181b;">
+      ${inner}
+    </td></tr>
+    <tr><td style="background-color:#ffffff;border-top:1px solid #e2e8f0;border-radius:0 0 12px 12px;padding:20px 32px;font-family:Arial,sans-serif;font-size:12px;color:#64748b;line-height:1.5;">
+      <p style="margin:8px 0 0;"><a href="${b.siteUrl}" style="color:${b.accent};text-decoration:none;">${b.name}, Inc.</a> &middot; ${b.tagline}</p>
+    </td></tr>
+  </table>
+</td></tr>
+</table>
+</body></html>`;
+  }
+
   private renderVerificationTemplate(verifyUrl: string, firstName?: string): string {
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -555,11 +606,11 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderPasswordResetTemplate(resetUrl: string, firstName?: string): string {
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -578,11 +629,11 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderOtpTemplate(code: string, firstName?: string): string {
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -603,11 +654,11 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderWelcomeTemplate(firstName?: string): string {
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -628,12 +679,12 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderProviderEnrollmentTemplate(companyName: string, contactName?: string): string {
     const greeting = contactName ? `Hi ${contactName}` : `Hi ${companyName} team`;
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -652,7 +703,7 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace Partnerships — The debt relief marketplace that puts consumers in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderProviderApprovalTemplate(companyName: string, setupUrl?: string): string {
@@ -665,7 +716,7 @@ export class EmailService {
       : `<div style="text-align: center; margin: 32px 0;">
           <a href="${portalUrl}/login" style="display: inline-block; background: #2563eb; color: white; text-decoration: none; font-weight: 700; padding: 12px 32px; border-radius: 8px;">Go to Provider Portal</a>
         </div>`;
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -682,11 +733,11 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderProviderRejectionTemplate(companyName: string, reason?: string): string {
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -705,7 +756,7 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderLeadMatchTemplate(
@@ -720,7 +771,7 @@ export class EmailService {
       currency: 'USD',
       maximumFractionDigits: 0,
     });
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">
@@ -762,14 +813,14 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderCoachingWelcomeTemplate(firstName?: string): string {
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3025';
     const coachingUrl = `${frontendUrl}/coaching`;
     const supportEmail = process.env.SUPPORT_EMAIL || 'support@settleinpeace.com';
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">
@@ -796,7 +847,7 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderSubscriptionCancelledTemplate(recipient: EmailRecipient, type: string): string {
@@ -814,7 +865,7 @@ export class EmailService {
       : recipient.firstName
         ? `Hi ${recipient.firstName}`
         : 'Hi there';
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">
@@ -844,7 +895,7 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderPaymentFailedTemplate(recipient: EmailRecipient, type: string, amount?: number): string {
@@ -864,7 +915,7 @@ export class EmailService {
     const amountLine = amount
       ? `<p style="color: #71717a; font-size: 16px; line-height: 1.6;">The failed charge was for <strong>$${amount.toFixed(2)}</strong>.</p>`
       : '';
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">
@@ -889,7 +940,7 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderLeadPurchaseConfirmationTemplate(provider: Provider, lead: Lead, price: number): string {
@@ -905,7 +956,7 @@ export class EmailService {
     const phoneLine = lead.phone
       ? `<tr style="border-bottom: 1px solid #e4e4e7;"><td style="padding: 8px 0; font-weight: 600;">Phone</td><td style="padding: 8px 0; text-align: right;">${lead.phone}</td></tr>`
       : '';
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px;">
@@ -939,13 +990,13 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderPortalLinkTemplate(portalUrl: string, firstName?: string): string {
     const mailingAddress =
       process.env.MAILING_ADDRESS || 'Settle In Peace, Inc., 172 W Verdugo Ave, Burbank, CA 91502';
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -971,14 +1022,14 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px; line-height: 1.5;">Settle In Peace — ${mailingAddress}</p>
       </body>
       </html>
-    `;
+    `);
   }
 
   private renderPasswordResetConfirmationTemplate(firstName?: string): string {
     const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:3025';
     const loginUrl = `${frontendUrl}/login`;
     const supportEmail = process.env.SUPPORT_EMAIL || 'support@settleinpeace.com';
-    return `
+    return this.branded(`
       <!DOCTYPE html>
       <html>
       <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
@@ -999,6 +1050,6 @@ export class EmailService {
         <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
       </body>
       </html>
-    `;
+    `);
   }
 }
