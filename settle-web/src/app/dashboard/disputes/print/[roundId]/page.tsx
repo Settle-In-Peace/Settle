@@ -30,6 +30,22 @@ interface Packet {
   letters: PacketLetter[];
 }
 
+/** Generated letters carry a consumer-instructions footer ("SENDING
+ *  INSTRUCTIONS FOR THE CONSUMER — REMOVE THIS FOOTER BEFORE MAILING"). The
+ *  footer is on-screen guidance, never part of the mailed document — forcing
+ *  the consumer to hand-strip it from every letter in a packet was friction
+ *  with a compliance-shaped cost. Split it out: screen shows it, print
+ *  (and Sprint Mail review) shows the letter only. */
+function splitInstructions(body: string): { letter: string; instructions: string | null } {
+  const marker = /\n—\nSENDING INSTRUCTIONS FOR THE CONSUMER/;
+  const idx = body.search(marker);
+  if (idx === -1) return { letter: body, instructions: null };
+  return {
+    letter: body.slice(0, idx).trimEnd(),
+    instructions: body.slice(idx).replace(/^\n—\n/, '').trim(),
+  };
+}
+
 function letterLabel(type: string) {
   if (type === 'fcra611') return 'FCRA §611 dispute';
   if (type === 'mov') return 'Method-of-verification request';
@@ -194,7 +210,15 @@ export default function DisputePacketPrintPage() {
                 <p className="mt-2 text-[11px] text-zinc-400">Your edited text is exactly what prints and what Sprint Mail sends. Verify every factual statement — you own the letter once you change it.</p>
               </div>
             ) : (
-              <pre className="whitespace-pre-wrap font-serif text-[11pt] leading-[1.55] text-black">{letter.body}</pre>
+              <>
+                <pre className="whitespace-pre-wrap font-serif text-[11pt] leading-[1.55] text-black">{splitInstructions(letter.body).letter}</pre>
+                {splitInstructions(letter.body).instructions ? (
+                  <div className="no-print mt-6 rounded-lg border border-dashed border-zinc-300 bg-zinc-50 p-4">
+                    <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-zinc-500">For you — does not print or mail</p>
+                    <pre className="whitespace-pre-wrap font-sans text-xs leading-5 text-zinc-600">{splitInstructions(letter.body).instructions}</pre>
+                  </div>
+                ) : null}
+              </>
             )}
           </section>
         ))}
