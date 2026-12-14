@@ -93,6 +93,15 @@ export class DisputesController {
     return this.disputes.getRoundPacket(req.user.sub, id);
   }
 
+  @Patch('letters/:id')
+  updateLetter(
+    @Request() req,
+    @Param('id') id: string,
+    @Body() body: { body?: string },
+  ) {
+    return this.disputes.updateLetterBody(req.user.sub, id, body?.body || '');
+  }
+
   @Post('rounds/:id/generate')
   generate(
     @Request() req,

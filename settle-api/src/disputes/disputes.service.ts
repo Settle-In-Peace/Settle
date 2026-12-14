@@ -642,9 +642,21 @@ export class DisputesService {
       existing.dateOpened = values.dateOpened ?? existing.dateOpened;
       existing.lastPaymentDate = values.lastPaymentDate ?? existing.lastPaymentDate;
       if (!TERMINAL_STATUSES.includes(existing.status)) {
-        existing.strategy = rec.strategy;
-        existing.reasonCodes = rec.reasonCodes;
-        existing.siExplanation = rec.explanation;
+        // Escalation is sticky: an item upgraded to factual_dispute on
+        // cross-bureau contradiction evidence must never silently downgrade
+        // back to goodwill when a later import's matrix extraction is partial
+        // or missing — absence of evidence is not evidence of accuracy, and
+        // asking for a favor after citing a contradiction burns the consumer's
+        // credibility with the furnisher.
+        const downgrade =
+          existing.strategy === DisputeStrategy.FACTUAL_DISPUTE &&
+          (existing.reasonCodes || []).includes('cross_bureau_mismatch') &&
+          rec.strategy !== DisputeStrategy.FACTUAL_DISPUTE;
+        if (!downgrade) {
+          existing.strategy = rec.strategy;
+          existing.reasonCodes = rec.reasonCodes;
+          existing.siExplanation = rec.explanation;
+        }
       }
       // Notes carry the cross-bureau contradiction verbatim — the §611 letter
       // builds its centerpiece paragraph from them — so they must refresh on
@@ -800,6 +812,22 @@ export class DisputesService {
       round,
       letters: letters.map((letter) => ({ ...letter, item: items.find((item) => item.id === letter.itemId) || null })),
     };
+  }
+
+  /** Consumer edits to a drafted letter. The review-every-letter promise is
+   *  only real if inaccuracies can actually be corrected before printing —
+   *  telling consumers to "edit" without an editor was a compliance-shaped
+   *  hole. Editing is free-form by design: the consumer owns the letter. */
+  async updateLetterBody(userId: string, letterId: string, body: string) {
+    const letter = await this.lettersRepo.findOne({ where: { id: letterId, userId } });
+    if (!letter) throw new NotFoundException('letter not found');
+    const trimmed = (body || '').trim();
+    if (trimmed.length < 40) throw new BadRequestException('letter body is too short to be a letter');
+    if (trimmed.length > 20_000) throw new BadRequestException('letter body is too long');
+    letter.body = trimmed;
+    letter.userEdited = true;
+    letter.editedAt = new Date();
+    return this.lettersRepo.save(letter);
   }
 
   async markRoundSent(userId: string, roundId: string, sentAt?: string) {

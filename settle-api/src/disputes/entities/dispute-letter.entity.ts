@@ -41,6 +41,14 @@ export class DisputeLetter {
   @Column({ type: 'text' })
   body: string;
 
+  /** True once the consumer has edited the drafted text — the audit signal
+   *  that the letter is consumer-reviewed rather than raw software output. */
+  @Column({ type: 'boolean', name: 'user_edited', default: false })
+  userEdited: boolean;
+
+  @Column({ type: 'timestamp', nullable: true, name: 'edited_at' })
+  editedAt?: Date;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 }

@@ -12,6 +12,8 @@ interface PacketLetter {
   bureau?: string;
   letterType: string;
   body: string;
+  userEdited?: boolean;
+  editedAt?: string;
   item?: {
     furnisherName: string;
     accountLast4?: string;
@@ -44,6 +46,27 @@ export default function DisputePacketPrintPage() {
   const [orders, setOrders] = useState<SprintMailOrder[]>([]);
   const [error, setError] = useState('');
   const [sprintMailResult, setSprintMailResult] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState('');
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [editError, setEditError] = useState('');
+
+  const saveLetter = async (letterId: string) => {
+    setSavingId(letterId);
+    setEditError('');
+    try {
+      const updated = await getAuthenticatedApi()<PacketLetter>(`/disputes/letters/${letterId}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ body: editDraft }),
+      });
+      setPacket((cur) => cur ? { ...cur, letters: cur.letters.map((l) => l.id === letterId ? { ...l, body: updated.body, userEdited: true, editedAt: updated.editedAt } : l) } : cur);
+      setEditingId(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Could not save the letter');
+    } finally {
+      setSavingId(null);
+    }
+  };
 
   useEffect(() => {
     setSprintMailResult(new URLSearchParams(window.location.search).get('sprint_mail'));
@@ -131,10 +154,48 @@ export default function DisputePacketPrintPage() {
         {packet?.letters.map((letter, index) => (
           <section key={letter.id} className="letter-page mx-auto mb-8 min-h-[10in] w-full max-w-[8.5in] bg-white p-8 shadow-md print:shadow-none">
             <div className="no-print mb-5 flex items-center justify-between border-b border-zinc-200 pb-3 text-xs text-zinc-500">
-              <span>Letter {index + 1} of {packet.letters.length}</span>
-              <span>{letterLabel(letter.letterType)}{letter.bureau ? ` · ${letter.bureau}` : letter.item?.furnisherName ? ` · ${letter.item.furnisherName}` : ''}</span>
+              <span>Letter {index + 1} of {packet.letters.length}{letter.userEdited ? ' · edited by you' : ''}</span>
+              <span className="flex items-center gap-3">
+                <span>{letterLabel(letter.letterType)}{letter.bureau ? ` · ${letter.bureau}` : letter.item?.furnisherName ? ` · ${letter.item.furnisherName}` : ''}</span>
+                {editingId === letter.id ? null : (
+                  <button
+                    onClick={() => { setEditingId(letter.id); setEditDraft(letter.body); setEditError(''); }}
+                    className="rounded-md border border-zinc-300 px-2.5 py-1 text-[11px] font-semibold text-zinc-600 hover:bg-zinc-50"
+                  >
+                    Edit letter
+                  </button>
+                )}
+              </span>
             </div>
-            <pre className="whitespace-pre-wrap font-serif text-[11pt] leading-[1.55] text-black">{letter.body}</pre>
+            {editingId === letter.id ? (
+              <div className="no-print">
+                <textarea
+                  value={editDraft}
+                  onChange={(e) => setEditDraft(e.target.value)}
+                  rows={28}
+                  className="w-full rounded-lg border border-zinc-300 p-4 font-mono text-xs leading-5 text-black focus:border-blue-500 focus:outline-none"
+                />
+                {editError ? <p className="mt-2 text-xs font-medium text-red-600">{editError}</p> : null}
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={() => void saveLetter(letter.id)}
+                    disabled={savingId === letter.id || editDraft.trim() === letter.body.trim()}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {savingId === letter.id ? 'Saving...' : 'Save changes'}
+                  </button>
+                  <button
+                    onClick={() => setEditingId(null)}
+                    className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-600 hover:bg-zinc-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                <p className="mt-2 text-[11px] text-zinc-400">Your edited text is exactly what prints and what Sprint Mail sends. Verify every factual statement — you own the letter once you change it.</p>
+              </div>
+            ) : (
+              <pre className="whitespace-pre-wrap font-serif text-[11pt] leading-[1.55] text-black">{letter.body}</pre>
+            )}
           </section>
         ))}
       </main>
