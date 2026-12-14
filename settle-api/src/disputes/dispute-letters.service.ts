@@ -22,8 +22,11 @@ export const BUREAU_ADDRESSES: Record<string, string[]> = {
   transunion: ['TransUnion LLC', 'Consumer Dispute Center', 'P.O. Box 2000', 'Chester, PA 19016-2000'],
 };
 
+/** US business-letter long date — "December 14, 2026". ISO dates read as
+ *  machine-generated to a human reviewer, which is the last impression a
+ *  dispute letter should give. */
 function isoDate(date = new Date()): string {
-  return date.toISOString().slice(0, 10);
+  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles' });
 }
 
 function money(value?: number | null): string {
@@ -65,11 +68,21 @@ function certifiedInstructions(bureau?: string): string {
     '',
     '—',
     'SENDING INSTRUCTIONS FOR THE CONSUMER — REMOVE THIS FOOTER BEFORE MAILING',
-    `Print, review, sign, and mail the letter above yourself by USPS Certified Mail with Return Receipt Requested${bureau ? ` to the ${bureau} address shown above` : ''}.`,
+    `Print, review, sign, and mail the letter above yourself by USPS Certified Mail with Return Receipt Requested${bureau ? ` to the ${bureau.charAt(0).toUpperCase() + bureau.slice(1)} address shown above` : ''}.`,
     'Keep a complete copy of the signed letter, enclosure list, mailing receipt, and green return card. Write the mailing date on your copy.',
     'Do not include original documents. Include copies of identification and proof of address only if you are comfortable doing so and they are needed for the bureau to match your file.',
     'This template is educational software output, not legal advice. You decide whether it is accurate and whether to send it.',
   ].join('\n');
+}
+
+/** Notes written by the import analyzer start with extraction metadata
+ *  ("Imported status: …") — internal jargon that must never appear in a
+ *  letter, and certainly not labeled as consumer-provided context. Only
+ *  genuinely user-written notes belong in the letter body. */
+function consumerContext(notes?: string | null): string {
+  if (!notes?.trim()) return '';
+  if (/^imported status:/i.test(notes.trim())) return '';
+  return notes.trim();
 }
 
 @Injectable()
@@ -163,7 +176,7 @@ This is a dispute of specific reported information, not a general complaint. Ple
 
 Please provide me with the results of your reinvestigation, including the name, address, and telephone number of each person contacted in connection with the investigation, within the time required by law.
 
-${item.notes?.trim() ? `Additional consumer-provided context: ${item.notes.trim()}\n\n` : ''}Enclosures: copy of government-issued identification; copy of proof of current address; copy of the relevant credit-report page, if available.
+${consumerContext(item.notes) ? `Additional consumer-provided context: ${consumerContext(item.notes)}\n\n` : ''}Enclosures: copy of government-issued identification; copy of proof of current address; copy of the relevant credit-report page, if available.
 
 Sincerely,
 
@@ -229,7 +242,7 @@ Account details from my review:
 
 ${itemBlock(item)}
 
-The late payment was not typical of my payment history. ${item.notes?.trim() ? `Consumer-provided context: ${item.notes.trim()}` : 'If there were circumstances affecting the payment, I have included them in my notes for review.'} I understand that you are not required to make a goodwill change. I am simply asking for a manual review and consideration based on the complete account history.
+The late payment was not typical of my payment history. ${consumerContext(item.notes) ? `Consumer-provided context: ${consumerContext(item.notes)}` : 'If there were circumstances affecting the payment, I have included them in my notes for review.'} I understand that you are not required to make a goodwill change. I am simply asking for a manual review and consideration based on the complete account history.
 
 If you are able to make an adjustment, please update the information furnished to each consumer reporting agency and send me written confirmation. If you cannot make the adjustment, please let me know whether additional documentation would help your review.
 

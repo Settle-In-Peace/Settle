@@ -198,9 +198,23 @@ export class ReportImportService {
       );
     }
 
-    const tradelines = (extracted.tradelines || []).filter(
+    const rawLines = (extracted.tradelines || []).filter(
       (t) => t && typeof t.creditor === 'string' && t.creditor.trim().length > 1,
     );
+    // Tri-merge reports print the same account once per bureau section — the
+    // extractor then emits it two or three times. Same creditor + same last-4
+    // is the same account (two Capital One cards have different last-4s, so
+    // legitimate duplicates survive); rows without a parseable last-4 are
+    // never collapsed because there is no safe key.
+    const seen = new Set<string>();
+    const tradelines = rawLines.filter((t) => {
+      const last4 = (t.accountNumberMasked || '').replace(/\D/g, '').slice(-4);
+      if (!last4) return true;
+      const key = `${t.creditor.trim().toLowerCase().replace(/[^a-z0-9]/g, '')}|${last4}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
     if (tradelines.length === 0) {
       throw new BadRequestException(
         'No credit accounts found in this file — check that you uploaded the full credit report.',

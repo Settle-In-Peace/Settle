@@ -564,8 +564,19 @@ export class DisputesService {
   private async analyzeTradelines(userId: string, tradelines: ParsedTradeline[], bureau?: string, sourceImportId?: string, accountMatrix?: unknown[]): Promise<DisputeItem[]> {
     const analyzed: DisputeItem[] = [];
     const bureaus = normalizeBureau(bureau);
+    // Imports parsed before dedupe-at-import (and tri-merge PDFs that print
+    // the same account per bureau section) carry duplicate tradelines. Same
+    // creditor + same last-4 is one account — analyzing it twice produces
+    // duplicate letters in a single packet, which no bureau should ever see.
+    const seen = new Set<string>();
     for (const tradeline of tradelines || []) {
       if (!tradeline?.creditor?.trim()) continue;
+      const dedupe4 = (tradeline.accountNumberMasked || '').replace(/\D/g, '').slice(-4);
+      if (dedupe4) {
+        const key = `${tradeline.creditor.trim().toLowerCase()}|${dedupe4}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+      }
       const itemType = inferType({
         accountType: tradeline.accountType,
         status: tradeline.status,
