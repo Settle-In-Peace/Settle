@@ -507,6 +507,28 @@ export default function DisputesDashboardPage() {
     });
   };
 
+  /** Auto-format DOB as MM/DD/YYYY while typing — digits only, slashes inserted. */
+  const formatDob = (raw: string): string => {
+    const d = raw.replace(/\D/g, '').slice(0, 8);
+    if (d.length <= 2) return d;
+    if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+    return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+  };
+
+  /** Valid calendar date in MM/DD/YYYY, plausible birth year. */
+  const dobValid = (v: string): boolean => {
+    const m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    if (!m) return false;
+    const mo = parseInt(m[1], 10);
+    const dy = parseInt(m[2], 10);
+    const yr = parseInt(m[3], 10);
+    if (mo < 1 || mo > 12 || dy < 1 || dy > 31) return false;
+    const now = new Date().getFullYear();
+    if (yr < now - 110 || yr > now - 18) return false;
+    const dt = new Date(yr, mo - 1, dy);
+    return dt.getMonth() === mo - 1 && dt.getDate() === dy;
+  };
+
   const generatePacket = async (skipIdentityWarning = false) => {
     if (!identity.fullName || !identity.addressLine1 || !identity.cityStateZip) {
       setError('Add your name and mailing address before generating letters. They are used only to draft the letters you review.');
@@ -516,7 +538,7 @@ export default function DisputesDashboardPage() {
     // without them are routinely discarded as unverifiable — collect before
     // anything goes out, while still respecting the user's choice to
     // handwriting-sensitive data onto paper instead of storing it.
-    if (!skipIdentityWarning && (!identity.dateOfBirth.trim() || !identity.ssnLast4.trim())) {
+    if (!skipIdentityWarning && (!identity.dateOfBirth.trim() || !dobValid(identity.dateOfBirth) || identity.ssnLast4.trim().length !== 4)) {
       setIdentityWarning(true);
       return;
     }
@@ -977,7 +999,7 @@ export default function DisputesDashboardPage() {
             <div className="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 dark:border-amber-600 dark:bg-amber-950/40">
               <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Your letters may be discarded without matching details</p>
               <p className="mt-1 text-sm leading-6 text-amber-800 dark:text-amber-300">
-                Bureaus match mailed disputes to your file largely by date of birth and SSN. Letters missing both are routinely rejected as unverifiable — your round would be wasted. Add them above, or confirm you will write them on the printed letters by hand.
+                Bureaus match mailed disputes to your file largely by date of birth and SSN — letters missing them are routinely rejected as unverifiable, and the round is wasted. Both are required: DOB in MM/DD/YYYY format and the last 4 of your SSN. If you would rather not type them here, you can write them on the printed letters by hand instead.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button onClick={() => setIdentityWarning(false)} className="rounded-lg bg-amber-600 px-3 py-2 text-xs font-semibold text-white hover:bg-amber-700">I&apos;ll add them above</button>
@@ -993,8 +1015,8 @@ export default function DisputesDashboardPage() {
             <input value={identity.addressLine1} onChange={(e) => setIdentity({ ...identity, addressLine1: e.target.value })} placeholder="Street address" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
             <input value={identity.addressLine2} onChange={(e) => setIdentity({ ...identity, addressLine2: e.target.value })} placeholder="Apt/unit" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
             <input value={identity.cityStateZip} onChange={(e) => setIdentity({ ...identity, cityStateZip: e.target.value })} placeholder="City, ST ZIP" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white" />
-            <input value={identity.dateOfBirth} onChange={(e) => setIdentity({ ...identity, dateOfBirth: e.target.value })} placeholder="DOB (optional)" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
-            <input maxLength={4} value={identity.ssnLast4} onChange={(e) => setIdentity({ ...identity, ssnLast4: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="SSN last 4 (optional)" className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white lg:col-span-2" />
+            <input inputMode="numeric" value={identity.dateOfBirth} onChange={(e) => setIdentity({ ...identity, dateOfBirth: formatDob(e.target.value) })} placeholder="DOB — MM/DD/YYYY *" aria-label="Date of birth, required" aria-required="true" className={`rounded-lg border bg-white px-3 py-2 text-sm dark:bg-zinc-950 dark:text-white lg:col-span-2 ${identityWarning && !dobValid(identity.dateOfBirth) ? 'border-red-400 dark:border-red-600' : 'border-zinc-300 dark:border-zinc-700'}`} />
+            <input maxLength={4} inputMode="numeric" value={identity.ssnLast4} onChange={(e) => setIdentity({ ...identity, ssnLast4: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="SSN last 4 *" aria-label="SSN last four, required" aria-required="true" className={`rounded-lg border bg-white px-3 py-2 text-sm dark:bg-zinc-950 dark:text-white lg:col-span-2 ${identityWarning && identity.ssnLast4.trim().length !== 4 ? 'border-red-400 dark:border-red-600' : 'border-zinc-300 dark:border-zinc-700'}`} />
           </div>
         </section>
 
