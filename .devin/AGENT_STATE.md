@@ -645,3 +645,21 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - Replug external drive (still invisible to macOS); then `cd /Volumes/Os_Sites*/Settle && git pull` — path changed to /Volumes/Os_Sites (no " 1").
 - Re-import credit report PDF once — unlocks full matrix extraction, structured addresses, birth dates, and the creditor-contact directory (raw text never stored, can't backfill).
 - App Store: settle v1.0.0 b12 REJECTED — needs ASC Resolution Center pull (human login).
+
+### Overnight session part 2 (extraction validation + letter editing)
+
+**Landed:**
+- Inline letter editing shipped: PATCH /disputes/letters/:id + migration 076 (user_edited/edited_at audit columns) + print-page editor UI. API+web deployed, endpoint verified live.
+- **CRITICAL catch:** pass-2 extraction maxTokens was 8k — adding creditorContacts risked silent total failure (chatJson can't parse truncated JSON → null → entire bureau metadata lost). Raised to 16k matching other passes. Deployed.
+- **Extraction validated end-to-end on prod infra** (/tmp/validate-extraction.cjs on oracle-arm, real gateway + real deployed prompt + synthetic tri-merge): 4/4 creditor contacts with addresses+phones, structured address components exact (APT H → street+unit split), birthDates captured, scores correct. 2.3s. PASS.
+- MOV + pay-for-delete letters audited: statutory citations correct (§1681i(a)(7) 15-day, correct statute language), no-admission + written-agreement-first P4D structure is textbook. No changes needed.
+
+**PATCH-DAY RUNBOOK (Dec 15 — Next.js security release, 8 HIGH):**
+1. `npm view next versions` — find new 16.5.x patch (likely 16.5.2+)
+2. `cd settle-web && pnpm add next@<latest-16.5.x> && pnpm add -D eslint-config-next@<same>`
+3. `pnpm cf:build` — must complete clean
+4. **MANDATORY `pnpm cf:preview` smoke test: / /login /dashboard/disputes must ALL return 200 before deploying** (adapter miscompile produced a bundle that built fine but 500'd everything — error 1101, `ReferenceError: e is not defined` in preview)
+5. `pnpm cf:deploy` then verify production 200s; rollback = `npx wrangler rollback --version-id <prev> --yes` (list via `npx wrangler versions list --json`)
+6. OpenNext adapter 1.21.0 is the 16.5-compatible line — if patch changes output shape again, check for newer adapter first.
+
+**Verification state:** web version 0fe4a2e7 live on next 16.5.1 + adapter 1.21.0 (all routes 200). API on oracle-arm current through creditor-contacts + letter-edit + 16k-cap. Owner ack gate: unsigned — will see the acknowledgment screen on first packet generation (by design, flow handles it seamlessly).

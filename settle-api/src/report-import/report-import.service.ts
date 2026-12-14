@@ -272,7 +272,11 @@ export class ReportImportService {
           { role: 'system', content: BUREAU_EXTRACTION_SYSTEM },
           { role: 'user', content: `Credit report text:\n\n${source}` },
         ],
-        { maxTokens: 8_000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId, providerHint: 'gemini-free' },
+        // 16k, matching the other passes: the creditorContacts directory adds
+        // ~100-150 tokens per furnisher on top of scores/personalInfo, and
+        // truncation is catastrophic here — chatJson can't parse partial JSON,
+        // so an 8k overflow would silently null the entire bureau-metadata pass.
+        { maxTokens: 16_000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId, providerHint: 'gemini-free' },
       );
       if (bureauData && Object.keys(bureauData).length) {
         // Fill derivable summary gaps the LLM commonly misses: utilization is
