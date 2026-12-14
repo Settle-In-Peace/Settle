@@ -216,6 +216,32 @@ export class ReportImportService {
       }),
     );
 
+    // Passes 2+3 (bureau metadata + account matrix) run in the background —
+    // they enrich the report view but are irrelevant to the review screen the
+    // user is waiting on. Awaiting them serially pushed total parse time past
+    // the client's timeout window, so users saw abort errors on imports that
+    // actually succeeded server-side (and re-imported in confusion).
+    void this.runMetadataPasses(record.id, source, userId).catch((err) =>
+      this.logger.warn(`background metadata passes failed for import ${record.id}: ${(err as Error).message}`),
+    );
+
+    return {
+      id: record.id,
+      bureau: record.bureau,
+      tradelines: record.tradelines,
+      truncated: trimmed.length > MAX_SOURCE_CHARS,
+    };
+  }
+  /**
+   * Background enrichment passes — bureau metadata (scores, personal info,
+   * summaries) and the per-account tri-bureau matrix. Runs after the parse
+   * response so users never wait on it; failures are recorded in _meta and
+   * surfaced in the report UI as partial extraction.
+   */
+  private async runMetadataPasses(importId: string, source: string, userId: string) {
+    const record = await this.importsRepo.findOne({ where: { id: importId } });
+    if (!record) return;
+
     // Pass 2: bureau-level metadata (scores, personal info variants,
     // inquiries, per-bureau summaries). Best-effort — the tradelines are the
     // import; a metadata failure must never break it.
@@ -275,14 +301,9 @@ export class ReportImportService {
     if (record.bureauData && Object.keys(record.bureauData).length) {
       await this.importsRepo.save(record);
     }
-
-    return {
-      id: record.id,
-      bureau: record.bureau,
-      tradelines: record.tradelines,
-      truncated: trimmed.length > MAX_SOURCE_CHARS,
-    };
   }
+
+
 
   /**
    * Rescan-diff engine — compares the two most recent imports and reports

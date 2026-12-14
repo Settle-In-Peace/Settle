@@ -126,7 +126,11 @@ export default function ReportImport() {
       }>('/report-import/parse', {
         method: 'POST',
         body: JSON.stringify({ text }),
-      });
+        // LLM extraction of a large report can run a minute-plus — far past
+        // the SDK's 25s default. The server now answers after the tradeline
+        // pass and enriches metadata in the background, but keep headroom.
+        timeout: 180_000,
+      } as never);
       setStage({
         step: 'review',
         importId: data.id,

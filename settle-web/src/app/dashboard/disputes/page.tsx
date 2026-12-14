@@ -334,7 +334,8 @@ export default function DisputesDashboardPage() {
           const result = await api<{ count: number }>('/disputes/analyze', {
             method: 'POST',
             body: JSON.stringify({ importId }),
-          });
+            timeout: 180_000,
+          } as never);
           setNotice(`Analysis complete — ${result.count} disputable item${result.count === 1 ? '' : 's'} in your inventory.`);
         });
       });
@@ -485,7 +486,8 @@ export default function DisputesDashboardPage() {
       const result = await api<{ count: number }>('/disputes/analyze', {
         method: 'POST',
         body: JSON.stringify({ importId: selectedImport }),
-      });
+        timeout: 180_000,
+      } as never);
       setNotice(`Analysis complete — ${result.count} disputable item${result.count === 1 ? '' : 's'} in your inventory.`);
     });
   };

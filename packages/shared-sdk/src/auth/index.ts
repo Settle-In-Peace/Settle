@@ -50,6 +50,14 @@ export function createJsonApiClient(options: CreateJsonApiClientOptions) {
     endpoint: string,
     requestOptions: RequestInit = {}
   ): Promise<T> {
+    // Per-call timeout override — long-running endpoints (LLM-backed parses)
+    // blow past the 25s default. Passed as a non-standard `timeout` field and
+    // stripped before fetch. The abort error is also translated so users see
+    // a timeout message instead of "signal is aborted without reason".
+    const callTimeout = typeof (requestOptions as { timeout?: number }).timeout === 'number'
+      ? (requestOptions as { timeout?: number }).timeout as number
+      : timeout;
+    if ('timeout' in requestOptions) delete (requestOptions as { timeout?: number }).timeout;
     const [baseUrl, token] = await Promise.all([
       options.getBaseUrl(),
       options.getToken ? options.getToken() : Promise.resolve(null),
@@ -67,9 +75,9 @@ export function createJsonApiClient(options: CreateJsonApiClientOptions) {
 
     let controller: AbortController | undefined;
     let timeoutId: ReturnType<typeof setTimeout> | undefined;
-    if (timeout > 0) {
+    if (callTimeout > 0) {
       controller = new AbortController();
-      timeoutId = setTimeout(() => controller?.abort(), timeout);
+      timeoutId = setTimeout(() => controller?.abort(new Error(`Request timed out after ${Math.round(callTimeout / 1000)}s — the server may still be working; check back shortly`)), callTimeout);
     }
 
     try {

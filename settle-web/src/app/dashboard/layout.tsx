@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import DashboardBackNav from '../../components/DashboardBackNav';
+import DashboardSidebar from '../../components/DashboardSidebar';
 export const metadata: Metadata = { title: 'Dashboard | Settle In Peace', description: 'View your Settle In Peace account dashboard.', robots: { index: false, follow: false } };
 export default function DashboardLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <>
-      <DashboardBackNav />
-      {children}
-    </>
+    <div className="flex flex-col lg:flex-row">
+      <DashboardSidebar />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
   );
 }
