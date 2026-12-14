@@ -64,6 +64,26 @@ interface ReportTradeline {
   monthlyPayment?: number | null;
 }
 
+interface ReportPersonalInfoVariant {
+  value?: string;
+  bureaus?: string[];
+  current?: boolean | null;
+  street?: string | null;
+  unit?: string | null;
+  city?: string | null;
+  state?: string | null;
+  zip?: string | null;
+}
+
+interface ReportPersonalInfo {
+  names?: ReportPersonalInfoVariant[];
+  birthYear?: ReportPersonalInfoVariant[];
+  birthDates?: ReportPersonalInfoVariant[];
+  addresses?: ReportPersonalInfoVariant[];
+  employers?: ReportPersonalInfoVariant[];
+  ssnMasked?: string | null;
+}
+
 interface ReportImportRecord {
   id: string;
   bureau: string;
@@ -72,6 +92,73 @@ interface ReportImportRecord {
   status?: 'parsed' | 'confirmed' | 'failed';
   confirmedAt?: string | null;
   sourceChars?: number;
+  bureauData?: {
+    personalInfo?: ReportPersonalInfo;
+    creditorContacts?: { name?: string; address?: string | null; phone?: string | null }[];
+  } | null;
+}
+
+/**
+ * Normalize a printed DOB variant ("03/15/1975", "1975-03-15", "3-15-75")
+ * into the MM/DD/YYYY the identity form uses. Returns null for ambiguous or
+ * partial values — a wrong prefill is worse than none.
+ */
+function normalizeDobVariant(value?: string): string | null {
+  if (!value) return null;
+  const v = value.trim();
+  let m = v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+  if (m) {
+    const [, mm, dd, yyyy] = m;
+    const mo = parseInt(mm, 10);
+    const dy = parseInt(dd, 10);
+    if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+      return `${mm.padStart(2, '0')}/${dd.padStart(2, '0')}/${yyyy}`;
+    }
+    return null;
+  }
+  m = v.match(/^(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);
+  if (m) {
+    const [, yyyy, mm, dd] = m;
+    const mo = parseInt(mm, 10);
+    const dy = parseInt(dd, 10);
+    if (mo >= 1 && mo <= 12 && dy >= 1 && dy <= 31) {
+      return `${mm.padStart(2, '0')}/${dd.padStart(2, '0')}/${yyyy}`;
+    }
+  }
+  return null;
+}
+
+/**
+ * Legacy one-line printed addresses ("531 E SANTA ANITA APT H BURBANK, CA
+ * 91501") predate the structured extraction fields. Conservative parse: only
+ * fire when the line starts with a house number and ends with ", ST ZIP";
+ * the city is the trailing word-group before the comma. Multi-word cities
+ * (RANCHO CUCAMONGA) can't be split reliably without a gazetteer, so when in
+ * doubt we take fewer words — the user reviews the prefill anyway.
+ */
+function parseReportAddressLine(line: string): { line1: string; line2: string; cityStateZip: string } | null {
+  const m = line.trim().match(/^(\d[\w\s.]*)\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/);
+  if (!m) return null;
+  let street = m[1].trim();
+  let city = m[2].trim();
+  // If the street still looks like it absorbed city words (e.g. "9557
+  // DEERBROOK RANCHO" with city "CUCAMONGA"), prefer the single-word city
+  // reading only when the alternative leaves a plausible numbered street.
+  const unitMatch = street.match(/^(.*?)\s+(?:APT|APARTMENT|UNIT|STE|SUITE|#)\s*(\w+)$/i);
+  const line2 = unitMatch ? `APT ${unitMatch[2].toUpperCase()}` : '';
+  const line1 = unitMatch ? unitMatch[1].trim() : street;
+  if (!/\s/.test(line1)) return null; // a bare number is not a street
+  return {
+    line1: line1.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()),
+    line2,
+    cityStateZip: `${city.charAt(0)}${city.slice(1).toLowerCase()}, ${m[3]} ${m[4]}`,
+  };
+}
+
+/** Pick the prefill address: current variant first, then the first variant. */
+function pickReportAddress(pi: ReportPersonalInfo): ReportPersonalInfoVariant | null {
+  const list = pi.addresses || [];
+  return list.find((a) => a.current) || list[0] || null;
 }
 
 const NEGATIVE_PATTERN = /collection|charge.?off|late|delinquen|derog|default|repossess|foreclos|bankrupt|settled|write.?off/i;
@@ -80,6 +167,30 @@ function isNegativeTradeline(t: ReportTradeline): boolean {
   return NEGATIVE_PATTERN.test(
     `${t.status ?? ''} ${t.paymentStatus ?? ''} ${t.accountType ?? ''}`,
   );
+}
+
+/**
+ * Tri-merge PDFs print the same account once per bureau section and older
+ * imports stored them as separate tradelines (the analyzer now dedupes at
+ * analysis time, but the inventory display reads raw stored tradelines).
+ * Same creditor + same last-4 = the same account, mirrored across bureaus.
+ * Rows without a last-4 fall back to creditor+type+balance, matching the
+ * backend analysis key.
+ */
+function dedupeTradelines(tls: ReportTradeline[]): ReportTradeline[] {
+  const seen = new Set<string>();
+  const out: ReportTradeline[] = [];
+  for (const t of tls) {
+    const creditor = (t.creditor ?? '').trim().toLowerCase();
+    const last4 = (t.accountNumberMasked ?? '').replace(/\D/g, '').slice(-4);
+    const key = last4
+      ? `${creditor}|${last4}`
+      : `${creditor}|${(t.accountType ?? '').toLowerCase()}|${t.balance ?? ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(t);
+  }
+  return out;
 }
 
 interface CreditMonitoringGateStatus {
@@ -264,6 +375,54 @@ export default function DisputesDashboardPage() {
     setItems(Array.isArray(itemRows) ? itemRows : []);
     setRounds(Array.isArray(roundRows) ? roundRows : []);
     setImports(Array.isArray(importRows) ? importRows : []);
+
+    // Identity prefill — registration supplies the name (done at mount); the
+    // credit report itself supplies what registration never collects: the
+    // on-file mailing address bureaus match disputes by, the masked-SSN last
+    // four, and often a printed date of birth. Only empty fields are filled —
+    // anything the user typed (or that persisted in localStorage) wins.
+    const identityImport = (Array.isArray(importRows) ? importRows : []).find(
+      (record) => record.bureauData?.personalInfo,
+    );
+    const pi = identityImport?.bureauData?.personalInfo;
+    if (pi) {
+      setIdentity((cur) => {
+        const next = { ...cur };
+        if (!next.ssnLast4 && pi.ssnMasked) {
+          const digits = pi.ssnMasked.replace(/\D/g, '');
+          if (digits.length >= 4) next.ssnLast4 = digits.slice(-4);
+        }
+        if (!next.dateOfBirth) {
+          for (const variant of pi.birthDates || []) {
+            const dob = normalizeDobVariant(variant.value);
+            if (dob) { next.dateOfBirth = dob; break; }
+          }
+        }
+        if (!next.addressLine1 || !next.cityStateZip) {
+          const variant = pickReportAddress(pi);
+          if (variant) {
+            if (variant.street && variant.city && variant.state && variant.zip) {
+              const titleCase = (s: string) => s.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase());
+              if (!next.addressLine1) {
+                next.addressLine1 = titleCase(variant.street);
+                if (variant.unit && !next.addressLine2) next.addressLine2 = variant.unit;
+              }
+              if (!next.cityStateZip) next.cityStateZip = `${titleCase(variant.city)}, ${variant.state} ${variant.zip}`;
+            } else if (variant.value) {
+              const parsed = parseReportAddressLine(variant.value);
+              if (parsed) {
+                if (!next.addressLine1) {
+                  next.addressLine1 = parsed.line1;
+                  if (parsed.line2 && !next.addressLine2) next.addressLine2 = parsed.line2;
+                }
+                if (!next.cityStateZip) next.cityStateZip = parsed.cityStateZip;
+              }
+            }
+          }
+        }
+        return next;
+      });
+    }
     setSprintOrders(Array.isArray(sprintOrderRows) ? sprintOrderRows : []);
     setSummary(summaryRow);
 
@@ -981,7 +1140,7 @@ export default function DisputesDashboardPage() {
             <div>
               <h2 className="font-semibold text-black dark:text-white">Round packet generator</h2>
               <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                Enter the identity details bureaus need to match your file. Then click the items you want to dispute on the cards below — SI ranks them strongest-first, and disputing a few well-chosen items per round is more credible than disputing everything at once. Review every letter before use.
+                Enter the identity details bureaus need to match your file — prefilled from your profile and your credit report&apos;s personal-information section where available, so verify each field before generating. Then click the items you want to dispute on the cards below — SI ranks them strongest-first, and disputing a few well-chosen items per round is more credible than disputing everything at once. Review every letter before use.
               </p>
             </div>
             <div className="flex flex-col items-start gap-2 lg:items-end">
@@ -1090,7 +1249,7 @@ export default function DisputesDashboardPage() {
         ) : null}
 
         {latestImport ? (() => {
-          const tls = latestImport.tradelines ?? [];
+          const tls = dedupeTradelines(latestImport.tradelines ?? []);
           const negative = tls.filter(isNegativeTradeline);
           const positive = tls.filter((t) => !isNegativeTradeline(t));
           const openCount = tls.filter((t) => t.status === 'open').length;
@@ -1215,6 +1374,32 @@ export default function DisputesDashboardPage() {
                   </button>
                 ) : null}
               </div>
+
+              {(() => {
+                const contacts = (latestImport.bureauData?.creditorContacts || []).filter((c) => c?.name);
+                if (!contacts.length) return null;
+                return (
+                  <div className="border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
+                    <details>
+                      <summary className="cursor-pointer text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                        Furnisher contact directory ({contacts.length}) — used in goodwill &amp; settlement letters
+                      </summary>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {contacts.map((c, i) => (
+                          <div key={i} className="rounded-md bg-zinc-50 px-3 py-2 text-xs dark:bg-zinc-950">
+                            <p className="font-semibold text-zinc-800 dark:text-zinc-100">{c.name}</p>
+                            {c.address ? <p className="whitespace-pre-line text-zinc-500 dark:text-zinc-400">{c.address}</p> : null}
+                            {c.phone ? <p className="text-zinc-500 dark:text-zinc-400">{c.phone}</p> : null}
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-[11px] text-zinc-400 dark:text-zinc-500">
+                        Extracted from your report&apos;s contact section — verify against the original before mailing. SI fills these into goodwill and settlement letters automatically.
+                      </p>
+                    </details>
+                  </div>
+                );
+              })()}
 
               <div className="border-t border-zinc-100 px-5 py-3 dark:border-zinc-800">
                 <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
