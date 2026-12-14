@@ -145,6 +145,11 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
         connectionTimeoutMillis: 10000,
         idleTimeoutMillis: 30000,
         keepAlive: true,
+        // Supabase session-mode pooler caps TOTAL client connections at
+        // pool_size (15). node-pg defaults to 10 per process, which leaves
+        // almost no headroom for migration runs or ops harnesses — keep this
+        // process to 6 so the pooler never hard-fails new connections.
+        max: 6,
       },
       entities: [
         User,

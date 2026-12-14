@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Request } from '@nestjs/common';
+import { Controller, ParseUUIDPipe, Get, Post, Body, Param, UseGuards, Request } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ReportImportService } from './report-import.service';
 import { ParseReportDto, ConfirmImportDto } from './dto/report-import.dto';
@@ -30,12 +30,12 @@ export class ReportImportController {
   }
 
   @Get(':id')
-  getOne(@Request() req, @Param('id') id: string) {
+  getOne(@Request() req, @Param('id', ParseUUIDPipe) id: string) {
     return this.service.getOne(req.user.sub, id);
   }
 
   @Post(':id/confirm')
-  confirm(@Request() req, @Param('id') id: string, @Body() dto: ConfirmImportDto) {
+  confirm(@Request() req, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ConfirmImportDto) {
     return this.service.confirm(req.user.sub, id, dto.tradelines);
   }
 }
