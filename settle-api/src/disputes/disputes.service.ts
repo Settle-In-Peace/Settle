@@ -737,13 +737,27 @@ export class DisputesService {
     });
     if (!eligible.length) throw new BadRequestException('no dispute items are ready for a new packet — wait for active investigations or record their outcomes first');
 
+    // Furnisher contact directory from the consumer's latest credit report —
+    // goodwill and settlement letters mail to the furnisher, not the bureau,
+    // and a verified directory address beats the "verify before mailing"
+    // placeholder that forces the consumer to hunt it down themselves.
+    let creditorContacts: { name: string; address?: string | null; phone?: string | null }[] = [];
+    try {
+      const latestImport = await this.importsRepo.findOne({
+        where: { userId },
+        order: { createdAt: 'DESC' },
+      });
+      const contacts = (latestImport?.bureauData as { creditorContacts?: { name: string; address?: string | null; phone?: string | null }[] } | undefined)?.creditorContacts;
+      if (Array.isArray(contacts)) creditorContacts = contacts.filter((c) => c?.name);
+    } catch { /* enrichment is best-effort — letters still generate with the placeholder */ }
+
     await this.lettersRepo.delete({ roundId: round.id, userId });
     const saved: DisputeLetter[] = [];
     for (const item of eligible) {
       const type = this.letterTypeFor(item, round.roundNumber);
       if (type === DisputeLetterType.FCRA611 || type === DisputeLetterType.MOV || type === DisputeLetterType.ESCALATION) {
         for (const bureau of item.bureaus?.length ? item.bureaus : BUREAUS) {
-          const body = this.letters.generate(type, item, consumer, bureau, round.roundNumber);
+          const body = this.letters.generate(type, item, consumer, bureau, round.roundNumber, creditorContacts);
           saved.push(await this.lettersRepo.save(this.lettersRepo.create({
             userId,
             itemId: item.id,
@@ -754,7 +768,7 @@ export class DisputesService {
           })));
         }
       } else {
-        const body = this.letters.generate(type, item, consumer, undefined, round.roundNumber);
+        const body = this.letters.generate(type, item, consumer, undefined, round.roundNumber, creditorContacts);
         saved.push(await this.lettersRepo.save(this.lettersRepo.create({
           userId,
           itemId: item.id,

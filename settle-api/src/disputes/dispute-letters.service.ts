@@ -85,6 +85,67 @@ function consumerContext(notes?: string | null): string {
   return notes.trim();
 }
 
+export interface CreditorContact {
+  name: string;
+  address?: string | null;
+  phone?: string | null;
+}
+
+function normalizeName(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/** Tri-merge contact directories print legal names ("MIDLAND CREDIT
+ *  MANAGEMENT INC") while tradelines carry truncated names ("Midland Credit
+ *  Manag"). Match on containment either direction after normalization, then
+ *  on leading-token overlap; exact containment wins. */
+/** Bureau tradelines abbreviate furnishers with industry-standard acronyms
+ *  (JPMCB = JPMorgan Chase Bank, SYNCB = Synchrony Bank) that no fuzzy matcher
+ *  can decode — the expansion is public domain knowledge, not a guess. */
+const FURNISHER_ALIASES: [RegExp, string][] = [
+  [/^jpmcb\b/i, 'jpmorgan chase bank'],
+  [/^syncb\b/i, 'synchrony bank'],
+  [/^citicards cbna\b/i, 'citibank'],
+  [/^amex\/?dsnb\b/i, 'american express'],
+  [/^cap one\b/i, 'capital one'],
+  [/^boa\b/i, 'bank of america'],
+];
+
+export function matchCreditorContact(furnisherName: string, contacts: CreditorContact[]): CreditorContact | null {
+  if (!furnisherName || !contacts?.length) return null;
+  let expanded = furnisherName;
+  for (const [pattern, expansion] of FURNISHER_ALIASES) {
+    if (pattern.test(expanded)) {
+      expanded = expanded.replace(pattern, expansion);
+      break;
+    }
+  }
+  const target = normalizeName(expanded);
+  if (!target) return null;
+  let best: CreditorContact | null = null;
+  let bestScore = 0;
+  for (const contact of contacts) {
+    const candidate = normalizeName(contact.name || '');
+    if (!candidate) continue;
+    let score = 0;
+    if (candidate === target) score = 100;
+    else if (candidate.startsWith(target) || target.startsWith(candidate)) score = 80;
+    else if (candidate.includes(target) || target.includes(candidate)) score = 60;
+    else {
+      const targetTokens = new Set(target.split(' '));
+      const candTokens = candidate.split(' ');
+      const overlap = candTokens.filter((t) => targetTokens.has(t)).length;
+      const ratio = overlap / Math.max(targetTokens.size, 1);
+      if (ratio >= 0.6 && overlap >= 2) score = 40;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = contact;
+    }
+  }
+  return bestScore >= 40 ? best : null;
+}
+
 @Injectable()
 export class DisputeLettersService {
   validateIdentity(consumer: ConsumerIdentity) {
@@ -94,8 +155,9 @@ export class DisputeLettersService {
     }
   }
 
-  generate(type: DisputeLetterType, item: DisputeItem, consumer: ConsumerIdentity, bureau?: string, roundNumber = 1): string {
+  generate(type: DisputeLetterType, item: DisputeItem, consumer: ConsumerIdentity, bureau?: string, roundNumber = 1, creditorContacts?: CreditorContact[]): string {
     this.validateIdentity(consumer);
+    const contact = creditorContacts?.length ? matchCreditorContact(item.furnisherName, creditorContacts) : null;
     switch (type) {
       case DisputeLetterType.FCRA611:
         return this.fcra611(item, consumer, bureau);
@@ -104,9 +166,9 @@ export class DisputeLettersService {
       case DisputeLetterType.ESCALATION:
         return this.escalation(item, consumer, bureau, roundNumber);
       case DisputeLetterType.GOODWILL:
-        return this.goodwill(item, consumer);
+        return this.goodwill(item, consumer, contact);
       case DisputeLetterType.PAY_FOR_DELETE:
-        return this.payForDelete(item, consumer);
+        return this.payForDelete(item, consumer, contact);
       default:
         throw new BadRequestException(`unknown dispute letter type: ${type}`);
     }
@@ -232,8 +294,17 @@ ${certifiedInstructions(key)}
 Round reference: ${roundNumber}`;
   }
 
-  private goodwill(item: DisputeItem, consumer: ConsumerIdentity): string {
-    const recipient = [item.furnisherName, '[Furnisher mailing address — verify before mailing]'];
+  private furnisherRecipient(item: DisputeItem, contact: CreditorContact | null, fallback: string): string[] {
+    if (contact?.address?.trim()) {
+      const lines = [contact.name || item.furnisherName, ...contact.address.split(/\n/).map((l) => l.trim()).filter(Boolean)];
+      if (contact.phone?.trim()) lines.push(`Phone: ${contact.phone.trim()}`);
+      return lines;
+    }
+    return [item.furnisherName, fallback];
+  }
+
+  private goodwill(item: DisputeItem, consumer: ConsumerIdentity, contact?: CreditorContact | null): string {
+    const recipient = this.furnisherRecipient(item, contact ?? null, '[Furnisher mailing address — verify before mailing]');
     return `${this.heading(consumer, recipient, `Goodwill adjustment request — ${accountLabel(item)}`)}To whom it may concern:
 
 I am writing about ${accountLabel(item)} with your company. My records indicate that the account was otherwise managed responsibly, aside from the reported late-payment notation. I ask that you review the account history and consider making a goodwill adjustment to remove or correct the late-payment notation if your records support that request.
@@ -254,8 +325,8 @@ ${consumer.fullName}
 ${certifiedInstructions()}`;
   }
 
-  private payForDelete(item: DisputeItem, consumer: ConsumerIdentity): string {
-    const recipient = [item.furnisherName, '[Furnisher or collection-agency mailing address — verify before mailing]'];
+  private payForDelete(item: DisputeItem, consumer: ConsumerIdentity, contact?: CreditorContact | null): string {
+    const recipient = this.furnisherRecipient(item, contact ?? null, '[Furnisher or collection-agency mailing address — verify before mailing]');
     return `${this.heading(consumer, recipient, `Settlement and deletion proposal — ${accountLabel(item)}`)}To whom it may concern:
 
 I am writing regarding the collection account identified below:

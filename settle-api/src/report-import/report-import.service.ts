@@ -74,11 +74,13 @@ Output shape:
   "personalInfo": {
     "names": [{ "value": string, "bureaus": string[] }],         // each distinct name variant AS PRINTED, bureaus reporting it
     "birthYear": [{ "value": string, "bureaus": string[] }],
-    "addresses": [{ "value": string, "bureaus": string[], "current": boolean | null }],
+    "addresses": [{ "value": string, "bureaus": string[], "current": boolean | null, "street": string | null, "unit": string | null, "city": string | null, "state": string | null, "zip": string | null }],
+    "birthDates": [{ "value": string, "bureaus": string[] }],    // full date-of-birth variants AS PRINTED (e.g. "03/15/1975") — distinct from birthYear
     "employers": [{ "value": string, "bureaus": string[], "updated": string | null }],
     "ssnMasked": string | null           // masked form only, e.g. "xxxxx4585" — never digits beyond what is printed
   },
   "inquiries": [{ "creditor": string, "date": string | null, "bureau": string | null, "type": string | null }],
+  "creditorContacts": [{ "name": string, "address": string | null, "phone": string | null }],   // the report's creditor/furnisher contact directory section
   "bureauSummaries": {
     "equifax":    { "totalAccounts": number|null, "openAccounts": number|null, "positiveAccounts": number|null, "negativeAccounts": number|null, "totalCreditLimit": number|null, "availableCredit": number|null, "utilizationPct": number|null, "inquiryCount": number|null, "publicRecords": number|null, "averageAgeYears": number|null },
     "experian":   { same shape },
@@ -89,8 +91,11 @@ Output shape:
 Rules:
 - Only include sections actually present in the document; use null for anything not printed. Never invent values.
 - Names/addresses/employers: capture EVERY distinct printed variant per bureau — differences between bureaus matter and must be preserved exactly as printed (spacing, abbreviations).
+- Addresses: beyond the exact printed value, parse each address into components when discernible — street (house number + street name, no unit), unit (apartment/suite designator only, e.g. "APT H" → "H"), city, state (2-letter), zip (5 or 9 digit). Null when not discernible; never guess.
+- Birth dates: many reports print a full date of birth in personal information — capture it exactly as printed in birthDates, separately from any standalone birth year.
 - For single-bureau reports, fill only that bureau's keys; use null elsewhere.
 - Inquiries: hard inquiries only, with the bureau each appears on.
+- Creditor contacts: tri-merge and full reports usually print a directory of furnisher mailing addresses and phone numbers (sometimes titled "creditor contacts", "subscriber information", or similar). Capture EVERY entry with its exact printed name, full mailing address, and phone. These are consumer-critical — a missing entry is a data loss. If the report prints no such section, return an empty array.
 - Numbers: strip $ and commas.`;
 
 /**
