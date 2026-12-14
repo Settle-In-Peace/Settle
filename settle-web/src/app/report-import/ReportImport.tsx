@@ -107,6 +107,13 @@ export default function ReportImport() {
     );
   }
 
+  // Stage transitions swap content of wildly different heights — without this
+  // the browser keeps the review-list scroll depth and the short confirmation
+  // screen renders already scrolled past its own headline.
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [stage.step]);
+
   async function handleFile(file: File) {
     setError('');
     setStage({ step: 'extracting' });
@@ -174,11 +181,17 @@ export default function ReportImport() {
   if (stage.step === 'done') {
     return (
       <div className="mt-10 rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-8">
-        <h2 className="text-2xl font-semibold text-emerald-300">{stage.created} account{stage.created === 1 ? '' : 's'} added.</h2>
+        <h2 className="text-2xl font-semibold text-emerald-300">Your report is in — {stage.created + stage.skipped.length} account{stage.created + stage.skipped.length === 1 ? '' : 's'} tracked.</h2>
+        <p className="mt-2 text-sm text-slate-300">
+          {stage.created > 0
+            ? `${stage.created} newly added${stage.skipped.length ? `, ${stage.skipped.length} already tracked — balances refreshed` : ''}.`
+            : 'Every account was already in your tracker — balances and statuses are now refreshed to this report.'}
+        </p>
         {stage.skipped.length > 0 && (
-          <p className="mt-2 text-sm text-slate-300">
-            Already tracked (balances refreshed): {stage.skipped.join(', ')}
-          </p>
+          <details className="mt-2 text-sm text-slate-400">
+            <summary className="cursor-pointer text-xs font-medium text-slate-500 hover:text-slate-300">Show the {stage.skipped.length} refreshed accounts</summary>
+            <p className="mt-1.5 leading-6">{stage.skipped.join(', ')}</p>
+          </details>
         )}
         <p className="mt-4 text-slate-200">Next move: let SI scan your report for items you may choose to dispute — it analyzes every account, balance, date, and furnisher you just imported.</p>
         <div className="mt-5 flex flex-wrap gap-3">

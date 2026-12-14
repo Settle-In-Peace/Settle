@@ -29,6 +29,11 @@ export class ReportImportController {
     return this.service.list(req.user.sub);
   }
 
+  @Get(':id')
+  getOne(@Request() req, @Param('id') id: string) {
+    return this.service.getOne(req.user.sub, id);
+  }
+
   @Post(':id/confirm')
   confirm(@Request() req, @Param('id') id: string, @Body() dto: ConfirmImportDto) {
     return this.service.confirm(req.user.sub, id, dto.tradelines);

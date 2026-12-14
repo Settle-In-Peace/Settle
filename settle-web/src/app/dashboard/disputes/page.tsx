@@ -331,6 +331,21 @@ export default function DisputesDashboardPage() {
         setSelectedImport(importId);
         run('analyze', async () => {
           const api = getAuthenticatedApi();
+          // The matrix/score enrichment passes run in the background after
+          // import — analyzing before they finish means cross-bureau mismatch
+          // escalation never sees the data. Poll briefly for the _meta stamp
+          // the passes write when done (graceful cap: analyze anyway).
+          const metaReady = async (): Promise<boolean> => {
+            try {
+              const rec = await api<{ bureauData?: { _meta?: unknown } }>(`/report-import/${importId}`, { method: 'GET' });
+              return Boolean(rec?.bureauData?._meta);
+            } catch { return false; }
+          };
+          const deadline = Date.now() + 90_000;
+          while (Date.now() < deadline) {
+            if (await metaReady()) break;
+            await new Promise((r) => setTimeout(r, 4000));
+          }
           const result = await api<{ count: number }>('/disputes/analyze', {
             method: 'POST',
             body: JSON.stringify({ importId }),

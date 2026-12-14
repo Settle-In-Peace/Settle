@@ -126,8 +126,11 @@ export default function Navigation() {
             <Link href="/" className="text-xl mr-8 flex-shrink-0">
               <Logo />
             </Link>
+            {/* Logged-in users navigate via the dashboard sidebar — rendering
+                the same links up top duplicates the chrome, so the horizontal
+                menu is marketing-only. */}
             <div className="hidden min-w-0 overflow-x-auto sm:flex sm:space-x-4">
-              {navItems.map(item => (
+              {!authenticated && navItems.map(item => (
                 <Link
                   key={item.href}
                   href={item.href}

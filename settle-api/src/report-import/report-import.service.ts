@@ -121,7 +121,8 @@ CROSS-BUREAU PAYMENT-STATUS ACCURACY IS THE POINT OF THIS EXTRACTION. When one b
 Rules:
 - One row per unique account — match accounts across bureaus even when names/masks differ slightly (bureaus abbreviate differently); use the printed masks and dates to match.
 - Never invent values; if a field is not printed use null.
-- Extract ALL accounts however many there are — do not stop early.`;
+- Extract ALL accounts however many there are — do not stop early.
+- NEGATIVE ACCOUNTS ARE MANDATORY: any account where ANY bureau prints LATE, PAST DUE, COLLECTION, CHARGE-OFF, or DEROG must appear in the output no matter what — if length forces a choice, drop small positive revolving accounts instead. Missing a negative account is a critical failure.`;
 
 /** Map credit-report account types onto the debts table's enum-ish types. */
 function mapDebtType(accountType: string): string {
@@ -284,7 +285,7 @@ export class ReportImportService {
           { role: 'system', content: MATRIX_EXTRACTION_SYSTEM },
           { role: 'user', content: `Credit report text:\n\n${source}` },
         ],
-        { maxTokens: 12_000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId, providerHint: 'gemini-free' },
+        { maxTokens: 16_000, temperature: 0, timeoutMs: PARSE_TIMEOUT_MS, userId, providerHint: 'gemini-free' },
       );
       if (matrix && Array.isArray((matrix as { accounts?: unknown[] }).accounts)) {
         record.bureauData = { ...(record.bureauData || {}), accountMatrix: matrix.accounts } as never;
@@ -313,6 +314,12 @@ export class ReportImportService {
    * confirm dedupe: creditor + last-4, so same-name distinct accounts
    * don't collapse.
    */
+  async getOne(userId: string, id: string) {
+    const rec = await this.importsRepo.findOne({ where: { id, userId } });
+    if (!rec) throw new BadRequestException('import not found');
+    return rec;
+  }
+
   async diffLatest(userId: string) {
     const imports = await this.importsRepo.find({
       where: { userId },

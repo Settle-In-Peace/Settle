@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { isAuthenticated } from '../lib/authUtils';
 
 interface SidebarItem {
   href: string;
@@ -54,6 +56,12 @@ function isActive(pathname: string, item: SidebarItem): boolean {
 
 export default function DashboardSidebar() {
   const pathname = usePathname() || '';
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  // Workspace nav is meaningless to visitors — and several pages that mount
+  // this sidebar (relief-options, coaching) are public. Render nothing until
+  // client hydration confirms a logged-in session.
+  if (!mounted || !isAuthenticated()) return null;
 
   const linkClass = (active: boolean) =>
     `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${

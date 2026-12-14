@@ -382,15 +382,27 @@ export default function CreditReportPage() {
 
         {/* Score trend — points accumulate with each re-import */}
         {(() => {
-          const points = allImports
-            .map((r) => ({
-              at: new Date(r.createdAt),
-              eq: r.bureauData?.scores?.equifax ?? null,
-              exp: r.bureauData?.scores?.experian ?? null,
-              tu: r.bureauData?.scores?.transunion ?? null,
-            }))
-            .filter((p) => p.eq != null || p.exp != null || p.tu != null)
-            .sort((a, b) => a.at.getTime() - b.at.getTime());
+          // Collapse same-day re-imports to one point each — multiple imports
+          // of the same report draw flat-line noise and repeated x labels.
+          const byDay = new Map<string, { at: Date; eq: number | null; exp: number | null; tu: number | null }>();
+          for (const r of allImports) {
+            const at = new Date(r.createdAt);
+            const day = at.toISOString().slice(0, 10);
+            const eq = r.bureauData?.scores?.equifax ?? null;
+            const exp = r.bureauData?.scores?.experian ?? null;
+            const tu = r.bureauData?.scores?.transunion ?? null;
+            if (eq == null && exp == null && tu == null) continue;
+            const prev = byDay.get(day);
+            // Later same-day import wins per-field, but keep any score the
+            // earlier import captured and the later one missed.
+            byDay.set(day, {
+              at,
+              eq: eq ?? prev?.eq ?? null,
+              exp: exp ?? prev?.exp ?? null,
+              tu: tu ?? prev?.tu ?? null,
+            });
+          }
+          const points = [...byDay.values()].sort((a, b) => a.at.getTime() - b.at.getTime());
           if (points.length === 0) return null;
           if (points.length === 1) {
             return (
@@ -444,10 +456,10 @@ export default function CreditReportPage() {
         {diff?.available ? (
           <section className="mb-8 rounded-xl border-2 border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 className="font-semibold text-black dark:text-white">What changed since {diff.previousImportAt ? new Date(diff.previousImportAt).toLocaleDateString() : 'your last import'}</h2>
-            {diff.scoreDelta && Object.keys(diff.scoreDelta).length ? (
+            {diff.scoreDelta && Object.values(diff.scoreDelta).some((d) => d.delta !== 0) ? (
               <div className="mt-3 flex flex-wrap gap-3">
-                {Object.entries(diff.scoreDelta).map(([bureau, d]) => (
-                  <span key={bureau} className={`rounded-full px-3 py-1.5 text-sm font-bold ${d.delta > 0 ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300' : d.delta < 0 ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300' : 'bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300'}`}>
+                {Object.entries(diff.scoreDelta).filter(([, d]) => d.delta !== 0).map(([bureau, d]) => (
+                  <span key={bureau} className={`rounded-full px-3 py-1.5 text-sm font-bold ${d.delta > 0 ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'}`}>
                     {bureau.charAt(0).toUpperCase() + bureau.slice(1)}: {d.before} → {d.after} ({d.delta > 0 ? '+' : ''}{d.delta})
                   </span>
                 ))}
@@ -473,21 +485,34 @@ export default function CreditReportPage() {
                 </div>
               </div>
             ) : null}
-            {diff.changed?.length ? (
-              <div className="mt-4">
-                <h3 className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Updated tradelines ({diff.changed.length})</h3>
-                <div className="mt-2 space-y-1.5">
-                  {diff.changed.map((c, i) => (
-                    <div key={i} className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                      <span className="font-medium">{c.creditor}</span>
-                      {c.changes.map((ch, j) => (
-                        <span key={j} className="ml-2 text-xs">{ch.field.replace(/([A-Z])/g, ' $1').toLowerCase()}: {ch.before ?? '—'} → <span className="font-bold">{ch.after ?? '—'}</span></span>
-                      ))}
-                    </div>
-                  ))}
+            {diff.changed?.length ? (() => {
+              // Re-imports of the same report contain the same account twice
+              // under name variants — dedupe identical creditor+change rows so
+              // the diff doesn't list the same update twice.
+              const seen = new Set<string>();
+              const rows = diff.changed.filter((c) => {
+                const sig = `${c.creditor}|${c.changes.map((ch) => `${ch.field}:${ch.before}->${ch.after}`).join(',')}`;
+                if (seen.has(sig)) return false;
+                seen.add(sig);
+                return true;
+              });
+              if (!rows.length) return null;
+              return (
+                <div className="mt-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Updated tradelines ({rows.length})</h3>
+                  <div className="mt-2 space-y-1.5">
+                    {rows.map((c, i) => (
+                      <div key={i} className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        <span className="font-medium">{c.creditor}</span>
+                        {c.changes.map((ch, j) => (
+                          <span key={j} className="ml-2 text-xs">{ch.field.replace(/([A-Z])/g, ' $1').toLowerCase()}: {ch.before ?? '—'} → <span className="font-bold">{ch.after ?? '—'}</span></span>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : null}
+              );
+            })() : null}
             {!diff.added?.length && !diff.removed?.length && !diff.changed?.length ? (
               <p className="mt-3 text-sm text-zinc-500">No tradeline changes detected between these two imports.</p>
             ) : null}
@@ -499,8 +524,26 @@ export default function CreditReportPage() {
           <section className="mb-8 grid gap-4 lg:grid-cols-3">
             {BUREAUS.map((bureau) => {
               const bk = bureau.key as 'equifax' | 'experian' | 'transunion';
+              const mk = ({ equifax: 'eq', experian: 'exp', transunion: 'tu' } as const)[bk];
               const score = scores?.[bk];
               const sum = data.bureauSummaries?.[bk];
+              // The summary extraction sometimes misses positive/negative
+              // counts even when the per-account matrix captured every
+              // payment status — derive them so the cards never show dashes
+              // for numbers we actually have.
+              let posCount = sum?.positiveAccounts ?? null;
+              let negCount = sum?.negativeAccounts ?? null;
+              if ((posCount == null || negCount == null) && data.accountMatrix?.length) {
+                let neg = 0;
+                let pos = 0;
+                for (const a of data.accountMatrix) {
+                  const cell = a[mk];
+                  if (!cell) continue;
+                  if (cellNegative(cell)) neg += 1; else pos += 1;
+                }
+                if (negCount == null) negCount = neg;
+                if (posCount == null) posCount = pos;
+              }
               const ageY = sum?.averageAgeYears;
               const ageFmt = ageY == null ? '—' : `${Math.floor(ageY)}y ${Math.round((ageY - Math.floor(ageY)) * 12)}m`;
               const stats: { label: string; value: string | number; alert?: boolean }[] = [
@@ -530,11 +573,11 @@ export default function CreditReportPage() {
                     ))}
                     <div className="col-span-2 grid grid-cols-2 gap-2">
                       <div className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-center dark:border-emerald-900/50 dark:bg-emerald-950/30">
-                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{sum?.positiveAccounts ?? '—'}</p>
+                        <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{posCount ?? '—'}</p>
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Positive Accounts</p>
                       </div>
                       <div className="rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-center dark:border-red-900/50 dark:bg-red-950/30">
-                        <p className="text-2xl font-black text-red-600 dark:text-red-400">{sum?.negativeAccounts ?? '—'}</p>
+                        <p className="text-2xl font-black text-red-600 dark:text-red-400">{negCount ?? '—'}</p>
                         <p className="text-[10px] font-semibold uppercase tracking-wide text-red-700 dark:text-red-300">Negative Accounts</p>
                       </div>
                     </div>
@@ -574,27 +617,32 @@ export default function CreditReportPage() {
                   <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-zinc-500">{label}</h3>
                   <div className="space-y-2">
                     {list.map((variant, i) => {
+                      const coverage = BUREAUS.filter((b) => variant.bureaus?.map((x) => x.toLowerCase()).some((x) => x.includes(b.key))).length;
+                      // The actionable signal is partial coverage — a variant
+                      // only some bureaus carry. A variant all three carry is
+                      // just on file, so it stays neutral instead of crying
+                      // amber like everything else.
+                      const partial = coverage > 0 && coverage < 3;
                       const missing = BUREAUS.filter((b) => !variant.bureaus?.map((x) => x.toLowerCase()).some((x) => x.includes(b.key)));
-                      const isMismatch = (list?.length ?? 0) > 1;
                       return (
-                        <div key={i} className={`flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm ${isMismatch ? 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30' : 'border-zinc-200 dark:border-zinc-800'}`}>
+                        <div key={i} className={`flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm ${partial ? 'border-amber-300 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/30' : 'border-zinc-200 bg-white dark:border-zinc-800 dark:bg-transparent'}`}>
                           <span className="min-w-0 flex-1 font-medium text-zinc-800 dark:text-zinc-200">{variant.value}</span>
                           {variant.updated ? <span className="text-xs text-zinc-400">updated {variant.updated}</span> : null}
                           <span className="flex gap-1">
                             {BUREAUS.map((b) => {
                               const has = variant.bureaus?.map((x) => x.toLowerCase()).some((x) => x.includes(b.key));
-                              return <span key={b.key} className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${has ? b.chip : 'bg-zinc-100 text-zinc-400 line-through dark:bg-zinc-800'}`}>{b.label.slice(0, 3).toUpperCase()}</span>;
+                              return <span key={b.key} className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${has ? b.chip : 'bg-zinc-100 text-zinc-400 line-through dark:bg-zinc-800 dark:text-zinc-600'}`}>{b.label.slice(0, 3).toUpperCase()}</span>;
                             })}
                           </span>
-                          {isMismatch ? <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-800 dark:text-amber-100">MISMATCH</span> : null}
-                          {missing.length === 0 && !isMismatch ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700 dark:bg-green-950 dark:text-green-300">CONSISTENT</span> : null}
+                          {partial ? <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-900 dark:bg-amber-800 dark:text-amber-100">ONLY ON {coverage} OF 3</span> : null}
+                          {missing.length === 0 ? <span className="rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-bold text-green-700 dark:bg-green-950 dark:text-green-300">ALL 3 BUREAUS</span> : null}
                           {disputedKeys.has(`${label}-${i}`) ? (
                             <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">IN DISPUTE INVENTORY ✓</span>
                           ) : (
                             <button
                               onClick={() => void disputeVariant(label, variant, `${label}-${i}`)}
                               disabled={disputing === `${label}-${i}`}
-                              className="rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-red-700 disabled:opacity-50"
+                              className="rounded-full border border-red-300 px-2.5 py-0.5 text-[10px] font-bold text-red-600 transition hover:bg-red-600 hover:text-white disabled:opacity-50 dark:border-red-800 dark:text-red-400"
                             >
                               {disputing === `${label}-${i}` ? 'Adding…' : 'Dispute this'}
                             </button>
