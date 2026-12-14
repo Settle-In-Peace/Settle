@@ -136,8 +136,19 @@ function normalizeDobVariant(value?: string): string | null {
  * (RANCHO CUCAMONGA) can't be split reliably without a gazetteer, so when in
  * doubt we take fewer words — the user reviews the prefill anyway.
  */
+const STREET_TYPE_PREFIX = /^(ST|AVE|AV|RD|DR|LN|LANE|BLVD|CT|WAY|PL|CIR|TER|TRL|PKWY|HWY|SQ|LOOP)\b/;
+
 function parseReportAddressLine(line: string): { line1: string; line2: string; city: string; state: string; zip: string } | null {
-  const m = line.trim().match(/^(\d[\w\s.]*)\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/);
+  // Bureau data is ALL CAPS, so street-vs-city has no capitalization cue.
+  // Prefer the lazy (longest-city) reading — multi-word cities like "Rancho
+  // Cucamonga" are common — unless the street ends up a bare number or the
+  // "city" starts with a street-type suffix, both signs the greedy
+  // (longest-street) reading is the real one.
+  const lazy = line.trim().match(/^(\d[\w\s.]*?)\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/);
+  const lazyBad = !lazy || !/\s/.test(lazy[1].trim()) || STREET_TYPE_PREFIX.test(lazy[2].toUpperCase());
+  const m = lazyBad
+    ? line.trim().match(/^(\d[\w\s.]*)\s+([A-Z][A-Za-z]+(?:\s+[A-Z][A-Za-z]+)?),\s*([A-Z]{2})\s+(\d{5}(?:-\d{4})?)$/)
+    : lazy;
   if (!m) return null;
   let street = m[1].trim();
   let city = m[2].trim();
@@ -151,7 +162,7 @@ function parseReportAddressLine(line: string): { line1: string; line2: string; c
   return {
     line1: line1.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()),
     line2,
-    city: city.charAt(0) + city.slice(1).toLowerCase(),
+    city: city.toLowerCase().replace(/(^|\s)\w/g, (c) => c.toUpperCase()),
     state: m[3],
     zip: m[4],
   };
