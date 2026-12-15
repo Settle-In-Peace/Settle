@@ -21,6 +21,13 @@ export class UpdateProfileDto {
   phone?: string;
 
   @IsOptional()
+  @IsString()
+  @Matches(/^(\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{4})$/, {
+    message: 'Date of birth must be YYYY-MM-DD or MM/DD/YYYY',
+  })
+  dateOfBirth?: string;
+
+  @IsOptional()
   @IsBoolean()
   emailNotifications?: boolean;
 

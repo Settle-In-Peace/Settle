@@ -42,8 +42,11 @@ export class AuthController {
   @UsePipes(new ValidationPipe())
   @Throttle({ default: { limit: 3, ttl: 3600000 } }) // 3 requests per hour for registration
   @Post('register')
-  async register(@Body() registerDto: RegisterDto) {
-    return this.authService.register(registerDto);
+  async register(@Request() req, @Body() registerDto: RegisterDto) {
+    return this.authService.register(registerDto, {
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    });
   }
 
   @SkipThrottle()

@@ -309,7 +309,7 @@ export class AuthService {
     return { success: true, message: 'All other sessions logged out' };
   }
 
-  async register(registerDto: RegisterDto) {
+  async register(registerDto: RegisterDto, meta?: { ipAddress?: string; userAgent?: string }) {
     if (!this.isPasswordComplex(registerDto.password)) {
       throw new BadRequestException(
         'Password must be at least 8 characters and include uppercase, lowercase, number, and special character.',
@@ -355,6 +355,9 @@ export class AuthService {
           consentMethod: ConsentMethod.WEB_FORM,
           granted: true,
           consentLanguage: `I agree to the Settle In Peace Terms of Service and Privacy Policy (version: ${registerDto.tosConsentVersion || 'unspecified'}).`,
+          pageVersion: registerDto.tosConsentVersion || undefined,
+          ipAddress: meta?.ipAddress,
+          userAgent: meta?.userAgent,
           consentTimestamp: new Date(),
         }),
       );
@@ -618,10 +621,24 @@ export class AuthService {
     }
     const phoneChanged = normalizedPhone !== undefined && normalizedPhone !== user.phone;
 
+    let dob: string | undefined;
+    if (updateProfileDto.dateOfBirth !== undefined) {
+      // Normalize MM/DD/YYYY → YYYY-MM-DD; ISO passes through.
+      const raw = updateProfileDto.dateOfBirth.trim();
+      const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      dob = m
+        ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`
+        : raw;
+      if (Number.isNaN(Date.parse(dob))) {
+        throw new BadRequestException('Date of birth is not a valid date.');
+      }
+    }
+
     await this.usersRepository.update(userId, {
       firstName: updateProfileDto.firstName,
       lastName: updateProfileDto.lastName,
       phone: normalizedPhone,
+      dateOfBirth: dob,
       emailNotifications: updateProfileDto.emailNotifications,
       smsNotifications: updateProfileDto.smsNotifications,
       ...(phoneChanged ? {

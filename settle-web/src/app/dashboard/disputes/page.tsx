@@ -401,6 +401,17 @@ export default function DisputesDashboardPage() {
     fetchAcknowledgmentStatus().then((ack: AcknowledgmentStatus | null) => {
       if (ack?.signed) setAckStatus(ack);
     });
+    // Profile is the durable home for identity data once saved — DOB persists
+    // there from the first packet generation. Fill only an empty field: what
+    // the user typed this session (localStorage) always wins.
+    api<{ dateOfBirth?: string }>('/auth/profile', { method: 'GET' }).then((profile) => {
+      if (!profile?.dateOfBirth) return;
+      const iso = String(profile.dateOfBirth).slice(0, 10);
+      const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return;
+      const mmddyyyy = `${m[2]}/${m[3]}/${m[1]}`;
+      setIdentity((cur) => (cur.dateOfBirth ? cur : { ...cur, dateOfBirth: mmddyyyy }));
+    }).catch(() => {});
     setItems(Array.isArray(itemRows) ? itemRows : []);
     setRounds(Array.isArray(roundRows) ? roundRows : []);
     setImports(Array.isArray(importRows) ? importRows : []);
@@ -766,6 +777,11 @@ export default function DisputesDashboardPage() {
     await run('generate', async () => {
       localStorage.setItem('si_dispute_identity', JSON.stringify({ ...identity, cityStateZip: composedCityStateZip }));
       const api = getAuthenticatedApi();
+      // Persist DOB to the profile so it follows the account across devices —
+      // bureaus need it on every letter, and the user should type it exactly once.
+      if (identity.dateOfBirth.trim() && dobValid(identity.dateOfBirth)) {
+        api('/auth/profile', { method: 'PUT', body: JSON.stringify({ dateOfBirth: identity.dateOfBirth.trim() }) }).catch(() => {});
+      }
       let round: DisputeRound;
       try {
         round = await api<DisputeRound>('/disputes/rounds', { method: 'POST', body: JSON.stringify({}) });

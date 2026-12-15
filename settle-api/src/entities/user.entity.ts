@@ -51,6 +51,9 @@ export class User {
   phoneOtpAttempts?: number;
 
   // Notification preferences
+  @Column({ name: 'date_of_birth', type: 'date', nullable: true })
+  dateOfBirth?: Date;
+
   @Column({ name: 'email_notifications', type: 'boolean', default: true, nullable: true })
   emailNotifications?: boolean;
 
