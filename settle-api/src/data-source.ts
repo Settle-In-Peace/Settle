@@ -39,6 +39,7 @@ import { Seat } from './seats/seat.entity';
 import { SeatUsage } from './seats/seat-usage.entity';
 import { SeatPlan } from './seats/seat-plan.entity';
 import { NurtureSequence } from './close-flow/nurture-sequence.entity';
+import { CloseFlowEvent } from './close-flow/close-flow-event.entity';
 import { CreditMonitorEnrollment } from './credit-monitoring/entities/credit-monitor-enrollment.entity';
 import { CreditMonitorSnapshot } from './credit-monitoring/entities/credit-monitor-snapshot.entity';
 import { CreditMonitorAlert } from './credit-monitoring/entities/credit-monitor-alert.entity';
@@ -104,6 +105,7 @@ export const dataSource = new DataSource({
     SeatUsage,
     SeatPlan,
     NurtureSequence,
+    CloseFlowEvent,
     CreditMonitorEnrollment,
     CreditMonitorSnapshot,
     CreditMonitorAlert,

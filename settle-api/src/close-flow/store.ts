@@ -2,12 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { NurtureSequence } from './nurture-sequence.entity';
-import type { NurtureRow, SequenceStatus } from './close-flow.types';
+import { CloseFlowEvent } from './close-flow-event.entity';
+import type { FunnelEvent, NurtureRow, SequenceStatus } from './close-flow.types';
 
 /**
  * Store abstraction — the ONLY per-stack file in the shared module.
  * TypeORM sites use this file as-is; the Supabase-js site (Prime) swaps it
- * for a supabase client implementing the same 6 methods (see
+ * for a supabase client implementing the same methods (see
  * docs/SI_CLOSE_FLOW.md § store adapters).
  */
 export abstract class CloseFlowStore {
@@ -19,6 +20,13 @@ export abstract class CloseFlowStore {
   abstract latestForLead(site: string, leadRef: string): Promise<NurtureRow | null>;
   abstract byStripeSession(sessionId: string): Promise<NurtureRow | null>;
   abstract countsByStatus(site?: string): Promise<Record<string, number>>;
+  /** Append a funnel event. Never throws — instrumentation must not break the flow. */
+  abstract insertEvent(ev: FunnelEvent): Promise<void>;
+  /** Funnel rollup: hits + distinct sequences per event name since `since`. */
+  abstract eventCounts(
+    site: string,
+    since: Date,
+  ): Promise<{ event: string; hits: number; seqs: number }[]>;
 }
 
 @Injectable()
@@ -26,6 +34,8 @@ export class TypeOrmCloseFlowStore extends CloseFlowStore {
   constructor(
     @InjectRepository(NurtureSequence)
     private readonly repo: Repository<NurtureSequence>,
+    @InjectRepository(CloseFlowEvent)
+    private readonly events: Repository<CloseFlowEvent>,
   ) {
     super();
   }
@@ -81,5 +91,28 @@ export class TypeOrmCloseFlowStore extends CloseFlowStore {
     if (site) qb.where('n.site = :site', { site });
     const rows: { status: string; count: string }[] = await qb.getRawMany();
     return Object.fromEntries(rows.map((r) => [r.status, Number(r.count)]));
+  }
+
+  async insertEvent(ev: FunnelEvent): Promise<void> {
+    try {
+      await this.events.save(this.events.create(ev));
+    } catch {
+      /* instrumentation must never break the money path */
+    }
+  }
+
+  async eventCounts(
+    site: string,
+    since: Date,
+  ): Promise<{ event: string; hits: number; seqs: number }[]> {
+    const rows: { event: string; hits: string; seqs: string }[] = await this.events
+      .createQueryBuilder('e')
+      .select('e.event', 'event')
+      .addSelect('COUNT(*)', 'hits')
+      .addSelect('COUNT(DISTINCT e.seq_id)', 'seqs')
+      .where('e.site = :site AND e.created_at >= :since', { site, since })
+      .groupBy('e.event')
+      .getRawMany();
+    return rows.map((r) => ({ event: r.event, hits: Number(r.hits), seqs: Number(r.seqs) }));
   }
 }

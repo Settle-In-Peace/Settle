@@ -19,9 +19,10 @@ export const SETTLE_SITE: CloseFlowSiteConfig = {
   brand: 'Settle in Peace',
   successUrl:
     process.env.CLOSE_FLOW_SUCCESS_URL ||
-    'https://settleinpeace.com/compare?paid=1',
+    'https://settleinpeace.com/compare?paid=1&seq={seq}',
   cancelUrl:
-    process.env.CLOSE_FLOW_CANCEL_URL || 'https://settleinpeace.com/compare',
+    process.env.CLOSE_FLOW_CANCEL_URL ||
+    'https://settleinpeace.com/compare?cancelled=1&seq={seq}',
   alwaysCheckout: true,
   offer: {
     priceId: process.env.STRIPE_PRICE_MATCH_FEE || undefined,

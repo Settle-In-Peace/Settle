@@ -6,6 +6,7 @@ import { CloseFlowService, CLOSE_FLOW_HOOKS, type CloseFlowHooks } from './close
 import { CloseFlowNotify } from './notify.service';
 import { CloseFlowStore, TypeOrmCloseFlowStore } from './store';
 import { NurtureSequence } from './nurture-sequence.entity';
+import { CloseFlowEvent } from './close-flow-event.entity';
 import { SETTLE_SITE } from './site.config';
 import { CLOSE_FLOW_SITE } from './close-flow.types';
 import { Lead } from '../entities/lead.entity';
@@ -34,7 +35,7 @@ class SettleCloseHooks implements CloseFlowHooks {
 }
 
 @Module({
-  imports: [TypeOrmModule.forFeature([NurtureSequence, Lead])],
+  imports: [TypeOrmModule.forFeature([NurtureSequence, CloseFlowEvent, Lead])],
   controllers: [CloseFlowController],
   providers: [
     { provide: CloseFlowStore, useClass: TypeOrmCloseFlowStore },

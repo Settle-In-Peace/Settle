@@ -128,6 +128,11 @@ export class CloseFlowService implements OnModuleInit, OnModuleDestroy {
     });
 
     const ctx = { row, cfg, firstName: firstNameOf(row) };
+    await this.track(cfg.site, 'intake', row, {
+      action: scored.action,
+      score: scored.score,
+      grade: scored.grade,
+    });
 
     if (scored.action === 'bad_fit') {
       const msg = renderBadFit(ctx);
@@ -147,6 +152,7 @@ export class CloseFlowService implements OnModuleInit, OnModuleDestroy {
         });
         row.checkoutUrl = session.url;
         row.stripeSessionId = session.id;
+        await this.track(cfg.site, 'checkout_issued', row, { via: 'intake', session: session.id });
       } catch (e) {
         await this.fail(row, 'checkout_create', e);
       }
@@ -185,7 +191,14 @@ export class CloseFlowService implements OnModuleInit, OnModuleDestroy {
     const row = await this.store.latestForLead(cfg.site, leadRef);
     if (row && row.status === 'active') {
       if (row.checkoutUrl) {
-        return { checkoutUrl: row.checkoutUrl, action: 'existing', sequenceId: row.id };
+        // Stripe checkouts die ~24h after creation — a stored URL may be a
+        // dead link. Verify before handing it back; expired → re-mint below.
+        const expired = await this.checkoutExpired(row);
+        if (expired !== true) {
+          await this.track(cfg.site, 'pay_clicked', row, { outcome: 'existing' });
+          return { checkoutUrl: row.checkoutUrl, action: 'existing', sequenceId: row.id };
+        }
+        await this.store.update(row.id, { checkoutUrl: null, stripeSessionId: null });
       }
       const offer = resolveOffer(row.vertical ?? lead?.vertical, cfg);
       if (offer) {
@@ -195,17 +208,41 @@ export class CloseFlowService implements OnModuleInit, OnModuleDestroy {
             checkoutUrl: session.url ?? null,
             stripeSessionId: session.id,
           });
+          await this.track(cfg.site, 'checkout_issued', row, { via: 'reissue', session: session.id });
+          await this.track(cfg.site, 'pay_clicked', row, { outcome: 'reissued' });
           return { checkoutUrl: session.url ?? undefined, action: 'reissued', sequenceId: row.id };
         } catch (e) {
           await this.fail(row, 'checkout_reissue', e);
+          await this.track(cfg.site, 'pay_clicked', row, { outcome: 'error' });
           return { action: 'error', sequenceId: row.id };
         }
       }
+      await this.track(cfg.site, 'pay_clicked', row, { outcome: 'no_offer' });
       return { action: 'no_offer', sequenceId: row.id };
     }
     // No active sequence — run the normal intake (creates row + step-0).
     const res = await this.intake({ ...(lead ?? {}), leadRef } as CloseLeadInput, cfg);
+    if (res.sequenceId) {
+      await this.track(cfg.site, 'pay_clicked', null, {
+        outcome: res.action,
+        seq: res.sequenceId,
+        leadRef,
+      });
+    }
     return { checkoutUrl: res.checkoutUrl, action: res.action, sequenceId: res.sequenceId };
+  }
+
+  /** True only when the stored session is definitively 'expired' — null
+   *  (unknown: no client/id/API error) keeps the old return-URL behavior. */
+  private async checkoutExpired(row: NurtureRow): Promise<boolean | null> {
+    const stripe = this.stripeClient();
+    if (!stripe || !row.stripeSessionId) return null;
+    try {
+      const s = await stripe.checkout.sessions.retrieve(row.stripeSessionId);
+      return s.status === 'expired';
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -353,6 +390,7 @@ export class CloseFlowService implements OnModuleInit, OnModuleDestroy {
       stripeSessionId: row.stripeSessionId ?? session.id,
     });
     const paid = { ...row, status: 'paid' as const, amountCents, paidAt: new Date() };
+    await this.track(row.site, 'paid', row, { session: session.id, amountCents });
 
     // Customer receipt
     const cfg = this.siteConfigFor(row.site);
@@ -379,6 +417,79 @@ export class CloseFlowService implements OnModuleInit, OnModuleDestroy {
         `Lead: ${row.leadRef ?? '-'} · Sequence: ${row.id}\nStripe session: ${session.id}`,
     );
     return true;
+  }
+
+  /**
+   * checkout.session.expired — the definitive unpaid-abandon signal (Stripe
+   * fires it ~24h after mint when the consumer never paid). Clears the dead
+   * checkout URL so the next reissue mints a fresh session — previously a
+   * consumer clicking "pay now" past expiry got a dead Stripe page.
+   */
+  async expireSession(session: Stripe.Checkout.Session): Promise<boolean> {
+    if (session.metadata?.close_flow !== '1' && !session.metadata?.seq) return false;
+    const row =
+      (await this.store.byStripeSession(session.id)) ||
+      (session.metadata?.seq ? await this.store.byId(session.metadata.seq) : null);
+    if (!row || row.status === 'paid') return true;
+    await this.track(row.site, 'session_expired', row, { session: session.id });
+    if (row.checkoutUrl || row.stripeSessionId) {
+      await this.store.update(row.id, { checkoutUrl: null, stripeSessionId: null });
+    }
+    return true;
+  }
+
+  /** Public beacon target — the web page fires this when Stripe sends the
+   *  consumer back via success_url (`kind: 'paid'`) or cancel_url
+   *  (`kind: 'cancelled'`). */
+  async checkoutReturn(seqId: string, kind: 'paid' | 'cancelled') {
+    const row = await this.store.byId(seqId);
+    if (!row) return { recorded: false };
+    await this.track(row.site, `returned_${kind}`, row);
+    return { recorded: true, status: row.status };
+  }
+
+  /** Funnel rollup: raw event counts + distinct-sequence stage counts. */
+  async funnel(site: string, days = 30) {
+    const since = new Date(Date.now() - Math.min(days, 365) * 86_400_000);
+    const rows = await this.store.eventCounts(site, since);
+    const events = Object.fromEntries(
+      rows.map((r) => [r.event, { hits: r.hits, seqs: r.seqs }]),
+    );
+    const seqs = (e: string) => (events[e]?.seqs as number) ?? 0;
+    const issued = seqs('checkout_issued');
+    const paid = seqs('paid');
+    return {
+      site,
+      days: Math.min(days, 365),
+      since: since.toISOString(),
+      events,
+      funnel: {
+        intakes: seqs('intake'),
+        issued,
+        payClicks: seqs('pay_clicked'),
+        returnedPaid: seqs('returned_paid'),
+        returnedCancelled: seqs('returned_cancelled'),
+        sessionExpired: seqs('session_expired'),
+        paid,
+        paidRate: issued ? Number((paid / issued).toFixed(3)) : null,
+      },
+    };
+  }
+
+  /** Append-only funnel event — failures are swallowed by the store. */
+  private async track(
+    site: string,
+    event: string,
+    row?: NurtureRow | null,
+    meta?: Record<string, unknown>,
+  ) {
+    await this.store.insertEvent({
+      site,
+      seqId: row?.id ?? (meta?.seq as string) ?? null,
+      leadRef: row?.leadRef ?? (meta?.leadRef as string) ?? null,
+      event,
+      meta,
+    });
   }
 
   private async byId(id: string): Promise<NurtureRow | null> {

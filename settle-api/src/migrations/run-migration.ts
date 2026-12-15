@@ -73,6 +73,7 @@ import { AddImportBureauData1700000000074 } from './1700000000074-AddImportBurea
 import { AddPersonalInfoItemType1700000000075 } from './1700000000075-AddPersonalInfoItemType';
 import { AddLetterUserEdit1700000000076 } from './1700000000076-AddLetterUserEdit';
 import { CreateSmsAlertTables1700000000065 } from './1700000000065-CreateSmsAlertTables';
+import { CreateCloseFlowEvents1700000000077 } from './1700000000077-CreateCloseFlowEvents';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -150,6 +151,7 @@ const migrations: MigrationConstructor[] = [
   AddImportBureauData1700000000074,
   AddPersonalInfoItemType1700000000075,
   AddLetterUserEdit1700000000076,
+  CreateCloseFlowEvents1700000000077,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

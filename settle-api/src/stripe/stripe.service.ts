@@ -683,6 +683,14 @@ export class StripeService {
         break;
       }
 
+      case 'checkout.session.expired': {
+        const session = event.data.object as Stripe.Checkout.Session;
+        if (session.metadata?.close_flow === '1') {
+          await this.closeFlow.expireSession(session);
+        }
+        break;
+      }
+
       case 'checkout.session.async_payment_failed':
       case 'payment_intent.payment_failed': {
         this.logger.warn(`Payment failed for event ${event.id}`);

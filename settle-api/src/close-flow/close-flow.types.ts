@@ -34,6 +34,16 @@ export interface NurtureRow {
   updatedAt: Date;
 }
 
+/** Append-only funnel event (close_flow_events) — one row per observable
+ *  step of the checkout abandonment funnel. */
+export interface FunnelEvent {
+  site: string;
+  seqId?: string | null;
+  leadRef?: string | null;
+  event: string;
+  meta?: Record<string, unknown>;
+}
+
 export interface NurtureStep {
   /** Minutes after sequence start when this step fires. */
   afterMinutes: number;

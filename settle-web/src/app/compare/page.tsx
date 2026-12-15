@@ -214,7 +214,27 @@ function CompareContent() {
       }
     };
     check();
-  }, [leadId]);
+    // A `?paid=1` return from Stripe can race the webhook — re-poll once so
+    // the paywall clears without a manual refresh.
+    const retry = searchParams.get('paid') === '1' ? setTimeout(check, 4000) : undefined;
+    return () => { if (retry) clearTimeout(retry); };
+  }, [leadId, searchParams]);
+
+  // Stripe return beacon — feeds the close_flow_events abandonment funnel.
+  useEffect(() => {
+    const seq = searchParams.get('seq');
+    const kind =
+      searchParams.get('paid') === '1' ? 'paid'
+      : searchParams.get('cancelled') === '1' ? 'cancelled'
+      : null;
+    if (!seq || !kind) return;
+    fetch(`${API_URL}/close-flow/checkout-return`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ seq, kind }),
+      keepalive: true,
+    }).catch(() => {});
+  }, [searchParams]);
 
   const handleMatchCheckout = async () => {
     if (!leadId) return;
