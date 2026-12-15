@@ -299,7 +299,7 @@ export default function DashboardPage() {
       return {
         step: 'Step 1 · Get your credit report',
         title: 'Import your report or enroll in monitoring',
-        body: 'SI uses your actual credit report to identify accounts and negative items you may choose to review or dispute. Start with a free report import, or choose credit monitoring: $1 trial, then $29.90/mo, billed by MyFreeScoreNow.',
+        body: 'SI uses your actual credit report to identify accounts and negative items you may choose to review or dispute. Start with a free report import, or choose credit monitoring: plans from $29.90/mo, billed by MyFreeScoreNow.',
         primary: { href: '/report-import', label: 'Import your report free' },
         secondary: { href: '/dashboard/credit', label: 'Review credit monitoring' },
       };
@@ -684,17 +684,34 @@ export default function DashboardPage() {
               </div>
             ) : (
               <div className="mt-6 space-y-4">
-                <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                  {creditState === 'unknown'
-                    ? 'Monitoring status could not be refreshed from here. Open the monitoring page to retry and review your enrollment.'
-                    : 'Turn on monitoring to catch new collections, inquiries, balance movement, and score changes while you work through your relief plan.'}
-                </p>
-                <Link href="/dashboard/credit" className="block rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-700">
-                  {creditState === 'unknown' ? 'Check monitoring status' : 'Set up monitoring'}
-                </Link>
                 {creditState === 'unknown' ? (
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Status could not be refreshed; opening the monitoring page will retry.</p>
-                ) : null}
+                  <>
+                    <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                      Monitoring status could not be refreshed from here. Open the monitoring page to retry and review your enrollment.
+                    </p>
+                    <Link href="/dashboard/credit" className="block rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-700">
+                      Check monitoring status
+                    </Link>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">Status could not be refreshed; opening the monitoring page will retry.</p>
+                  </>
+                ) : (
+                  <>
+                    <ul className="space-y-2.5 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                      <li className="flex gap-2"><span className="text-blue-600 dark:text-blue-400">✓</span> All 3-bureau scores and report now, with a new 3-bureau report monthly</li>
+                      <li className="flex gap-2"><span className="text-blue-600 dark:text-blue-400">✓</span> Catch new collections, inquiries, and balance movement while you dispute</li>
+                      <li className="flex gap-2"><span className="text-blue-600 dark:text-blue-400">✓</span> Soft inquiries only — checking does not affect your credit score</li>
+                    </ul>
+                    <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                      Plans from <span className="font-semibold text-black dark:text-white">$29.90/month</span>, billed by MyFreeScoreNow until you cancel with them.
+                    </p>
+                    <Link href="/dashboard/credit" className="block rounded-lg bg-blue-600 px-4 py-2.5 text-center text-sm font-semibold text-white hover:bg-blue-700">
+                      Set up monitoring
+                    </Link>
+                    <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                      Optional — the free self-print dispute tools do not require it. Settle In Peace may receive compensation from MyFreeScoreNow.
+                    </p>
+                  </>
+                )}
               </div>
             )}
           </section>
@@ -758,6 +775,29 @@ export default function DashboardPage() {
               ))}
             </ul>
           )}
+        </section>
+
+        {/* Share monitoring — MFSN referral program link */}
+        <section className="mt-8 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-2xl">
+              <h2 className="text-lg font-semibold text-black dark:text-white">Know someone who should be watching their credit?</h2>
+              <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                Share 3-bureau credit monitoring from MyFreeScoreNow — scores and reports now, with a fresh report monthly.
+              </p>
+              <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                This is a referral link — Settle In Peace may earn compensation from MyFreeScoreNow when someone enrolls through it.
+              </p>
+            </div>
+            <a
+              href="https://myfreescorenow.com/company/reference-affiliate-request/U2c4cDc4amc="
+              target="_blank"
+              rel="noopener noreferrer sponsored"
+              className="shrink-0 rounded-lg border border-blue-600 px-5 py-2.5 text-center text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40"
+            >
+              Share monitoring →
+            </a>
+          </div>
         </section>
 
         <div className="mt-8">

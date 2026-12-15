@@ -381,6 +381,8 @@ export default function DisputesDashboardPage() {
   });
   const [outcomeDrafts, setOutcomeDrafts] = useState<Record<string, string>>({});
   const [ackStatus, setAckStatus] = useState<AcknowledgmentStatus | null>(null);
+  const [monitoringEnrolled, setMonitoringEnrolled] = useState<boolean | null>(null);
+  const [monitoringPromoDismissed, setMonitoringPromoDismissed] = useState(true);
   const [showAckGate, setShowAckGate] = useState(false);
 
   const load = async () => {
@@ -467,6 +469,7 @@ export default function DisputesDashboardPage() {
     // If either lightweight access check fails, fail open rather than locking
     // someone out because of a transient API error — this is a UX gate, not a
     // security boundary.
+    setMonitoringEnrolled(monitoringEnrollment);
     if (completedImport || monitoringEnrollment) {
       setHasReportAccess(true);
     } else if (importRows !== null && monitoringStatus !== null) {
@@ -495,6 +498,7 @@ export default function DisputesDashboardPage() {
       router.push('/login');
       return;
     }
+    setMonitoringPromoDismissed(localStorage.getItem('si_monitoring_promo_dismissed') === '1');
     const stored = getStoredUser();
     const savedIdentity = typeof window !== 'undefined' ? localStorage.getItem('si_dispute_identity') : null;
     let parsed: Partial<IdentityForm> = {};
@@ -879,7 +883,7 @@ export default function DisputesDashboardPage() {
                 <p className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">Monitoring option</p>
                 <h2 className="mt-2 text-xl font-bold text-black dark:text-white">Enroll in credit monitoring</h2>
                 <p className="mt-3 flex-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                  Enroll through the credit bureau partner to make your report available for monitoring inside SI. $1 trial, then $29.90/mo unless you cancel — membership and recurring billing are provided and processed by MyFreeScoreNow. An active membership includes Dispute Pro (round 2+ escalation letters, unlimited letter analysis) at no extra charge.
+                  Enroll through the credit bureau partner to make your report available for monitoring inside SI. Plans from $29.90/mo unless you cancel — membership and recurring billing are provided and processed by MyFreeScoreNow. An active membership includes Dispute Pro (round 2+ escalation letters, unlimited letter analysis) at no extra charge.
                 </p>
                 <p className="mt-2 flex-1 text-xs leading-5 text-zinc-500 dark:text-zinc-500">
                   Settle In Peace earns a commission from the provider when you enroll through our link.
@@ -897,7 +901,7 @@ export default function DisputesDashboardPage() {
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[100rem] px-4 py-8 sm:px-6 lg:px-10">
         <header className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wide text-blue-600 dark:text-blue-400">Free consumer-directed software</p>
@@ -916,6 +920,32 @@ export default function DisputesDashboardPage() {
         <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100">
           Educational software only — not legal advice and not a credit-repair service. Review each letter for factual accuracy before sending. Letters and outcomes you save are stored in your account so you can track rounds and export or print your own records.
         </div>
+
+        {hasReportAccess && monitoringEnrolled === false && !monitoringPromoDismissed ? (
+          <div className="mb-6 flex flex-col gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm dark:border-blue-900/60 dark:bg-blue-950/30 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-3xl">
+              <p className="font-semibold text-blue-900 dark:text-blue-200">Disputes take weeks — know when your report changes.</p>
+              <p className="mt-1 leading-6 text-blue-800/90 dark:text-blue-200/80">
+                3-bureau credit monitoring from MyFreeScoreNow flags new accounts, inquiries, and score movement while your rounds are in flight. Plans from $29.90/mo, billed by MyFreeScoreNow until you cancel with them. Optional — never required for the free tools here. Settle In Peace may receive compensation from MyFreeScoreNow.
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              <a href="/dashboard/credit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                Review monitoring
+              </a>
+              <button
+                aria-label="Dismiss"
+                onClick={() => {
+                  localStorage.setItem('si_monitoring_promo_dismissed', '1');
+                  setMonitoringPromoDismissed(true);
+                }}
+                className="rounded-lg px-2 py-2 text-blue-400 hover:text-blue-600 dark:hover:text-blue-200"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        ) : null}
 
         {/* Pipeline stepper — the answer to 'where am I in this process'.
             Six stages, deep-linked; the current stage carries its next action. */}
@@ -952,7 +982,7 @@ export default function DisputesDashboardPage() {
                             : current ? 'text-blue-700 dark:text-blue-300'
                             : 'text-zinc-400 dark:text-zinc-500'
                           }`}>{step.label}</span>
-                          <span className={`block text-[11px] leading-tight ${current ? 'text-blue-500 dark:text-blue-400' : 'text-zinc-400 dark:text-zinc-600'}`}>
+                          <span className={`block text-sm leading-tight ${current ? 'text-blue-500 dark:text-blue-400' : 'text-zinc-400 dark:text-zinc-600'}`}>
                             {current ? `← you are here: ${step.hint}` : step.hint}
                           </span>
                         </span>
@@ -1039,9 +1069,9 @@ export default function DisputesDashboardPage() {
                       <span className="flex items-center gap-1.5 text-xs font-semibold text-black dark:text-white">
                         <span className={`inline-block h-2 w-2 rounded-full ${column.dot}`} />
                         {column.title}
-                        <span className={`ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold ${count ? 'bg-zinc-900 text-white dark:bg-white dark:text-black' : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500'}`}>{count}</span>
+                        <span className={`ml-auto rounded-full px-1.5 py-0.5 text-xs font-bold ${count ? 'bg-zinc-900 text-white dark:bg-white dark:text-black' : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-500'}`}>{count}</span>
                       </span>
-                      <span className="mt-0.5 text-[10px] leading-tight text-zinc-500 dark:text-zinc-400">{column.hint}</span>
+                      <span className="mt-0.5 text-xs leading-tight text-zinc-500 dark:text-zinc-400">{column.hint}</span>
                     </button>
                   );
                 })}
@@ -1079,15 +1109,15 @@ export default function DisputesDashboardPage() {
                               />
                             ) : null}
                             {rankById.get(item.id) ? (
-                              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-[11px] font-bold text-white">{rankById.get(item.id)}</span>
+                              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">{rankById.get(item.id)}</span>
                             ) : null}
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span className="truncate font-semibold text-black dark:text-white">{item.furnisherName}</span>
-                                <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{item.itemType.replace(/_/g, ' ')}</span>
-                                {item.accountLast4 ? <span className="text-[11px] text-zinc-500 dark:text-zinc-400">•••• {item.accountLast4}</span> : null}
+                                <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">{item.itemType.replace(/_/g, ' ')}</span>
+                                {item.accountLast4 ? <span className="text-sm text-zinc-500 dark:text-zinc-400">•••• {item.accountLast4}</span> : null}
                                 {item.priorityTier ? (
-                                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${TIER_STYLES[item.priorityTier]?.badge || ''}`}>{TIER_STYLES[item.priorityTier]?.label}</span>
+                                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TIER_STYLES[item.priorityTier]?.badge || ''}`}>{TIER_STYLES[item.priorityTier]?.label}</span>
                                 ) : null}
                               </div>
                               {item.priorityRationale ? (
@@ -1102,7 +1132,7 @@ export default function DisputesDashboardPage() {
                                   setSelectedIds(new Set([item.id]));
                                   document.getElementById('round-packet')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                 }}
-                                className="hidden shrink-0 rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-700 sm:inline"
+                                className="hidden shrink-0 rounded-lg bg-red-600 px-2.5 py-1 text-sm font-bold text-white transition hover:bg-red-700 sm:inline"
                                 title="Prepare a letter for just this item"
                               >
                                 Letter →
@@ -1130,7 +1160,7 @@ export default function DisputesDashboardPage() {
                                   <p className={`mt-1 font-semibold ${item.priorityTier === 'high' ? 'text-red-700 dark:text-red-300' : item.priorityTier === 'medium' ? 'text-yellow-800 dark:text-yellow-300' : 'text-green-700 dark:text-green-300'}`}>{item.priorityRationale}</p>
                                 ) : null}
                                 <p className="mt-1">{item.siExplanation}</p>
-                                {item.reasonCodes?.length ? <p className="mt-2 text-[11px] uppercase tracking-wide">Reason codes: {item.reasonCodes.join(', ')}</p> : null}
+                                {item.reasonCodes?.length ? <p className="mt-2 text-sm uppercase tracking-wide">Reason codes: {item.reasonCodes.join(', ')}</p> : null}
                               </details>
                               <div className="mt-3 flex flex-wrap items-end gap-3">
                                 <label className="min-w-[180px] flex-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
@@ -1284,7 +1314,7 @@ export default function DisputesDashboardPage() {
                   <div>
                     <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{sug.title}</p>
                     <p className="mt-1 max-w-2xl text-xs leading-5 text-zinc-600 dark:text-zinc-400">{sug.body}</p>
-                    {sug.evidence ? <p className="mt-1 text-[11px] text-zinc-400 dark:text-zinc-500">{sug.evidence}</p> : null}
+                    {sug.evidence ? <p className="mt-1 text-sm text-zinc-400 dark:text-zinc-500">{sug.evidence}</p> : null}
                   </div>
                   {sug.actionHref ? (
                     <a href={sug.actionHref} className="shrink-0 rounded-lg bg-blue-600 px-4 py-2 text-center text-xs font-semibold text-white hover:bg-blue-700">
@@ -1442,7 +1472,7 @@ export default function DisputesDashboardPage() {
                           </div>
                         ))}
                       </div>
-                      <p className="mt-2 text-[11px] text-zinc-400 dark:text-zinc-500">
+                      <p className="mt-2 text-sm text-zinc-400 dark:text-zinc-500">
                         Extracted from your report&apos;s contact section — verify against the original before mailing. SI fills these into goodwill and settlement letters automatically.
                       </p>
                     </details>
