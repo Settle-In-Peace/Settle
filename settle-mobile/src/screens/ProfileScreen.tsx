@@ -5,6 +5,7 @@ import { Button } from '../components/Button';
 import { Card } from '../components/Card';
 import { deleteAccount, logout, User } from '../services/auth';
 import { colors } from '../theme/colors';
+import { FEATURES } from '../config/features';
 
 interface ProfileScreenProps {
   user: User | null;
@@ -82,8 +83,12 @@ export default function ProfileScreen({ user, setUser, navigation }: ProfileScre
         <Text style={styles.label}>Community</Text>
         <Button title="Community Q&A" onPress={() => nav.navigate('Questions')} variant="outline" />
         <View style={{ height: 8 }} />
-        <Button title="Coaching — budgets & goals" onPress={() => nav.navigate('Coaching')} variant="outline" />
-        <View style={{ height: 8 }} />
+        {FEATURES.coaching && (
+          <>
+            <Button title="Coaching — budgets & goals" onPress={() => nav.navigate('Coaching')} variant="outline" />
+            <View style={{ height: 8 }} />
+          </>
+        )}
         <Button title="Settings & sessions" onPress={() => nav.navigate('Settings')} variant="outline" />
       </Card>
 

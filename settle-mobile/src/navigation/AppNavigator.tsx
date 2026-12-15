@@ -25,6 +25,7 @@ import ReportImportScreen from '../screens/ReportImportScreen';
 import ReliefPathsScreen from '../screens/ReliefPathsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import { User } from '../services/auth';
+import { FEATURES } from '../config/features';
 import { colors } from '../theme/colors';
 
 export type RootStackParamList = {
@@ -98,7 +99,9 @@ function MainStackScreen({ user, setUser }: { user: User | null; setUser: (user:
       <MainStack.Screen name="Attorneys" component={AttorneysScreen} options={{ headerShown: true, title: 'Attorneys' }} />
       <MainStack.Screen name="Questions" component={QuestionsScreen} options={{ headerShown: true, title: 'Community Q&A' }} />
       <MainStack.Screen name="QuestionDetail" component={QuestionDetailScreen} options={{ headerShown: true, title: 'Question' }} />
-      <MainStack.Screen name="Coaching" component={CoachingScreen} options={{ headerShown: true, title: 'Coaching' }} />
+      {FEATURES.coaching && (
+        <MainStack.Screen name="Coaching" component={CoachingScreen} options={{ headerShown: true, title: 'Coaching' }} />
+      )}
       <MainStack.Screen name="Disputes" component={DisputesScreen} options={{ headerShown: true, title: 'Dispute Center' }} />
       <MainStack.Screen name="DisputeRound" component={DisputeRoundScreen} options={{ headerShown: true, title: 'Dispute Round' }} />
       <MainStack.Screen name="DisputeItem" component={DisputeItemScreen} options={{ headerShown: true, title: 'Dispute Item' }} />
@@ -165,16 +168,18 @@ function MainTabs({ user, setUser }: { user: User | null; setUser: (user: User |
       >
         {(props) => <LearnStackScreen {...(props as any)} />}
       </Tab.Screen>
-      <Tab.Screen
-        name="Coach"
-        options={{
-          tabBarLabel: 'SI Coach',
-          title: 'SI Coach',
-          tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={color} size={size} />,
-        }}
-      >
-        {(props) => <SiCoachScreen {...(props as any)} user={user} setUser={setUser} />}
-      </Tab.Screen>
+      {FEATURES.coaching && (
+        <Tab.Screen
+          name="Coach"
+          options={{
+            tabBarLabel: 'SI Coach',
+            title: 'SI Coach',
+            tabBarIcon: ({ color, size }) => <Ionicons name="chatbubbles" color={color} size={size} />,
+          }}
+        >
+          {(props) => <SiCoachScreen {...(props as any)} user={user} setUser={setUser} />}
+        </Tab.Screen>
+      )}
       <Tab.Screen
         name="Profile"
         options={{
