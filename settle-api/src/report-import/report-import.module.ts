@@ -7,9 +7,10 @@ import { ReportImportService } from './report-import.service';
 import { ReportImportController } from './report-import.controller';
 import { AiModule } from '../ai/ai.module';
 import { ReferralPartnersModule } from '../referral-partners/referral-partners.module';
+import { LenderPullsModule } from '../lender-pulls/lender-pulls.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ReportImport, Debt, CreditMonitorEnrollment]), AiModule, ReferralPartnersModule],
+  imports: [TypeOrmModule.forFeature([ReportImport, Debt, CreditMonitorEnrollment]), AiModule, ReferralPartnersModule, LenderPullsModule],
   providers: [ReportImportService],
   controllers: [ReportImportController],
   exports: [ReportImportService],

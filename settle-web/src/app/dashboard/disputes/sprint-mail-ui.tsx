@@ -18,6 +18,7 @@ export interface SprintMailQuote {
   roundId: string;
   roundNumber: number;
   environment: 'test' | 'live' | 'unknown';
+  acceptingOrders?: boolean;
   priceCents: number;
   letterCount: number;
   totalLetters: number;
@@ -296,12 +297,23 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
       {quote?.senderIssue ? <p className="mt-3 text-xs text-amber-700">{quote.senderIssue}</p> : null}
       {error ? <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <button onClick={checkout} disabled={!quote || effectiveLetterCount === 0 || partialOverride || busy} className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
-          {busy ? 'Opening secure checkout...' : quote ? `Mail ${effectiveLetterCount} letter${effectiveLetterCount === 1 ? '' : 's'} for ${money(effectiveTotalCents)}` : 'Loading...'}
-        </button>
-        <p className="text-xs leading-5 text-zinc-500">Review every letter before checkout. Tracking appears in your dispute dashboard after mailing.</p>
-      </div>
+      {quote && quote.acceptingOrders === false ? (
+        <div className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+          <p className="text-sm font-semibold text-zinc-800">Print-and-mail is not taking orders yet</p>
+          <p className="mt-1 text-xs leading-5 text-zinc-600">
+            We do not charge for a service we cannot deliver — the mailing provider is being activated, and paid mailing opens as soon as it is live.
+            Your letters are ready right now: print them free with the button on this page and mail them <strong>USPS Certified Mail</strong> from any post office
+            (usually a few dollars per letter). Certified mail is what creates the delivery proof that starts the dispute clock either way.
+          </p>
+        </div>
+      ) : (
+        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button onClick={checkout} disabled={!quote || effectiveLetterCount === 0 || partialOverride || busy} className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+            {busy ? 'Opening secure checkout...' : quote ? `Mail ${effectiveLetterCount} letter${effectiveLetterCount === 1 ? '' : 's'} for ${money(effectiveTotalCents)}` : 'Loading...'}
+          </button>
+          <p className="text-xs leading-5 text-zinc-500">Review every letter before checkout. Tracking appears in your dispute dashboard after mailing.</p>
+        </div>
+      )}
       {showAckGate ? (
         <ConsumerAcknowledgment onSigned={handleAckSigned} onCancel={() => setShowAckGate(false)} />
       ) : null}

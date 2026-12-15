@@ -126,6 +126,7 @@ export class SprintMailService {
       roundId,
       roundNumber: prepared.round.roundNumber,
       environment: this.lob.environment,
+      acceptingOrders: this.lob.environment === 'live' || this.allowTestFulfill,
       priceCents: this.priceCents,
       letterCount: mailable.length,
       totalLetters: prepared.letters.length,
@@ -147,6 +148,16 @@ export class SprintMailService {
 
   async checkout(userId: string, body: SprintMailCheckoutBody) {
     this.lob.assertConfigured();
+    // Money safety gate: never charge a consumer real money while fulfillment
+    // is impossible. Stripe is live in production, so without this gate a
+    // paying customer would be charged for letters that can never print or
+    // mail — an up-front fee for a service that cannot be rendered. The free
+    // self-print path stays fully available either way.
+    if (this.lob.environment !== 'live' && !this.allowTestFulfill) {
+      throw new ServiceUnavailableException(
+        'Sprint Mail print-and-mail is not taking orders yet — the mailing provider is not activated, and we do not charge for a service we cannot deliver. Printing your letters yourself remains free: use the print button on this page and mail them USPS Certified from any post office.',
+      );
+    }
     if (!body?.roundId) throw new BadRequestException('roundId is required');
     const prepared = await this.preparePacket(userId, body.roundId, body.sender, body.recipientOverrides || {});
     if (!prepared.sender) {

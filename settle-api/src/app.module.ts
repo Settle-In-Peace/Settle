@@ -115,6 +115,8 @@ import { DisputeProModule } from './dispute-pro/dispute-pro.module';
 import { CorrespondenceModule } from './correspondence/correspondence.module';
 import { Correspondence } from './correspondence/entities/correspondence.entity';
 import { DisputeItem } from './disputes/entities/dispute-item.entity';
+import { LenderPullObservation } from './lender-pulls/entities/lender-pull-observation.entity';
+import { LenderPullsModule } from './lender-pulls/lender-pulls.module';
 import { DisputeRound } from './disputes/entities/dispute-round.entity';
 import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
 import { SprintMailModule } from './sprint-mail/sprint-mail.module';
@@ -153,6 +155,7 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
       },
       entities: [
         User,
+        LenderPullObservation,
         Activity,
         Debt,
         Correspondence,
@@ -333,6 +336,7 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
     GoalsModule,
     SeatsModule,
     DisputesModule,
+    LenderPullsModule,
     SprintMailModule,
     SmsAlertsModule,
     AcknowledgmentsModule,

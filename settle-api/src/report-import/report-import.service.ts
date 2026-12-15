@@ -7,6 +7,7 @@ import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-mo
 import { LlmClientService, LlmNotConfiguredError, LlmUpstreamError } from '../ai/llm-client.service';
 import { ConfirmTradelineDto } from './dto/report-import.dto';
 import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
+import { LenderPullsService } from '../lender-pulls/lender-pulls.service';
 import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
 import { Optional } from '@nestjs/common';
 
@@ -150,6 +151,7 @@ export class ReportImportService {
     private readonly debtsRepo: Repository<Debt>,
     @InjectRepository(CreditMonitorEnrollment)
     private readonly enrollmentsRepo: Repository<CreditMonitorEnrollment>,
+    private readonly lenderPulls: LenderPullsService,
     private readonly llm: LlmClientService,
     @Optional() private readonly referralPartners?: ReferralPartnersService,
   ) {}
@@ -290,6 +292,14 @@ export class ReportImportService {
           }
         }
         record.bureauData = bureauData as never;
+        // Bureau-pull flywheel: anonymized inquiry observations feed the
+        // lender-pull dataset. Best-effort — never breaks the import.
+        try {
+          const counted = await this.lenderPulls.recordInquiriesFromImport(importId, bureauData);
+          if (counted) extractionMeta.pullObservations = String(counted);
+        } catch (pullErr) {
+          this.logger.warn(`lender-pull observation hook failed (non-fatal): ${(pullErr as Error).message}`);
+        }
         extractionMeta.pass2 = 'ok';
       } else {
         extractionMeta.pass2 = 'empty';
