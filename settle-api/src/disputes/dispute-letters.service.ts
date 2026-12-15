@@ -227,6 +227,34 @@ export class DisputeLettersService {
     ].join('\n');
   }
 
+  /**
+   * First-person assertion paragraph for the dispute reasons the consumer
+   * explicitly picked in the workspace. These are the consumer's own factual
+   * statements — they review and sign the letter — so the language is plain
+   * first-person assertion, not legal conclusion or outcome prediction.
+   */
+  private assertionParagraph(item: DisputeItem): string {
+    const codes = new Set(item.reasonCodes || []);
+    const lines: string[] = [];
+    if (codes.has('never_mine')) {
+      lines.push('I state that this account is not mine. I did not open it, I have no agreement with the furnisher for it, and it does not belong in my file.');
+    }
+    if (codes.has('unauthorized')) {
+      lines.push('I state that I did not authorize this item. I did not give permission for the account, inquiry, or activity reflected in this tradeline.');
+    }
+    if (codes.has('inaccurate_balance')) {
+      lines.push('I state that the reported balance is incorrect. The amount reported does not match the true state of the account.');
+    }
+    if (codes.has('inaccurate_dates')) {
+      lines.push('I state that the dates reported for this account are incorrect. The reported opening, delinquency, or status dates do not match the true account history.');
+    }
+    if (codes.has('inaccurate_payment_history')) {
+      lines.push('I state that the reported payment history is inaccurate. I was not late as reported, and the payment record does not reflect what actually occurred.');
+    }
+    if (!lines.length) return '';
+    return `Consumer assertion: ${lines.join(' ')} Please verify each of these facts against the furnisher's account-level documentation as part of your reinvestigation.\n\n`;
+  }
+
   private fcra611(item: DisputeItem, consumer: ConsumerIdentity, bureau?: string): string {
     const key = (bureau || '').toLowerCase();
     const recipient = BUREAU_ADDRESSES[key];
@@ -270,7 +298,7 @@ I am disputing information appearing in my consumer report and requesting an inv
 
 ${itemBlock(item)}
 
-${mismatchParagraph}Disputed data fields: furnisher identification, account status, balance, payment history, dates associated with the account, and completeness of the reported account information. Reason codes identified during my review: ${reasons}.
+${mismatchParagraph}${this.assertionParagraph(item)}Disputed data fields: furnisher identification, account status, balance, payment history, dates associated with the account, and completeness of the reported account information. Reason codes identified during my review: ${reasons}.
 
 This is a dispute of specific reported information, not a general complaint. Please verify each data field with the furnisher rather than treating the account as accurate merely because it appears in your system. If any portion cannot be verified as accurate and complete, please correct or delete that portion as required by the FCRA. Please also update the item if the furnisher verifies different information from what is currently reported.
 

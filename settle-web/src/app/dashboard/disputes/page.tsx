@@ -872,6 +872,47 @@ export default function DisputesDashboardPage() {
     });
   };
 
+  // Purpose-of-dispute picker: the consumer's factual assertion feeds analysis
+  // (reason codes + strategy recompute server-side) and lands in the letter as
+  // a first-person statement. Empty string clears the assertion.
+  const updateAssertion = async (item: DisputeItem, userAssertion: string) => {
+    await run(`assertion-${item.id}`, async () => {
+      const api = getAuthenticatedApi();
+      const updated = await api<DisputeItem>(`/disputes/items/${item.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ userAssertion: userAssertion || null }),
+      });
+      setItems((prev) => prev.map((row) => (row.id === item.id ? { ...row, ...updated } : row)));
+      setNotice(userAssertion
+        ? `${item.furnisherName}: your assertion is now part of the analysis — newly generated letters will state it in your name. Review every word before mailing.`
+        : `${item.furnisherName}: assertion cleared — letters will ask the bureau to verify everything.`);
+    });
+  };
+
+  const ASSERTION_OPTIONS: { value: string; label: string }[] = [
+    { value: '', label: 'No specific error — make them verify everything' },
+    { value: 'never_mine', label: 'This account is not mine' },
+    { value: 'not_authorized', label: 'I did not authorize this' },
+    { value: 'incorrect_balance', label: 'The balance is wrong' },
+    { value: 'incorrect_dates', label: 'The dates are wrong' },
+    { value: 'not_late', label: 'I was never late on this' },
+  ];
+
+  const assertionPicker = (item: DisputeItem, compact = false) => (
+    <select
+      key={`assertion-${item.id}`}
+      defaultValue=""
+      onChange={(e) => updateAssertion(item, e.target.value)}
+      disabled={busy === `assertion-${item.id}`}
+      className={`rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-950 dark:text-white ${compact ? 'max-w-[180px]' : 'mt-1 w-full'}`}
+      aria-label={`What is wrong with the ${item.furnisherName} item`}
+    >
+      {ASSERTION_OPTIONS.map((opt) => (
+        <option key={opt.value} value={opt.value}>{opt.label}</option>
+      ))}
+    </select>
+  );
+
   const deleteItem = async (item: DisputeItem) => {
     if (!window.confirm(`Remove ${item.furnisherName} from the dispute inventory? Generated letters for this item will also be removed.`)) return;
     await run(`delete-${item.id}`, async () => {
@@ -1202,6 +1243,10 @@ export default function DisputesDashboardPage() {
                               </details>
                               <div className="mt-3 flex flex-wrap items-end gap-3">
                                 <label className="min-w-[180px] flex-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                                  What seems wrong? — feeds the letter
+                                  {assertionPicker(item)}
+                                </label>
+                                <label className="min-w-[180px] flex-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                                   Strategy
                                   <select value={item.strategy} onChange={(e) => updateStrategy(item, e.target.value as Strategy)} className="mt-1 w-full rounded-lg border border-zinc-300 bg-white px-2 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950 dark:text-white">
                                     <option value="factual_dispute">Factual dispute</option><option value="goodwill">Goodwill</option><option value="pay_for_delete">Pay-for-delete proposal</option>
@@ -1266,6 +1311,22 @@ export default function DisputesDashboardPage() {
               ) : null}
             </div>
           </div>
+
+          {selectedIds.size > 0 ? (
+            <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50/50 p-3 dark:border-blue-900 dark:bg-blue-950/20">
+              <p className="text-xs font-semibold text-blue-900 dark:text-blue-200">
+                What is wrong with each selected item? Optional — your answer is stated in the letter in your name, and a specific factual dispute is stronger than a general one. Only pick what is true.
+              </p>
+              <div className="mt-2 space-y-2">
+                {unresolved.filter((item) => selectedIds.has(item.id)).map((item) => (
+                  <div key={`sel-${item.id}`} className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="min-w-[140px] font-semibold text-zinc-700 dark:text-zinc-200">{item.furnisherName}</span>
+                    {assertionPicker(item, true)}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {identityWarning ? (
             <div className="mt-4 rounded-lg border-2 border-amber-400 bg-amber-50 p-4 dark:border-amber-600 dark:bg-amber-950/40">
               <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">Your letters may be discarded without matching details</p>
