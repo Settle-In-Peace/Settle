@@ -1,4 +1,9 @@
-import { Controller, Get, NotFoundException, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, HttpException, NotFoundException, Query, Req, UseGuards } from '@nestjs/common';
+import type { Request } from 'express';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { ReportImport } from '../report-import/entities/report-import.entity';
+import { DisputeProService } from '../dispute-pro/dispute-pro.service';
 import { Throttle } from '@nestjs/throttler';
 import { LenderPullsService } from './lender-pulls.service';
 import { lenderByKey, normalizeLender } from './lender-normalizer';
@@ -11,7 +16,43 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
  */
 @Controller('lender-pulls')
 export class LenderPullsController {
-  constructor(private readonly pulls: LenderPullsService) {}
+  constructor(
+    private readonly pulls: LenderPullsService,
+    private readonly disputePro: DisputeProService,
+    @InjectRepository(ReportImport)
+    private readonly importsRepo: Repository<ReportImport>,
+  ) {}
+
+  /**
+   * Personalized lender matching — Dispute Pro. Uses the consumer's own
+   * imported report: ranks their three bureau files, then lists lenders
+   * observed to pull their strongest bureau in their state.
+   */
+  @Get('personalized')
+  @UseGuards(JwtAuthGuard)
+  async personalized(@Req() req: Request & { user: { sub: string } }) {
+    const userId = req.user.sub;
+    if (!(await this.disputePro.entitled(userId))) {
+      throw new HttpException(
+        {
+          message:
+            'Personalized lender matching is part of Dispute Pro — a flat monthly software subscription. The public Credit Pulls Database stays free.',
+          upgradeRequired: true,
+        },
+        402,
+      );
+    }
+    const latest = await this.importsRepo.findOne({ where: { userId }, order: { createdAt: 'DESC' } });
+    if (!latest?.bureauData) {
+      throw new HttpException(
+        { message: 'Import a credit report first — personalized matching reads your per-bureau scores and account mix from it.', needsImport: true },
+        400,
+      );
+    }
+    const addresses = (latest.bureauData as { personalInfo?: { addresses?: { state?: string | null; current?: boolean | null }[] } }).personalInfo?.addresses || [];
+    const state = (addresses.find((a) => a.current && a.state) || addresses.find((a) => a.state))?.state?.trim().toUpperCase() || undefined;
+    return this.pulls.personalized(latest.bureauData as Record<string, unknown>, state);
+  }
 
   @Get('lookup')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })

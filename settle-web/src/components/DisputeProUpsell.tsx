@@ -84,7 +84,7 @@ export default function DisputeProUpsell({ reason, compact }: Props) {
 
       {!compact ? (
         <ul className="mt-4 list-disc pl-5 text-xs leading-5 text-zinc-600 dark:text-zinc-400">
-          <li>Pro includes: round 2+ escalation and method-of-verification letters, unlimited creditor-letter analysis, ongoing campaign tracking.</li>
+          <li>Pro includes: round 2+ escalation and method-of-verification letters, unlimited creditor-letter analysis, ongoing campaign tracking, and personalized lender matching — which lenders pull your strongest bureau file in your state.</li>
           <li>Round 1 self-print dispute letters stay free on every plan — always.</li>
           <li>Flat pricing. No fee is ever contingent on bureau outcomes or deletions. Cancel anytime.</li>
         </ul>

@@ -53,6 +53,7 @@ export default function PrivacyPage() {
               <li>To create and manage your account if you choose to register</li>
               <li>To generate consumer-directed dispute letters, store your letter records, calculate response deadlines, and maintain outcome history you choose to save</li>
               <li>To improve our Service, including assessment accuracy and provider matching algorithms</li>
+              <li>To compile <strong>anonymized, aggregate statistics</strong> — for example, which credit bureau a lender pulled as observed across many consumers&apos; credit reports. These statistics are de-identified before aggregation, are never linked back to you, and power public reference features such as the Credit Pulls Database. Individual reports are never exposed.</li>
               <li>To comply with legal obligations, including TCPA and state debt relief regulations</li>
               <li>To detect, prevent, and address fraud or security issues</li>
             </ul>

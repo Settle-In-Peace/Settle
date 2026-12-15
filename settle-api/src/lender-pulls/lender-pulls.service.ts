@@ -226,6 +226,59 @@ export class LenderPullsService implements OnApplicationBootstrap {
     });
   }
 
+  /**
+   * Personalized lender matching (Dispute Pro). Ranks the consumer's three
+   * bureau files using their latest imported report — scores where printed,
+   * negative-account counts as tiebreak — then matches lenders whose observed
+   * primary pull in the consumer's state is their STRONGEST bureau. This is
+   * the paid tier's core value: the public pages say what lenders do; this
+   * says what the consumer should do about it.
+   */
+  async personalized(bureauData: Record<string, unknown>, state?: string) {
+    const scores = (bureauData as { scores?: { equifax?: number | null; experian?: number | null; transunion?: number | null } }).scores || {};
+    const summaries = (bureauData as { bureauSummaries?: Record<string, { negativeAccounts?: number | null }> }).bureauSummaries || {};
+
+    const ranked = (['experian', 'equifax', 'transunion'] as const)
+      .map((bureau) => ({
+        bureau,
+        score: scores[bureau] ?? null,
+        negatives: summaries[bureau]?.negativeAccounts ?? null,
+      }))
+      .sort((a, b) => {
+        // Higher score wins; missing score falls behind present ones. Tiebreak: fewer negatives.
+        if (a.score != null && b.score != null && a.score !== b.score) return b.score - a.score;
+        if (a.score != null && b.score == null) return -1;
+        if (a.score == null && b.score != null) return 1;
+        return (a.negatives ?? 99) - (b.negatives ?? 99);
+      });
+    const strongest = ranked[0]?.bureau;
+    if (!strongest) return { ranked, strongest: null, matches: [], state: state || null };
+
+    // Lenders whose primary pull in the user's state is the strongest bureau.
+    // Rows are observations; aggregate per lender using the same weighting.
+    const keys = await this.obsRepo.query(
+      `SELECT DISTINCT creditor_key FROM lender_pull_observations`,
+    );
+    const matches: { creditorKey: string; displayName: string; type: string; primary: string; share: number; confidence: string; verifiedSamples: number }[] = [];
+    for (const row of keys as { creditor_key: string }[]) {
+      const agg = await this.aggregate(row.creditor_key, state);
+      if (agg.primary === strongest && agg.pulls.length) {
+        const canonical = lenderByKey(row.creditor_key);
+        matches.push({
+          creditorKey: row.creditor_key,
+          displayName: canonical?.displayName || row.creditor_key,
+          type: canonical?.type || 'bank',
+          primary: agg.primary,
+          share: agg.pulls[0].share,
+          confidence: agg.confidence,
+          verifiedSamples: agg.verifiedSamples,
+        });
+      }
+    }
+    matches.sort((a, b) => b.verifiedSamples - a.verifiedSamples || b.share - a.share);
+    return { ranked, strongest, matches, state: state || null };
+  }
+
   /** Coverage stats for ops monitoring. */
   async coverage() {
     const [total, verified, lenders] = await Promise.all([

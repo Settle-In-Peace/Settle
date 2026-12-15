@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/debt-snapshot', priority: 0.8 },
     { path: '/debt-playbook', priority: 0.8 },
     { path: '/credit-disputes', priority: 0.8 },
+    { path: '/credit-pulls', priority: 0.8 },
     { path: '/relief-options', priority: 0.8 },
     { path: '/tools/eligibility-checker', priority: 0.8 },
     { path: '/providers', priority: 0.7 },
@@ -92,5 +93,29 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Directory fetch must never break the sitemap.
   }
 
-  return [...staticRoutes, ...articleRoutes, ...videoRoutes, ...stateRoutes, ...cityRoutes, ...attorneyRoutes];
+  // Credit-pulls programmatic SEO: lender index + lender pages + state pages.
+  // 50 states x ~90 lenders would be thousands of low-value URLs while data
+  // is sparse — cap state pages at the 10 highest-population states per lender
+  // until observation density justifies expansion (avoids thin-content signals).
+  let creditPullRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const res = await fetch(`${API_URL}/lender-pulls/directory`, { next: { revalidate: 3600 } });
+    if (res.ok) {
+      const lenders = (await res.json()) as { key: string }[];
+      const TOP_STATES = ['ca', 'tx', 'fl', 'ny', 'pa', 'il', 'oh', 'ga', 'nc', 'mi'];
+      creditPullRoutes = lenders.flatMap((l) => [
+        { url: `${BASE}/credit-pulls/${l.key}`, changeFrequency: 'weekly' as const, priority: 0.7 },
+        ...TOP_STATES.map((st) => ({
+          url: `${BASE}/credit-pulls/${l.key}/${st}`,
+          changeFrequency: 'weekly' as const,
+          priority: 0.6,
+        })),
+      ]);
+    }
+  } catch {
+    // sitemap must never fail because the API is unreachable
+  }
+
+
+  return [...staticRoutes, ...articleRoutes, ...videoRoutes, ...stateRoutes, ...cityRoutes, ...attorneyRoutes, ...creditPullRoutes];
 }
