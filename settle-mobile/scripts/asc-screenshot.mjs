@@ -88,7 +88,7 @@ for (const file of files) {
   }
   // 4) commit
   const commit = await api('/appScreenshots/' + shot.id, 'PATCH', {
-    data: { type: 'appScreenshots', id: shot.id, attributes: { uploaded: true, sourceFileChecksums: { md5 } } },
+    data: { type: 'appScreenshots', id: shot.id, attributes: { uploaded: true } },
   });
   if (commit.json.errors) { console.log('  COMMIT ERR:', JSON.stringify(commit.json.errors)); continue; }
   // 5) poll until COMPLETE
