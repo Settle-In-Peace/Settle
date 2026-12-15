@@ -481,7 +481,13 @@ export default function DisputesDashboardPage() {
     // someone out because of a transient API error — this is a UX gate, not a
     // security boundary.
     setMonitoringEnrolled(monitoringEnrollment);
-    if (completedImport || monitoringEnrollment) {
+    // Workspace access: a confirmed import OR monitoring enrollment OR any
+    // existing dispute items. The items clause matters because the product
+    // itself offers manual item entry as the no-import path — without it,
+    // users who added items manually (or whose analysis ran off a parsed
+    // report) were locked behind the first-step gate with data in the system.
+    const hasItems = Array.isArray(itemRows) && itemRows.length > 0;
+    if (completedImport || monitoringEnrollment || hasItems) {
       setHasReportAccess(true);
     } else if (importRows !== null && monitoringStatus !== null) {
       setHasReportAccess(false);
@@ -782,6 +788,19 @@ export default function DisputesDashboardPage() {
       if (identity.dateOfBirth.trim() && dobValid(identity.dateOfBirth)) {
         api('/auth/profile', { method: 'PUT', body: JSON.stringify({ dateOfBirth: identity.dateOfBirth.trim() }) }).catch(() => {});
       }
+      // Duplicate-round guard: each click creates a NEW round, and piling up
+      // unmailed drafts is pure confusion. If one is still open, offer to
+      // continue reviewing it instead of minting another.
+      const openDraft = rounds.find((r) => r.status === 'draft');
+      if (openDraft) {
+        const openExisting = window.confirm(
+          `Round ${openDraft.roundNumber} is still an unmailed draft packet.\n\nOK — open that packet and review/print it now\nCancel — create a brand-new round anyway`,
+        );
+        if (openExisting) {
+          router.push(`/dashboard/disputes/print/${openDraft.id}`);
+          return;
+        }
+      }
       let round: DisputeRound;
       try {
         round = await api<DisputeRound>('/disputes/rounds', { method: 'POST', body: JSON.stringify({}) });
@@ -798,7 +817,10 @@ export default function DisputesDashboardPage() {
           method: 'POST',
           body: JSON.stringify({ consumer: { ...identity, cityStateZip: composedCityStateZip }, itemIds: unresolved.filter((item) => selectedIds.has(item.id)).map((item) => item.id) }),
         });
-        setNotice(`Round ${round.roundNumber} packet drafted: ${result.letters.length} letter${result.letters.length === 1 ? '' : 's'}. Review every word before mailing.`);
+        // Seamless continuation: the letters ARE the payoff — take the user
+        // straight to the review/print page instead of a banner they may
+        // never see mid-page.
+        router.push(`/dashboard/disputes/print/${round.id}?drafted=1`);
       } catch (err) {
         if (err instanceof Error && err.message.includes('acknowledgment_required')) {
           // Server-side enforcement caught a stale/unsigned state — open

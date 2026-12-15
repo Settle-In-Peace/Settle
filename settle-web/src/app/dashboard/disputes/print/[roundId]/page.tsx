@@ -62,6 +62,9 @@ export default function DisputePacketPrintPage() {
   const [orders, setOrders] = useState<SprintMailOrder[]>([]);
   const [error, setError] = useState('');
   const [sprintMailResult, setSprintMailResult] = useState<string | null>(null);
+  const [draftedBanner, setDraftedBanner] = useState(false);
+  const [markingSent, setMarkingSent] = useState(false);
+  const [markSentError, setMarkSentError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -84,8 +87,23 @@ export default function DisputePacketPrintPage() {
     }
   };
 
+  const markSentAndContinue = async () => {
+    if (!packet) return;
+    setMarkingSent(true);
+    setMarkSentError('');
+    try {
+      await getAuthenticatedApi()(`/disputes/rounds/${packet.round.id}/mark-sent`, { method: 'POST', body: JSON.stringify({}) });
+      router.push('/dashboard/disputes#timeline');
+    } catch (err) {
+      setMarkSentError(err instanceof Error ? err.message : 'Could not mark the round mailed');
+      setMarkingSent(false);
+    }
+  };
+
   useEffect(() => {
-    setSprintMailResult(new URLSearchParams(window.location.search).get('sprint_mail'));
+    const qp = new URLSearchParams(window.location.search);
+    setSprintMailResult(qp.get('sprint_mail'));
+    setDraftedBanner(qp.get('drafted') === '1');
     if (!isAuthenticated()) {
       router.push('/login');
       return;
@@ -158,6 +176,12 @@ export default function DisputePacketPrintPage() {
           </div>
         ) : null}
 
+        {draftedBanner ? (
+          <div className="no-print mb-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+            Your packet is ready — {packet?.letters.length ?? ''} letter{(packet?.letters.length ?? 0) === 1 ? '' : 's'} drafted. Review every letter below, edit anything inaccurate, then print free or choose Sprint Mail. Nothing is sent until you act.
+          </div>
+        ) : null}
+
         {packet && packet.letters.length > 0 ? <SprintMailCheckoutCard roundId={packet.round.id} /> : null}
         <div className="no-print mb-6">
           <SprintMailOrderList orders={orders} roundId={params.roundId} />
@@ -222,6 +246,43 @@ export default function DisputePacketPrintPage() {
             )}
           </section>
         ))}
+
+        {packet && packet.letters.length > 0 ? (
+          <section className="no-print mx-auto mb-10 w-full max-w-[8.5in] rounded-xl border border-blue-200 bg-blue-50 p-6">
+            <h2 className="text-base font-bold text-blue-950">Next step — get it in the mail</h2>
+            {packet.round.status === 'draft' ? (
+              <>
+                <p className="mt-2 text-sm leading-6 text-blue-900">
+                  Sign each letter, then mail them by USPS Certified Mail with Return Receipt Requested — or let Sprint Mail handle printing and certified mailing above. Once the packet is physically on its way, start the bureau response clock:
+                </p>
+                {markSentError ? <p className="mt-2 text-sm font-medium text-red-600">{markSentError}</p> : null}
+                <div className="mt-4 flex flex-wrap items-center gap-3">
+                  <button
+                    onClick={() => void markSentAndContinue()}
+                    disabled={markingSent}
+                    className="rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                  >
+                    {markingSent ? 'Saving...' : "I've mailed this packet — start the deadline clock →"}
+                  </button>
+                  <Link href="/dashboard/disputes#timeline" className="text-sm font-semibold text-blue-800 hover:text-blue-600">
+                    Not yet — back to my dashboard
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="mt-2 text-sm leading-6 text-blue-900">
+                  This round is marked mailed{packet.round.responseDeadline ? ` — the bureau response window closes around ${new Date(packet.round.responseDeadline).toLocaleDateString()}` : ''}. Watch for the bureau response in your mailbox or portal, then record what happened.
+                </p>
+                <div className="mt-4">
+                  <Link href="/dashboard/disputes#timeline" className="inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                    Track the response clock →
+                  </Link>
+                </div>
+              </>
+            )}
+          </section>
+        ) : null}
       </main>
     </div>
   );
