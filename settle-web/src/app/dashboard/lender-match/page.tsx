@@ -285,6 +285,12 @@ export default function LenderMatchPage() {
             <p className="mt-3 text-xs leading-5 text-zinc-500">
               Estimates only — lender pull behavior varies by product and changes over time, and matching does not imply approval odds or any outcome. Verify with the lender before applying.
             </p>
+            <div className="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-4">
+              <p className="text-sm font-semibold text-blue-950">Ready to apply?</p>
+              <p className="mt-1 text-xs leading-5 text-blue-900">
+                Build a <Link href="/dashboard/card-stack" className="font-bold underline">card stack</Link> — pick up to 10 cards and the system sequences your applications over time so hard inquiries never fire in a burst.
+              </p>
+            </div>
           </section>
 
           {data.avoid && data.avoid.length > 0 && data.weakest ? (

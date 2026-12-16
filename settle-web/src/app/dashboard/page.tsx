@@ -418,6 +418,16 @@ export default function DashboardPage() {
       title: 'Assessment',
       description: 'Retake the assessment when your income, debts, or goals change.',
     },
+    {
+      href: '/dashboard/card-stack',
+      title: 'Card Stack',
+      description: 'Pick up to 10 cards — applications sequenced over time so hard inquiries never fire in a burst.',
+    },
+    {
+      href: '/dashboard/specialty-bureaus',
+      title: 'Specialty Bureaus',
+      description: 'LexisNexis, ChexSystems, Innovis — freeze your files, request your reports, dispute errors.',
+    },
   ];
 
   return (

@@ -103,6 +103,8 @@ import { FeedbackModule } from './feedback/feedback.module';
 import { QuestionsModule } from './questions/questions.module';
 import { AffiliatesModule } from './affiliates/affiliates.module';
 import { NurtureModule } from './nurture/nurture.module';
+import { CardOffersModule } from './card-offers/card-offers.module';
+import { SpecialtyBureausModule } from './specialty-bureaus/specialty-bureaus.module';
 import { EsignModule } from './esign/esign.module';
 import { SkiptraceModule } from './skiptrace/skiptrace.module';
 import { WebAuthnModule } from './webauthn/webauthn.module';
@@ -331,6 +333,8 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
     QuestionsModule,
     AffiliatesModule,
     NurtureModule,
+    CardOffersModule,
+    SpecialtyBureausModule,
     EsignModule,
     SkiptraceModule,
     WebAuthnModule,
