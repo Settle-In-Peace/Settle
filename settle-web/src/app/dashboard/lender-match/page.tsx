@@ -18,6 +18,7 @@ interface Match {
   share: number;
   confidence: string;
   verifiedSamples: number;
+  pullsFrozenBureau?: boolean;
 }
 interface TimingInquiry {
   creditor: string;
@@ -43,6 +44,8 @@ interface Personalized {
   matches: Match[];
   avoid?: Match[];
   state: string | null;
+  bureauFreezes?: Record<string, boolean>;
+  strongestFrozen?: boolean;
   timing?: Timing | null;
   rematch?: {
     changed: boolean;
@@ -60,11 +63,30 @@ export default function LenderMatchPage() {
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [needsImport, setNeedsImport] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [freezes, setFreezes] = useState<Record<string, boolean>>({});
+  const [freezeSaving, setFreezeSaving] = useState('');
+
+  async function toggleFreeze(bureau: string) {
+    const next = { ...freezes, [bureau]: !freezes[bureau] };
+    setFreezes(next);
+    setFreezeSaving(bureau);
+    try {
+      const api = getAuthenticatedApi();
+      await api('/lender-pulls/freeze-preferences', { method: 'PUT', body: JSON.stringify(next) });
+    } catch {
+      setFreezes(freezes); // revert on failure
+    } finally {
+      setFreezeSaving('');
+    }
+  }
 
   useEffect(() => {
     const api = getAuthenticatedApi();
     api<Personalized>('/lender-pulls/personalized')
-      .then(setData)
+      .then((d) => {
+        setData(d);
+        if (d?.bureauFreezes) setFreezes(d.bureauFreezes);
+      })
       .catch((err) => {
         const msg = err instanceof Error ? err.message : String(err);
         if (isUpgradeRequiredError(err)) setUpgradeRequired(true);
@@ -121,6 +143,38 @@ export default function LenderMatchPage() {
                   <p className="mt-1 font-bold text-zinc-900">{BUREAU_LABEL[r.bureau]}</p>
                   <p className="mt-0.5 text-sm text-zinc-600">{r.score != null ? `score ${r.score}` : 'score not printed'}{r.negatives != null ? ` · ${r.negatives} negative${r.negatives === 1 ? '' : 's'}` : ''}</p>
                 </div>
+              ))}
+            </div>
+          </section>
+
+          {data.strongestFrozen ? (
+            <section className="rounded-xl border border-red-300 bg-red-50 p-5 shadow-sm">
+              <h2 className="font-bold text-red-900">Your strongest file is frozen</h2>
+              <p className="mt-1 text-sm leading-6 text-red-800">
+                {data.strongest ? BUREAU_LABEL[data.strongest] : 'That bureau'} is your strongest file, but you marked it frozen — lenders that pull it cannot access it at all, which means automatic denial. Either thaw it before applying, or treat your second-strongest file as your real matching target.
+              </p>
+            </section>
+          ) : null}
+
+          <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 className="font-bold text-zinc-900">Bureau freezes</h2>
+            <p className="mt-1 text-xs leading-5 text-zinc-500">
+              Mark any bureau you have frozen — matching will warn you when a lender pulls a file lenders cannot access.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {(['equifax', 'experian', 'transunion'] as const).map((b) => (
+                <button
+                  key={b}
+                  onClick={() => toggleFreeze(b)}
+                  disabled={freezeSaving === b}
+                  className={`rounded-full px-4 py-1.5 text-xs font-bold transition disabled:opacity-60 ${
+                    freezes[b]
+                      ? 'bg-sky-600 text-white'
+                      : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+                  }`}
+                >
+                  {BUREAU_LABEL[b]} {freezes[b] ? '— frozen' : '— unfrozen'}
+                </button>
               ))}
             </div>
           </section>
@@ -214,7 +268,11 @@ export default function LenderMatchPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-bold text-blue-700">{BUREAU_LABEL[m.primary]} {m.share}%</p>
-                      <p className="text-xs text-zinc-500">{m.verifiedSamples > 0 ? `${m.verifiedSamples} verified observations` : 'community estimate'}</p>
+                      {m.pullsFrozenBureau ? (
+                        <p className="text-xs font-bold text-red-600">frozen — thaw before applying</p>
+                      ) : (
+                        <p className="text-xs text-zinc-500">{m.verifiedSamples > 0 ? `${m.verifiedSamples} verified observations` : 'community estimate'}</p>
+                      )}
                     </div>
                   </Link>
                 ))}

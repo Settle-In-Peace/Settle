@@ -54,6 +54,10 @@ export class User {
   @Column({ name: 'date_of_birth', type: 'date', nullable: true })
   dateOfBirth?: Date;
 
+  // Self-reported credit-bureau freeze state: {equifax?, experian?, transunion?} booleans.
+  @Column({ name: 'bureau_freezes', type: 'jsonb', nullable: true })
+  bureauFreezes?: Record<string, boolean>;
+
   @Column({ name: 'email_notifications', type: 'boolean', default: true, nullable: true })
   emailNotifications?: boolean;
 

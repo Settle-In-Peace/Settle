@@ -1,8 +1,9 @@
-import { Controller, Get, HttpException, NotFoundException, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpException, NotFoundException, Put, Query, Req, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ReportImport } from '../report-import/entities/report-import.entity';
+import { User } from '../entities/user.entity';
 import { DisputeProService } from '../dispute-pro/dispute-pro.service';
 import { Throttle } from '@nestjs/throttler';
 import { LenderPullsService } from './lender-pulls.service';
@@ -21,7 +22,30 @@ export class LenderPullsController {
     private readonly disputePro: DisputeProService,
     @InjectRepository(ReportImport)
     private readonly importsRepo: Repository<ReportImport>,
+    @InjectRepository(User)
+    private readonly usersRepo: Repository<User>,
   ) {}
+
+  /**
+   * Self-reported bureau freeze state. Drives freeze-aware matching: a lender
+   * observed pulling a frozen bureau is an automatic denial until thawed.
+   */
+  @Put('freeze-preferences')
+  @UseGuards(JwtAuthGuard)
+  async setFreezePreferences(
+    @Req() req: Request & { user: { sub: string } },
+    @Body() body: { equifax?: boolean; experian?: boolean; transunion?: boolean },
+  ) {
+    const user = await this.usersRepo.findOne({ where: { id: req.user.sub } });
+    if (!user) throw new NotFoundException('user not found');
+    const current = user.bureauFreezes || {};
+    for (const b of ['equifax', 'experian', 'transunion'] as const) {
+      if (typeof body?.[b] === 'boolean') current[b] = body[b];
+    }
+    user.bureauFreezes = current;
+    await this.usersRepo.save(user);
+    return { bureauFreezes: current };
+  }
 
   /**
    * Personalized lender matching — Dispute Pro. Uses the consumer's own
@@ -53,7 +77,17 @@ export class LenderPullsController {
     const addresses = (latest.bureauData as { personalInfo?: { addresses?: { state?: string | null; current?: boolean | null }[] } }).personalInfo?.addresses || [];
     const state = (addresses.find((a) => a.current && a.state) || addresses.find((a) => a.state))?.state?.trim().toUpperCase() || undefined;
     const previous = imports[1]?.bureauData ? (imports[1].bureauData as Record<string, unknown>) : null;
-    return this.pulls.personalized(latest.bureauData as Record<string, unknown>, state, previous, imports[1]?.createdAt || null);
+    const user = await this.usersRepo.findOne({ where: { id: userId } });
+    const result = await this.pulls.personalized(latest.bureauData as Record<string, unknown>, state, previous, imports[1]?.createdAt || null);
+    const freezes = (user?.bureauFreezes || {}) as Record<string, boolean>;
+    const frozen = (bureau: string) => !!freezes[bureau];
+    return {
+      ...result,
+      bureauFreezes: freezes,
+      matches: result.matches.map((m) => ({ ...m, pullsFrozenBureau: frozen(m.primary) })),
+      avoid: result.avoid.map((m) => ({ ...m, pullsFrozenBureau: frozen(m.primary) })),
+      strongestFrozen: result.strongest ? frozen(result.strongest) : false,
+    };
   }
 
   @Get('lookup')
