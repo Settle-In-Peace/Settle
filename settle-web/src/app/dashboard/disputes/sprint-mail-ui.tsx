@@ -240,7 +240,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-3xl">
           <p className="text-xs font-bold uppercase tracking-wide text-blue-700">Optional mailing service</p>
-          <h2 className="mt-1 text-xl font-bold text-zinc-950">Sprint Mail this packet</h2>
+          <h2 className="mt-1 text-xl font-bold text-zinc-950">Sprint Mail this packet <span className="ml-1 rounded-full bg-blue-100 px-2 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wide text-blue-700">Beta</span></h2>
           <p className="mt-2 text-sm leading-6 text-zinc-600">
             We print, package, and mail your reviewed letters by USPS Certified Mail with tracking. This is only a printing and mailing service — paying does not change, improve, or guarantee any dispute outcome. You can always print free yourself below.
           </p>
@@ -248,7 +248,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
         {quote ? (
           <div className="min-w-64 rounded-lg bg-blue-50 p-4 text-sm text-blue-950">
             <div className="flex justify-between gap-6"><span>{money(quote.priceCents)} × {effectiveLetterCount} letter{effectiveLetterCount === 1 ? '' : 's'}</span><strong>{money(effectiveTotalCents)}</strong></div>
-            <p className="mt-1 text-xs text-blue-800">One-time flat per-letter charge at checkout{quote.environment === 'test' ? ' · Lob test mode' : ''}</p>
+            <p className="mt-1 text-xs text-blue-800">One-time flat per-letter charge at checkout</p>
           </div>
         ) : null}
       </div>

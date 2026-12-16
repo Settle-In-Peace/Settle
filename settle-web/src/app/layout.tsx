@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navigation from "../components/Navigation";
 import AppShell from "../components/AppShell";
+import ChunkReloadRecovery from "../components/ChunkReloadRecovery";
 import ConditionalFooter from "../components/ConditionalFooter";
 import AdTracking from "../components/AdTracking";
 import { Providers } from "./providers";
@@ -115,6 +116,7 @@ export default function RootLayout({
         />
         <Providers>
           <Navigation />
+          <ChunkReloadRecovery />
           <AppShell>{children}</AppShell>
           <ConditionalFooter />
         </Providers>
