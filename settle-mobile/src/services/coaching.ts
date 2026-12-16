@@ -1,10 +1,11 @@
 import { api } from './api';
 
-// SI Coach + coaching-subscription client — mirrors settle-api /coaching/*
-// and /stripe/coaching/checkout. The subscription status endpoint is the
-// source of truth for the paywall (it is entitlement-aware server-side:
-// staff/test bypass accounts come back `active: true`, so the UI never
-// special-cases reviewer emails).
+// SI Coach client — mirrors settle-api /coaching/*. The SI coach is included
+// with Settle Pro (one consolidated subscription — dispute escalation, coach,
+// lender matching, SMS reminders); standalone coaching tiers no longer exist.
+// The subscription status endpoint is entitlement-aware server-side: Pro
+// members (direct or via monitoring enrollment) come back `active: true`, so
+// the UI never special-cases anything.
 
 export interface CoachingSubscriptionStatus {
   /** Stripe subscription status: active | trialing | past_due | canceled | inactive */
@@ -46,19 +47,14 @@ export async function sendCoachMessage(
   return res.data;
 }
 
-// Stripe Checkout is web-hosted — returnUrl must point at the web app so
-// success/cancel land on its /portal/billing/* pages. The session URL opens
-// in the system browser; the webhook flips the subscription server-side and
-// the next /coaching/subscription poll (on screen focus) reflects it.
+// Stripe Checkout is web-hosted — the session URL opens in the system
+// browser; the webhook flips the subscription server-side and the next
+// /coaching/subscription poll (on screen focus) reflects it.
 export const COACHING_WEB_ORIGIN = 'https://settleinpeace.com';
 
-export async function createCoachingCheckout(
-  tier: 'basic' | 'pro',
-): Promise<{ url: string; sessionId: string }> {
-  const res = await api.post('/stripe/coaching/checkout', {
-    returnUrl: COACHING_WEB_ORIGIN,
-    tier,
-  });
+/** Settle Pro checkout — the one consolidated subscription that includes the SI coach. */
+export async function createSettleProCheckout(): Promise<{ url: string; sessionId: string }> {
+  const res = await api.post('/dispute-pro/checkout', {});
   return res.data;
 }
 

@@ -22,7 +22,7 @@ import {
   CoachChatMessage,
   CoachingSubscriptionStatus,
   createBillingPortalSession,
-  createCoachingCheckout,
+  createSettleProCheckout,
   getCoachStatus,
   getCoachingSubscription,
   isCoachingEntitled,
@@ -36,14 +36,15 @@ type CoachState = 'probe' | 'ready' | 'unavailable';
 const WELCOME: CoachChatMessage = {
   role: 'assistant',
   content:
-    "Hi, I'm your SI Coach — an automated coach that knows your budget and goals. Ask me anything about your payoff plan, monthly cash flow, or how to hit your next goal.",
+    "Hi, I'm your SI Coach — an automated coach that knows your credit file, dispute rounds, budget, and goals. Ask me anything about your dispute strategy, payoff plan, or how to hit your next goal.",
 };
 
-const coachingFeatures = [
-  'Monthly budget planner with expense tracking',
-  'Savings, emergency fund, and debt payoff goals',
-  'Debt payoff and debt-to-income calculators',
-  'An automated SI coach that knows your plan',
+const proFeatures = [
+  'SI coach chat that knows your credit file, disputes, and deadlines',
+  'Round 2+ escalation and method-of-verification letters',
+  'Personalized lender matching from verified bureau-pull data',
+  'SMS deadline reminders when bureau response windows close',
+  'Unlimited creditor/collector letter analysis',
   'Cancel anytime from your billing portal',
 ];
 
@@ -66,7 +67,7 @@ export default function SiCoachScreen({ setUser }: SiCoachScreenProps) {
   const [phase, setPhase] = useState<Phase>('loading');
   const [subscription, setSubscription] = useState<CoachingSubscriptionStatus | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [busy, setBusy] = useState<'basic' | 'pro' | 'portal' | null>(null);
+  const [busy, setBusy] = useState<'pro' | 'portal' | null>(null);
 
   // Chat state
   const [coachState, setCoachState] = useState<CoachState>('probe');
@@ -115,11 +116,11 @@ export default function SiCoachScreen({ setUser }: SiCoachScreenProps) {
     void load();
   };
 
-  const startCheckout = async (tier: 'basic' | 'pro') => {
+  const startCheckout = async () => {
     if (busy) return;
-    setBusy(tier);
+    setBusy('pro');
     try {
-      const session = await createCoachingCheckout(tier);
+      const session = await createSettleProCheckout();
       if (!session?.url) throw new Error('Missing checkout URL');
       await Linking.openURL(session.url);
     } catch (err) {
@@ -215,10 +216,10 @@ export default function SiCoachScreen({ setUser }: SiCoachScreenProps) {
   }
 
   // ------------------------------------------------------------------
-  // Paywall — mirrors settle-web /coaching: $19 Basic + $49 Pro. Checkout
-  // is web-hosted Stripe Checkout opened in the system browser; success
-  // lands on the site's billing pages and the subscription poll on focus
-  // unlocks the chat.
+  // Paywall — the SI coach is included with Settle Pro, the one consolidated
+  // subscription ($19.99/mo). Standalone coaching tiers no longer exist.
+  // Checkout is web-hosted Stripe Checkout opened in the system browser;
+  // the subscription poll on focus unlocks the chat.
   // ------------------------------------------------------------------
   if (phase === 'paywall') {
     const pastDue = subscription?.status === 'past_due';
@@ -238,25 +239,33 @@ export default function SiCoachScreen({ setUser }: SiCoachScreenProps) {
         </View>
         <Text style={styles.hero}>Build your path to financial peace</Text>
         <Text style={styles.muted}>
-          SI-powered coaching: budgeting tools, goal tracking, and an automated SI coach that knows your plan.
+          The automated SI coach knows your credit file, dispute rounds, budget, and goals — included with Settle Pro.
         </Text>
 
         <Card>
           <Text style={styles.cardTitle}>
-            {pastDue ? 'Your coaching payment is past due' : 'Coaching membership'}
+            {pastDue ? 'Your payment is past due' : 'SI Coach — included with Settle Pro'}
           </Text>
           <Text style={styles.muted}>
             {pastDue
-              ? 'Update your payment method in the billing portal to keep your coaching tools and SI coach access.'
-              : 'Everything runs online — the SI coach answers in chat, anytime. Membership includes:'}
+              ? 'Update your payment method in the billing portal to keep your Settle Pro access.'
+              : 'One subscription — everything in it. Settle Pro includes:'}
           </Text>
           {!pastDue &&
-            coachingFeatures.map((feature) => (
+            proFeatures.map((feature) => (
               <View key={feature} style={styles.featureRow}>
                 <Text style={styles.check}>✓</Text>
                 <Text style={styles.featureText}>{feature}</Text>
               </View>
             ))}
+
+          {!pastDue && (
+            <Text style={styles.footnote}>
+              Fully automated — no human interaction. The SI coach is software, not a human financial
+              advisor, credit counselor, or attorney. Its responses are general education, not
+              personalized financial, legal, or tax advice.
+            </Text>
+          )}
 
           {pastDue ? (
             <Button
@@ -266,38 +275,25 @@ export default function SiCoachScreen({ setUser }: SiCoachScreenProps) {
             />
           ) : (
             <>
-              <View style={styles.tierRow}>
-                <View style={styles.tierCard}>
-                  <Text style={styles.tierName}>Basic</Text>
-                  <View style={styles.priceRow}>
-                    <Text style={styles.price}>$19</Text>
-                    <Text style={styles.perMonth}>/month</Text>
-                  </View>
-                  <Text style={styles.tierBlurb}>Coaching tools + SI coach chat.</Text>
-                  <Button
-                    title={busy === 'basic' ? 'Opening…' : 'Start free trial'}
-                    variant="outline"
-                    onPress={() => void startCheckout('basic')}
-                    disabled={busy !== null}
-                  />
+              <View style={[styles.tierCard, styles.tierCardPro, { marginTop: 18 }]}>
+                <Text style={styles.tierName}>Settle Pro</Text>
+                <View style={styles.priceRow}>
+                  <Text style={styles.price}>$19.99</Text>
+                  <Text style={styles.perMonth}>/month</Text>
                 </View>
-                <View style={[styles.tierCard, styles.tierCardPro]}>
-                  <Text style={styles.tierName}>Pro</Text>
-                  <View style={styles.priceRow}>
-                    <Text style={styles.price}>$49</Text>
-                    <Text style={styles.perMonth}>/month</Text>
-                  </View>
-                  <Text style={styles.tierBlurb}>Everything in Basic + priority SI coach responses.</Text>
-                  <Button
-                    title={busy === 'pro' ? 'Opening…' : 'Start free trial'}
-                    onPress={() => void startCheckout('pro')}
-                    disabled={busy !== null}
-                  />
-                </View>
+                <Text style={styles.tierBlurb}>
+                  Everything in one subscription. Also included at no extra charge when you enroll in credit monitoring through our partner at settleinpeace.com.
+                </Text>
+                <Button
+                  title={busy === 'pro' ? 'Opening…' : 'Subscribe — $19.99/mo'}
+                  onPress={() => void startCheckout()}
+                  disabled={busy !== null}
+                />
               </View>
               <Text style={styles.footnote}>
-                Start with a 30-day free trial — cancel anytime. Checkout opens securely in your
-                browser; your access activates here automatically. Pull down to refresh.
+                Flat monthly subscription — cancel anytime from your billing portal. No fee is
+                contingent on bureau outcomes or deletions. Checkout opens securely in your browser;
+                your access activates here automatically. Pull down to refresh.
               </Text>
             </>
           )}
@@ -331,7 +327,7 @@ export default function SiCoachScreen({ setUser }: SiCoachScreenProps) {
       <View style={styles.chatHeader}>
         <View style={{ flex: 1 }}>
           <Text style={styles.chatTitle}>SI Coach</Text>
-          <Text style={styles.chatSub}>Automated coaching — it can see your budgets and goals.</Text>
+          <Text style={styles.chatSub}>Automated coaching — it can see your credit file, disputes, budgets, and goals.</Text>
         </View>
         <View style={styles.pill}>
           <Text style={styles.pillText}>Powered by SI</Text>
@@ -383,7 +379,7 @@ export default function SiCoachScreen({ setUser }: SiCoachScreenProps) {
             <TextInput
               value={input}
               onChangeText={setInput}
-              placeholder="Ask about your budget, payoff plan, or goals…"
+              placeholder="Ask about your disputes, budget, payoff plan, or goals…"
               placeholderTextColor={colors.textMuted}
               maxLength={4000}
               multiline
