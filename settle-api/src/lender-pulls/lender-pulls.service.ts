@@ -234,11 +234,11 @@ export class LenderPullsService implements OnApplicationBootstrap {
    * the paid tier's core value: the public pages say what lenders do; this
    * says what the consumer should do about it.
    */
-  async personalized(bureauData: Record<string, unknown>, state?: string) {
+  /** Bureau ranking extracted so re-match comparison can rank a prior import identically. */
+  rankBureaus(bureauData: Record<string, unknown>) {
     const scores = (bureauData as { scores?: { equifax?: number | null; experian?: number | null; transunion?: number | null } }).scores || {};
     const summaries = (bureauData as { bureauSummaries?: Record<string, { negativeAccounts?: number | null }> }).bureauSummaries || {};
-
-    const ranked = (['experian', 'equifax', 'transunion'] as const)
+    return (['experian', 'equifax', 'transunion'] as const)
       .map((bureau) => ({
         bureau,
         score: scores[bureau] ?? null,
@@ -251,8 +251,34 @@ export class LenderPullsService implements OnApplicationBootstrap {
         if (a.score == null && b.score != null) return 1;
         return (a.negatives ?? 99) - (b.negatives ?? 99);
       });
+  }
+
+  async personalized(bureauData: Record<string, unknown>, state?: string, previousBureauData?: Record<string, unknown> | null, previousImportDate?: Date | null) {
+    const ranked = this.rankBureaus(bureauData);
+
+    // Re-match signal: did the consumer's strongest file change since their
+    // previous import? This is what converts matching from a one-time lookup
+    // into a living feature — every re-import re-evaluates the strategy.
+    let rematch: { changed: boolean; previousStrongest?: string; since?: string; scoreDeltas?: Record<string, number | null> } | null = null;
+    if (previousBureauData) {
+      const prevRanked = this.rankBureaus(previousBureauData);
+      const prevStrongest = prevRanked[0]?.bureau;
+      const curStrongest = ranked[0]?.bureau;
+      const prevScores = (previousBureauData as { scores?: Record<string, number | null> }).scores || {};
+      const curScores = (bureauData as { scores?: Record<string, number | null> }).scores || {};
+      const scoreDeltas: Record<string, number | null> = {};
+      for (const b of ['experian', 'equifax', 'transunion']) {
+        scoreDeltas[b] = curScores[b] != null && prevScores[b] != null ? (curScores[b] as number) - (prevScores[b] as number) : null;
+      }
+      rematch = {
+        changed: !!prevStrongest && !!curStrongest && prevStrongest !== curStrongest,
+        previousStrongest: prevStrongest,
+        since: previousImportDate ? previousImportDate.toISOString().slice(0, 10) : undefined,
+        scoreDeltas,
+      };
+    }
     const strongest = ranked[0]?.bureau;
-    if (!strongest) return { ranked, strongest: null, matches: [], avoid: [], state: state || null };
+    if (!strongest) return { ranked, strongest: null, matches: [], avoid: [], state: state || null, timing: this.computeTiming(bureauData) };
     // Negative matching — the avoidance answer is the half nobody else gives:
     // lenders observed pulling the consumer's WEAKEST file, where a hard
     // inquiry is most likely wasted on a denial or worse terms.
@@ -285,7 +311,78 @@ export class LenderPullsService implements OnApplicationBootstrap {
     }
     matches.sort((a, b) => b.verifiedSamples - a.verifiedSamples || b.share - a.share);
     avoid.sort((a, b) => b.verifiedSamples - a.verifiedSamples || b.share - a.share);
-    return { ranked, strongest, weakest: distinctEnds ? weakest : null, matches, avoid, state: state || null };
+    return { ranked, strongest, weakest: distinctEnds ? weakest : null, matches, avoid, state: state || null, timing: this.computeTiming(bureauData), rematch };
+  }
+
+  /**
+   * Application timing intelligence. Reads the imported report's hard-inquiry
+   * list (MM/YYYY as printed) and computes what the consumer cannot see in a
+   * raw report: when each inquiry stops affecting FICO scoring (12 months),
+   * when it drops off the report entirely (24 months), whether NOW is a clean
+   * or costly window to apply, and the rate-shopping dedupe window guidance.
+   */
+  private computeTiming(bureauData: Record<string, unknown>) {
+    const raw = ((bureauData as { inquiries?: { creditor?: string | null; date?: string | null; bureau?: string | null; type?: string | null }[] }).inquiries) || [];
+    const now = new Date();
+    const parse = (d?: string | null): Date | null => {
+      if (!d) return null;
+      const m = d.trim().match(/^(\d{1,2})\/(\d{4})$/);
+      if (m) return new Date(Date.UTC(+m[2], +m[1] - 1, 1));
+      const iso = new Date(d);
+      return isNaN(iso.getTime()) ? null : iso;
+    };
+    const addMonths = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+    const inquiries = raw
+      .map((i) => {
+        const pulled = parse(i.date);
+        if (!pulled) return null;
+        const stopsAffecting = addMonths(pulled, 12);
+        const dropsOff = addMonths(pulled, 24);
+        return {
+          creditor: i.creditor || 'Unknown creditor',
+          pulledDate: iso(pulled),
+          bureau: (i.bureau || '').toLowerCase() || null,
+          stopsAffectingScore: iso(stopsAffecting),
+          dropsOffReport: iso(dropsOff),
+          stillAffectsScore: stopsAffecting > now,
+          monthsUntilScoreRelief: stopsAffecting > now
+            ? Math.max(1, Math.round((stopsAffecting.getTime() - now.getTime()) / (30.44 * 24 * 3600 * 1000)))
+            : 0,
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x)
+      .sort((a, b) => b.pulledDate.localeCompare(a.pulledDate));
+
+    const active = inquiries.filter((i) => i.stillAffectsScore);
+    const count12 = active.length;
+    const nextRelief = active.length
+      ? active.map((i) => i.stopsAffectingScore).sort()[0]
+      : null;
+
+    let windowAssessment: 'clean' | 'light' | 'heavy';
+    let windowNote: string;
+    if (count12 === 0) {
+      windowAssessment = 'clean';
+      windowNote = 'No hard inquiries currently affecting your scores — this is a clean window to apply if the rest of your file is ready.';
+    } else if (count12 <= 2) {
+      windowAssessment = 'light';
+      windowNote = `${count12} inquir${count12 === 1 ? 'y is' : 'ies are'} still factored into your scores. One or two is normal — additional applications add cost but are not disqualifying on their own.`;
+    } else {
+      windowAssessment = 'heavy';
+      windowNote = `${count12} inquiries are still affecting your scores — stacking more applications now is expensive. Every month you wait, the oldest ones stop counting.`;
+    }
+
+    return {
+      inquiries,
+      activeCount: count12,
+      nextScoreRelief: nextRelief,
+      windowAssessment,
+      windowNote,
+      rateShoppingNote:
+        'Rate-shopping windows: under FICO scoring, multiple auto, mortgage, or student-loan inquiries inside a 14–45 day window (depending on scoring version) generally count as ONE inquiry. If you are shopping those products, batch the applications inside two weeks — spreading them out is what costs you.',
+    };
   }
 
   /** Coverage stats for ops monitoring. */

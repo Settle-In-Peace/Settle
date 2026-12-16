@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navigation from "../components/Navigation";
+import AppShell from "../components/AppShell";
 import ConditionalFooter from "../components/ConditionalFooter";
 import AdTracking from "../components/AdTracking";
 import { Providers } from "./providers";
@@ -114,7 +115,7 @@ export default function RootLayout({
         />
         <Providers>
           <Navigation />
-          {children}
+          <AppShell>{children}</AppShell>
           <ConditionalFooter />
         </Providers>
         <AdTracking />

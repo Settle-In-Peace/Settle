@@ -42,7 +42,8 @@ export class LenderPullsController {
         402,
       );
     }
-    const latest = await this.importsRepo.findOne({ where: { userId }, order: { createdAt: 'DESC' } });
+    const imports = await this.importsRepo.find({ where: { userId }, order: { createdAt: 'DESC' }, take: 2 });
+    const latest = imports[0];
     if (!latest?.bureauData) {
       throw new HttpException(
         { message: 'Import a credit report first — personalized matching reads your per-bureau scores and account mix from it.', needsImport: true },
@@ -51,7 +52,8 @@ export class LenderPullsController {
     }
     const addresses = (latest.bureauData as { personalInfo?: { addresses?: { state?: string | null; current?: boolean | null }[] } }).personalInfo?.addresses || [];
     const state = (addresses.find((a) => a.current && a.state) || addresses.find((a) => a.state))?.state?.trim().toUpperCase() || undefined;
-    return this.pulls.personalized(latest.bureauData as Record<string, unknown>, state);
+    const previous = imports[1]?.bureauData ? (imports[1].bureauData as Record<string, unknown>) : null;
+    return this.pulls.personalized(latest.bureauData as Record<string, unknown>, state, previous, imports[1]?.createdAt || null);
   }
 
   @Get('lookup')

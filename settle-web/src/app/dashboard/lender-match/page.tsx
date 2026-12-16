@@ -19,6 +19,23 @@ interface Match {
   confidence: string;
   verifiedSamples: number;
 }
+interface TimingInquiry {
+  creditor: string;
+  pulledDate: string;
+  bureau: string | null;
+  stopsAffectingScore: string;
+  dropsOffReport: string;
+  stillAffectsScore: boolean;
+  monthsUntilScoreRelief: number;
+}
+interface Timing {
+  inquiries: TimingInquiry[];
+  activeCount: number;
+  nextScoreRelief: string | null;
+  windowAssessment: 'clean' | 'light' | 'heavy';
+  windowNote: string;
+  rateShoppingNote: string;
+}
 interface Personalized {
   ranked: Ranked[];
   strongest: string | null;
@@ -26,6 +43,13 @@ interface Personalized {
   matches: Match[];
   avoid?: Match[];
   state: string | null;
+  timing?: Timing | null;
+  rematch?: {
+    changed: boolean;
+    previousStrongest?: string;
+    since?: string;
+    scoreDeltas?: Record<string, number | null>;
+  } | null;
 }
 
 const BUREAU_LABEL: Record<string, string> = { equifax: 'Equifax', experian: 'Experian', transunion: 'TransUnion' };
@@ -100,6 +124,81 @@ export default function LenderMatchPage() {
               ))}
             </div>
           </section>
+
+          {data.rematch ? (
+            <section className={`rounded-xl border p-5 shadow-sm ${data.rematch.changed ? 'border-blue-300 bg-blue-50' : 'border-zinc-200 bg-white'}`}>
+              <h2 className="font-bold text-zinc-900">
+                {data.rematch.changed
+                  ? `Your strongest file changed — was ${data.rematch.previousStrongest ? BUREAU_LABEL[data.rematch.previousStrongest] : 'another bureau'}, now ${data.strongest ? BUREAU_LABEL[data.strongest] : ''}`
+                  : 'Since your last import'}
+              </h2>
+              {data.rematch.changed ? (
+                <p className="mt-1 text-sm leading-6 text-zinc-700">
+                  Your matching strategy updated — the lenders listed below reflect your new strongest file.
+                  {data.rematch.since ? ` Compared against your import from ${new Date(data.rematch.since + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}.` : ''}
+                </p>
+              ) : (
+                <p className="mt-1 text-sm leading-6 text-zinc-700">
+                  Your strongest file is unchanged{data.rematch.since ? ` since ${new Date(data.rematch.since + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : ''} — your matches below still hold.
+                </p>
+              )}
+              {data.rematch.scoreDeltas && Object.values(data.rematch.scoreDeltas).some((v) => v != null) ? (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {(['experian', 'equifax', 'transunion'] as const).map((b) => {
+                    const d = data.rematch?.scoreDeltas?.[b];
+                    if (d == null) return null;
+                    return (
+                      <span key={b} className={`rounded-full px-3 py-1 text-xs font-bold ${d > 0 ? 'bg-emerald-100 text-emerald-800' : d < 0 ? 'bg-red-100 text-red-800' : 'bg-zinc-100 text-zinc-600'}`}>
+                        {BUREAU_LABEL[b]} {d > 0 ? '+' : ''}{d}
+                      </span>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
+
+          {data.timing ? (
+            <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
+              <h2 className="font-bold text-zinc-900">Application timing</h2>
+              <div className={`mt-3 rounded-lg border p-3 ${
+                data.timing.windowAssessment === 'clean' ? 'border-emerald-300 bg-emerald-50' :
+                data.timing.windowAssessment === 'light' ? 'border-amber-300 bg-amber-50' : 'border-red-300 bg-red-50'
+              }`}>
+                <p className="text-xs font-bold uppercase tracking-wide text-zinc-600">
+                  {data.timing.windowAssessment === 'clean' ? 'Clean window' : data.timing.windowAssessment === 'light' ? 'Light inquiry load' : 'Heavy inquiry load'}
+                  {' — '}{data.timing.activeCount} active inquir{data.timing.activeCount === 1 ? 'y' : 'ies'}
+                </p>
+                <p className="mt-1 text-sm leading-6 text-zinc-700">{data.timing.windowNote}</p>
+                {data.timing.nextScoreRelief ? (
+                  <p className="mt-1 text-sm text-zinc-700">
+                    Next score relief: an inquiry stops counting on <strong>{new Date(data.timing.nextScoreRelief + 'T00:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</strong>.
+                  </p>
+                ) : null}
+              </div>
+              {data.timing.inquiries.length ? (
+                <div className="mt-3 divide-y divide-zinc-100 rounded-lg border border-zinc-200">
+                  {data.timing.inquiries.slice(0, 8).map((inq, i) => (
+                    <div key={i} className="flex items-center justify-between px-3 py-2">
+                      <div>
+                        <p className="text-sm font-semibold text-zinc-900">{inq.creditor}</p>
+                        <p className="text-xs text-zinc-500">pulled {new Date(inq.pulledDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}{inq.bureau ? ` · ${BUREAU_LABEL[inq.bureau] || inq.bureau}` : ''}</p>
+                      </div>
+                      <div className="text-right">
+                        {inq.stillAffectsScore ? (
+                          <p className="text-xs font-semibold text-amber-700">affects score for ~{inq.monthsUntilScoreRelief} more mo</p>
+                        ) : (
+                          <p className="text-xs font-semibold text-emerald-700">no longer affects score</p>
+                        )}
+                        <p className="text-xs text-zinc-500">off report {new Date(inq.dropsOffReport + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+              <p className="mt-3 text-xs leading-5 text-zinc-500">{data.timing.rateShoppingNote}</p>
+            </section>
+          ) : null}
 
           <section>
             <h2 className="font-bold text-zinc-900">
