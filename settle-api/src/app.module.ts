@@ -122,6 +122,7 @@ import { DisputeLetter } from './disputes/entities/dispute-letter.entity';
 import { SprintMailModule } from './sprint-mail/sprint-mail.module';
 import { SprintMailOrder } from './sprint-mail/entities/sprint-mail-order.entity';
 import { SprintMailLetter } from './sprint-mail/entities/sprint-mail-letter.entity';
+import { McpModule } from './mcp/mcp.module';
 import { AcknowledgmentsModule } from './acknowledgments/acknowledgments.module';
 import { SmsAlertsModule } from './sms-alerts/sms-alerts.module';
 import { SmsAlertSubscription } from './sms-alerts/entities/sms-alert-subscription.entity';
@@ -339,6 +340,7 @@ import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
     LenderPullsModule,
     SprintMailModule,
     SmsAlertsModule,
+    McpModule,
     AcknowledgmentsModule,
   ],
   controllers: [AppController],
