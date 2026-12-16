@@ -20,6 +20,8 @@ export interface SprintMailQuote {
   environment: 'test' | 'live' | 'unknown';
   acceptingOrders?: boolean;
   priceCents: number;
+  firstLetterCents?: number;
+  additionalLetterCents?: number;
   letterCount: number;
   totalLetters: number;
   totalCents: number;
@@ -168,7 +170,9 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
     return recipientOverrideStarted(value) && !recipientOverrideComplete(value);
   });
   const effectiveLetterCount = (quote?.letterCount || 0) + completeOverrideCount;
-  const effectiveTotalCents = effectiveLetterCount * (quote?.priceCents || 0);
+  const tierFirst = quote?.firstLetterCents ?? quote?.priceCents ?? 0;
+  const tierAdditional = quote?.additionalLetterCents ?? quote?.priceCents ?? 0;
+  const effectiveTotalCents = effectiveLetterCount > 0 ? tierFirst + (effectiveLetterCount - 1) * tierAdditional : 0;
 
   if (unavailable) return null;
 
@@ -247,8 +251,8 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
         </div>
         {quote ? (
           <div className="min-w-64 rounded-lg bg-blue-50 p-4 text-sm text-blue-950">
-            <div className="flex justify-between gap-6"><span>{money(quote.priceCents)} × {effectiveLetterCount} letter{effectiveLetterCount === 1 ? '' : 's'}</span><strong>{money(effectiveTotalCents)}</strong></div>
-            <p className="mt-1 text-xs text-blue-800">One-time flat per-letter charge at checkout</p>
+            <div className="flex justify-between gap-6"><span>{effectiveLetterCount} letter{effectiveLetterCount === 1 ? '' : 's'} · first {money(tierFirst)}{effectiveLetterCount > 1 ? `, then ${money(tierAdditional)} each` : ''}</span><strong>{money(effectiveTotalCents)}</strong></div>
+            <p className="mt-1 text-xs text-blue-800">One-time flat charge at checkout — no subscription</p>
           </div>
         ) : null}
       </div>
@@ -265,7 +269,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <span className="text-zinc-800">{readableType(letter.letterType)}{letter.bureau ? ` · ${letter.bureau}` : ''}</span>
                   <span className={included ? 'text-zinc-500' : 'text-amber-700'}>
-                    {included ? `${includedLabel || override.name || 'Recipient'} · ${money(quote.priceCents)}` : letter.needsRecipientAddress ? 'Recipient address needed' : 'Self-print required'}
+                    {included ? `${includedLabel || override.name || 'Recipient'}` : letter.needsRecipientAddress ? 'Recipient address needed' : 'Self-print required'}
                   </span>
                 </div>
                 {letter.needsRecipientAddress ? (

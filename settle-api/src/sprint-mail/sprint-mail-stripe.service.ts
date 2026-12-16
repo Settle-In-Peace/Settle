@@ -33,6 +33,7 @@ export class SprintMailStripeService {
     roundNumber: number;
     letterCount: number;
     unitPriceCents: number;
+    singleLineItem?: boolean;
   }): Promise<Stripe.Checkout.Session> {
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3025';
     const letterWord = input.letterCount === 1 ? 'letter' : 'letters';
@@ -50,7 +51,7 @@ export class SprintMailStripeService {
             },
             unit_amount: input.unitPriceCents,
           },
-          quantity: input.letterCount,
+          quantity: input.singleLineItem ? 1 : input.letterCount,
         },
       ],
       metadata: {

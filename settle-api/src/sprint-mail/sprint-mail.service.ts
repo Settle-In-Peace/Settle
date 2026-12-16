@@ -106,15 +106,33 @@ export class SprintMailService {
     @InjectRepository(User) private readonly usersRepo: Repository<User>,
   ) {}
 
-  get priceCents(): number {
-    const configured = Number(this.configService.get<string>('SPRINT_MAIL_PRICE_CENTS'));
-    return Number.isInteger(configured) && configured > 0 ? configured : 799;
+  /**
+   * Tiered per-packet pricing: the first letter carries the full margin,
+   * additional letters in the same packet price near cost-plus — bureaus in a
+   * round share the print run anyway, and the tier nudges consumers to mail
+   * the whole packet at once, which is also the better dispute practice.
+   * Lob certified cost is ~$7-8/piece all-in, so a flat sub-$10 price cannot
+   * carry a real margin.
+   */
+  get firstLetterCents(): number {
+    const configured = Number(this.configService.get<string>('SPRINT_MAIL_PRICE_FIRST_CENTS'));
+    return Number.isInteger(configured) && configured > 0 ? configured : 1299;
+  }
+
+  get additionalLetterCents(): number {
+    const configured = Number(this.configService.get<string>('SPRINT_MAIL_PRICE_ADDITIONAL_CENTS'));
+    return Number.isInteger(configured) && configured > 0 ? configured : 899;
+  }
+
+  totalPriceCents(letterCount: number): number {
+    if (!letterCount || letterCount < 1) return 0;
+    return this.firstLetterCents + (letterCount - 1) * this.additionalLetterCents;
   }
 
   /** Lob does not expose a reliable per-letter cost at creation time; this is a configured accounting estimate. */
   get estimatedCostCents(): number {
     const configured = Number(this.configService.get<string>('SPRINT_MAIL_COST_CENTS'));
-    return Number.isInteger(configured) && configured >= 0 ? configured : 499;
+    return Number.isInteger(configured) && configured >= 0 ? configured : 800;
   }
 
   async quote(userId: string, roundId: string) {
@@ -127,10 +145,12 @@ export class SprintMailService {
       roundNumber: prepared.round.roundNumber,
       environment: this.lob.environment,
       acceptingOrders: this.lob.environment === 'live' || this.allowTestFulfill,
-      priceCents: this.priceCents,
+      priceCents: this.additionalLetterCents,
+      firstLetterCents: this.firstLetterCents,
+      additionalLetterCents: this.additionalLetterCents,
       letterCount: mailable.length,
       totalLetters: prepared.letters.length,
-      totalCents: mailable.length * this.priceCents,
+      totalCents: this.totalPriceCents(mailable.length),
       senderComplete: Boolean(prepared.sender),
       senderIssue: prepared.senderIssue,
       letters: prepared.letters.map((entry) => ({
@@ -194,7 +214,7 @@ export class SprintMailService {
       roundId: body.roundId,
       status: SprintMailOrderStatus.DRAFT,
       letterCount: mailable.length,
-      priceCents: mailable.length * this.priceCents,
+      priceCents: this.totalPriceCents(mailable.length),
       costCents: mailable.length * this.estimatedCostCents,
       currency: 'usd',
     }));
@@ -211,7 +231,7 @@ export class SprintMailService {
         recipientAddress: entry.recipient as unknown as Record<string, string>,
         senderAddress: prepared.sender as unknown as Record<string, string>,
         costCents: this.estimatedCostCents,
-        priceCents: this.priceCents,
+        priceCents: mailable.indexOf(entry) === 0 ? this.firstLetterCents : this.additionalLetterCents,
         trackingEvents: [],
       }));
     }
@@ -232,7 +252,8 @@ export class SprintMailService {
       roundId: body.roundId,
       roundNumber: packetRound.roundNumber,
       letterCount: mailable.length,
-      unitPriceCents: this.priceCents,
+      unitPriceCents: this.totalPriceCents(mailable.length),
+      singleLineItem: true,
     });
     order.stripeCheckoutSessionId = session.id;
     await this.ordersRepo.save(order);
