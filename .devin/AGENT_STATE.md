@@ -264,6 +264,8 @@ Daily ritual: **round table 8:00 AM PT** — new ideas get ranked into P1–P3 t
 - **Lead vendor credentials**: no real vendor accounts yet. To enable a vendor (boberdoo / LeadsPedia / LeadProsper / etc.), set `LEADVENDOR_NAMES=<name>` plus `LEADVENDOR_<NAME>_PING_URL`/`_POST_URL`/`_ORDER_URL`/`_KEY` (auth style via `_AUTH`, wire format via `_FORMAT`) on settle-api — see `.env.example`. For inbound delivery, set `LEADVENDOR_<NAME>_WEBHOOK_SECRET` and point the vendor at `POST /lead-vendors/import/webhook?vendor=<name>` with `X-Lead-Vendor-Signature` (HMAC-SHA256 of raw body). Until configured, `/lead-vendors` shows "not configured" and purchase returns 503.
 
 ## Recently landed
+- 2026-12-16 | sprint-mail confirmation window + no-refund policy shipped (403e9cb); Lob live key active, verification letter cancelled in-window per owner; billing banner on Lob dashboard is stale lag — zero letters in account
+
 
 - 2026-12-15 late: freeze-aware lender matching shipped (`d2e711f`) — users.bureau_freezes jsonb (migration 079 applied manual-SQL+ledger on prod), PUT /lender-pulls/freeze-preferences, personalized annotates pullsFrozenBureau + strongestFrozen; toggles+warnings on lender-match page. Verified prod e2e. Lender-match agent-doable list now COMPLETE (negative matching, timing intel, re-match, freeze awareness); remaining: card offers inline (human-blocked on Bankrate signup), match-change SMS (deferred until data density).
 
