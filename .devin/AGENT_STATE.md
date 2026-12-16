@@ -264,6 +264,8 @@ Daily ritual: **round table 8:00 AM PT** — new ideas get ranked into P1–P3 t
 - **Lead vendor credentials**: no real vendor accounts yet. To enable a vendor (boberdoo / LeadsPedia / LeadProsper / etc.), set `LEADVENDOR_NAMES=<name>` plus `LEADVENDOR_<NAME>_PING_URL`/`_POST_URL`/`_ORDER_URL`/`_KEY` (auth style via `_AUTH`, wire format via `_FORMAT`) on settle-api — see `.env.example`. For inbound delivery, set `LEADVENDOR_<NAME>_WEBHOOK_SECRET` and point the vendor at `POST /lead-vendors/import/webhook?vendor=<name>` with `X-Lead-Vendor-Signature` (HMAC-SHA256 of raw body). Until configured, `/lead-vendors` shows "not configured" and purchase returns 503.
 
 ## Recently landed
+- 2026-12-16 | SPRINT MAIL A-TO-Z REHEARSAL PASSED: full chain proven in test mode (Stripe test payment cs_test_a0Qq -> webhook -> order paid/submitted -> 3 certified letters in Lob test env). Production restored to live config; FRONTEND_URL localhost bug fixed; legacy x86 oracle settle-api stopped (was eating the DB pool, caused sitewide 500s); brand icon+wordmark created in settle-web/public/brand
+
 - 2026-12-16 | sprint-mail confirmation window + no-refund policy shipped (403e9cb); Lob live key active, verification letter cancelled in-window per owner; billing banner on Lob dashboard is stale lag — zero letters in account
 
 
