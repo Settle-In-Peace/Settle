@@ -12,7 +12,7 @@ import { User } from '../entities/user.entity';
 import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
 import { StripeService } from '../stripe/stripe.service';
 
-export const DISPUTE_PRO_PRICE_MONTHLY = 9.99;
+export const DISPUTE_PRO_PRICE_MONTHLY = 19.99;
 
 @Injectable()
 export class DisputeProService {
@@ -68,6 +68,9 @@ export class DisputeProService {
         'Round 2+ escalation and method-of-verification letters',
         'Unlimited creditor/collector letter analysis',
         'Ongoing campaign tracking across rounds',
+        'SI coach chat that knows your credit file, disputes, and deadlines',
+        'Personalized lender matching from verified bureau-pull data',
+        'SMS deadline reminders when bureau response windows close',
       ],
       disclosures: [
         'Flat monthly software subscription. No fee is contingent on bureau outcomes or deletions.',

@@ -13,6 +13,7 @@ import { In, IsNull, Repository } from 'typeorm';
 import { TelnyxService } from '../auth/telnyx.service';
 import { User } from '../entities/user.entity';
 import { StripeService } from '../stripe/stripe.service';
+import { DisputeProService } from '../dispute-pro/dispute-pro.service';
 import { DisputeItem, DisputeItemStatus } from '../disputes/entities/dispute-item.entity';
 import { DisputeLetter } from '../disputes/entities/dispute-letter.entity';
 import { DisputeRound, DisputeRoundStatus } from '../disputes/entities/dispute-round.entity';
@@ -62,6 +63,7 @@ export class SmsAlertsService {
   constructor(
     private readonly configService: ConfigService,
     private readonly stripeService: StripeService,
+    private readonly disputeProService: DisputeProService,
     private readonly telnyx: TelnyxService,
     @InjectRepository(SmsAlertSubscription)
     private readonly subscriptionsRepo: Repository<SmsAlertSubscription>,
@@ -101,7 +103,9 @@ export class SmsAlertsService {
       this.usersRepo.findOne({ where: { id: userId } }),
     ]);
     return {
-      priceMonthly: SMS_ALERTS_PRICE_MONTHLY,
+      // Standalone SMS pricing is retired — alerts are included with Settle Pro.
+      includedWithPro: true,
+      priceMonthly: 0,
       ...this.configured,
       entitled: this.isEntitled(subscription),
       phoneVerified: Boolean(user?.phoneVerified),
@@ -143,9 +147,20 @@ export class SmsAlertsService {
     if (!user.phoneVerified || user.phone !== phone) {
       throw new BadRequestException('Verify this phone number before subscribing to SMS alerts.');
     }
-    if (!this.configured.stripePriceConfigured || !this.configured.telnyxConfigured) {
+    if (!this.configured.telnyxConfigured) {
       throw new ServiceUnavailableException(
-        'SMS alerts are not available yet because billing or SMS delivery is not configured.',
+        'SMS alerts are not available yet because SMS delivery is not configured.',
+      );
+    }
+
+    // SMS deadline reminders are included with Settle Pro — there is no
+    // standalone SMS subscription anymore. Pro members activate directly
+    // here (consent + verified phone still required — TCPA is independent
+    // of payment); everyone else is directed to Pro.
+    const proEntitled = await this.disputeProService.entitled(userId);
+    if (!proEntitled) {
+      throw new ServiceUnavailableException(
+        'SMS deadline reminders are included with Settle Pro. Subscribe to Pro to enable them.',
       );
     }
 
@@ -179,21 +194,23 @@ export class SmsAlertsService {
 
     subscription = subscription || this.subscriptionsRepo.create({ userId, phone });
     subscription.phone = phone;
-    subscription.status = 'pending_checkout';
+    // Pro-included activation: no separate Stripe subscription — the
+    // entitlement rides on the member's Settle Pro status, re-verified in
+    // the hourly sweep. Consent record is identical to the paid-checkout era.
+    subscription.status = 'active';
     subscription.consentAt = new Date();
     subscription.consentIp = (ipAddress || '').slice(0, 80) || undefined;
     subscription.consentText = SMS_ALERTS_CONSENT_TEXT;
-    // Re-consenting is a fresh affirmative act, so the prior opt-out marker is
-    // cleared here; delivery itself remains off until Stripe completes payment.
-    subscription.alertsEnabled = false;
+    subscription.alertsEnabled = true;
     subscription.optedOutAt = undefined;
     subscription.optOutKeyword = undefined;
     subscription.billingReviewNeeded = false;
     subscription.canceledAt = undefined;
+    subscription.startedAt = subscription.startedAt || new Date();
     await this.subscriptionsRepo.save(subscription);
+    await this.recordServiceEvent(userId, 'pro_included_activation', `pro_activation:${subscription.id}:${Date.now()}`);
 
-    const session = await this.stripeService.createSmsAlertsCheckoutSession(user, phone);
-    return { url: session.url, sessionId: session.id };
+    return { activated: true, included: 'settle_pro' };
   }
 
   /** Product-level disable. Billing cancellation remains in the Stripe billing portal. */
@@ -224,11 +241,20 @@ export class SmsAlertsService {
       throw new BadRequestException('Express consent is required before SMS alerts can be resumed.');
     }
     const subscription = await this.subscriptionsRepo.findOne({ where: { userId } });
-    if (!subscription?.stripeSubscriptionId) {
-      throw new NotFoundException('No paid SMS alert subscription exists to resume.');
+    if (!subscription) {
+      throw new NotFoundException('No SMS alert subscription exists to resume.');
     }
-    if (!['active', 'trialing'].includes(subscription.status)) {
-      throw new ConflictException('The Stripe subscription is not active. Manage billing before resuming alerts.');
+    if (subscription.stripeSubscriptionId) {
+      if (!['active', 'trialing'].includes(subscription.status)) {
+        throw new ConflictException('The Stripe subscription is not active. Manage billing before resuming alerts.');
+      }
+    } else {
+      // Pro-included alerts: entitlement rides on Settle Pro, re-checked here.
+      const proEntitled = await this.disputeProService.entitled(userId);
+      if (!proEntitled) {
+        throw new ConflictException('SMS deadline reminders are included with Settle Pro. Resubscribe to Pro to resume them.');
+      }
+      subscription.status = 'active';
     }
     subscription.consentAt = new Date();
     subscription.consentIp = (ipAddress || '').slice(0, 80) || undefined;
@@ -312,6 +338,24 @@ export class SmsAlertsService {
       const liveUserIds = new Set(liveUsers.map((user) => user.id));
       const deliverableSubscriptions = subscriptions.filter((sub) => liveUserIds.has(sub.userId));
       if (!deliverableSubscriptions.length) return;
+      // Pro-included rows carry no Stripe subscription — their entitlement is
+      // the member's live Settle Pro status. Re-verify each sweep and switch
+      // delivery off when Pro lapses (billing-source rows are unaffected).
+      for (const sub of deliverableSubscriptions) {
+        if (sub.stripeSubscriptionId) continue;
+        const stillEntitled = await this.disputeProService.entitled(sub.userId);
+        if (!stillEntitled) {
+          sub.alertsEnabled = false;
+          sub.status = 'canceled';
+          sub.canceledAt = new Date();
+          await this.subscriptionsRepo.save(sub);
+          await this.recordServiceEvent(sub.userId, 'pro_lapsed_disable', `pro_lapsed:${sub.id}:${Date.now()}`);
+        }
+      }
+      const activeSubscriptions = deliverableSubscriptions.filter((sub) => sub.alertsEnabled);
+      if (!activeSubscriptions.length) return;
+      deliverableSubscriptions.length = 0;
+      deliverableSubscriptions.push(...activeSubscriptions);
       const byUser = new Map(deliverableSubscriptions.map((sub) => [sub.userId, sub]));
       const rounds = await this.roundsRepo.find({
         where: { status: DisputeRoundStatus.SENT },
@@ -436,7 +480,7 @@ export class SmsAlertsService {
 
   private async recordServiceEvent(
     userId: string,
-    type: 'opt_out' | 'manual_disable',
+    type: 'opt_out' | 'manual_disable' | 'pro_included_activation' | 'pro_lapsed_disable',
     dedupeKey: string,
     telnyxMessageId?: string,
   ): Promise<void> {

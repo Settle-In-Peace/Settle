@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { TelnyxService } from '../auth/telnyx.service';
 import { User } from '../entities/user.entity';
 import { StripeModule } from '../stripe/stripe.module';
+import { DisputeProModule } from '../dispute-pro/dispute-pro.module';
 import { DisputeItem } from '../disputes/entities/dispute-item.entity';
 import { DisputeLetter } from '../disputes/entities/dispute-letter.entity';
 import { DisputeRound } from '../disputes/entities/dispute-round.entity';
@@ -22,6 +23,7 @@ import { SmsAlertsService } from './sms-alerts.service';
       DisputeItem,
     ]),
     StripeModule,
+    DisputeProModule,
   ],
   controllers: [SmsAlertsController],
   providers: [SmsAlertsService, TelnyxService],

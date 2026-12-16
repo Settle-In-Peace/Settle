@@ -15,6 +15,7 @@ import { User } from '../entities/user.entity';
 import { CreateBudgetDto, BudgetItemDto } from './dtos/create-budget.dto';
 import { CreateGoalDto } from './dtos/create-goal.dto';
 import { UpdateBudgetDto } from './dtos/update-budget.dto';
+import { DisputeProService } from '../dispute-pro/dispute-pro.service';
 
 export interface DebtPayoffResult {
   totalDebt: number;
@@ -67,6 +68,7 @@ export class CoachingService {
     private usersRepository: Repository<User>,
     private dataSource: DataSource,
     private configService: ConfigService,
+    private disputeProService: DisputeProService,
   ) {}
 
   // ---------------------------------------------------------------------------
@@ -87,21 +89,26 @@ export class CoachingService {
    * exercise the feature without buying a subscription.
    */
   async resolveEntitlement(userId: string): Promise<CoachingEntitlement> {
-    const [user, subscription] = await Promise.all([
+    const [user, subscription, proEntitled] = await Promise.all([
       this.usersRepository.findOne({ where: { id: userId } }),
       this.coachingSubscriptionsRepository.findOne({
         where: { userId },
         order: { createdAt: 'DESC' },
       }),
+      this.disputeProService.entitled(userId),
     ]);
 
     const status =
       subscription?.status || user?.coachingSubscriptionStatus || 'inactive';
 
+    // One subscription, one story: Settle Pro (dispute-pro entitlement —
+    // direct subscription or active monitoring enrollment) includes the
+    // SI coach. Legacy coaching subscriptions still honored while active.
     const bypassed = this.isExemptUser(user);
     return {
-      entitled: bypassed || COACHING_ENTITLED_STATUSES.has(status),
-      status,
+      entitled:
+        bypassed || proEntitled || COACHING_ENTITLED_STATUSES.has(status),
+      status: proEntitled ? 'settle_pro' : status,
       bypassed,
     };
   }
@@ -306,24 +313,12 @@ export class CoachingService {
    * field-masking convention as matching.service contact gating.
    */
   async getDashboard(userId: string) {
+    // Budgets, goals, and calculators are free engagement tools for every
+    // signed-in user. `entitled` here means access to the SI coach chat —
+    // the feature included with Settle Pro — not the tools themselves.
     const subscription = await this.getSubscriptionStatus(userId);
-
-    if (!subscription.active) {
-      return {
-        entitled: false,
-        budgets: [],
-        goals: [],
-        subscription,
-        summary: {
-          totalMonthlyIncome: 0,
-          totalMonthlyExpenses: 0,
-          netMonthly: 0,
-          activeGoals: 0,
-          completedGoals: 0,
-          totalGoals: 0,
-        },
-      };
-    }
+    const entitlement = await this.resolveEntitlement(userId);
+    const coachEntitled = entitlement.entitled;
 
     const [budgets, goals] = await Promise.all([
       this.getBudgets(userId),
@@ -348,7 +343,7 @@ export class CoachingService {
     const completedGoals = goals.filter((g) => g.completed).length;
 
     return {
-      entitled: true,
+      entitled: coachEntitled,
       budgets,
       goals,
       subscription,

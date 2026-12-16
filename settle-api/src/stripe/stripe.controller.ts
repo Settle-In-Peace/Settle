@@ -35,11 +35,12 @@ export class StripeController {
     @Body('returnUrl') returnUrl: string,
     @Body('tier') tier?: string,
   ) {
-    if (!returnUrl) {
-      throw new BadRequestException('returnUrl is required');
-    }
-    const session = await this.stripeService.createCoachingCheckoutSession(req.user, returnUrl, tier);
-    return { url: session.url, sessionId: session.id };
+    // Standalone coaching tiers are retired — coaching (the SI coach) is
+    // included with Settle Pro. Kept as an explicit dead end rather than a
+    // silent removal so any stale client gets an honest error.
+    throw new BadRequestException(
+      'Standalone coaching subscriptions are no longer offered. The SI coach is included with Settle Pro.',
+    );
   }
 
   @Post('lead-checkout')

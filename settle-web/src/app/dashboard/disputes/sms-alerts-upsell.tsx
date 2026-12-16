@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
+import DisputeProUpsell from '../../../components/DisputeProUpsell';
 
 type SmsAlertsStatus = {
   priceMonthly: number;
+  includedWithPro?: boolean;
   stripePriceConfigured: boolean;
   telnyxConfigured: boolean;
   entitled: boolean;
@@ -28,10 +30,11 @@ type Profile = {
   phoneVerified?: boolean;
 };
 
-const formattedPrice = '$3.99/mo';
+
 
 export function SmsAlertsUpsell() {
   const [status, setStatus] = useState<SmsAlertsStatus | null>(null);
+  const [proEntitled, setProEntitled] = useState<boolean | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [phone, setPhone] = useState('');
   const [consent, setConsent] = useState(false);
@@ -44,11 +47,13 @@ export function SmsAlertsUpsell() {
 
   const load = async () => {
     const api = getAuthenticatedApi();
-    const [smsStatus, me] = await Promise.all([
+    const [smsStatus, me, proStatus] = await Promise.all([
       api<SmsAlertsStatus>('/sms-alerts/status', { method: 'GET' }),
       api<Profile>('/auth/profile', { method: 'GET' }).catch(() => null),
+      api<{ entitled?: boolean }>('/dispute-pro/status', { method: 'GET' }).catch(() => null),
     ]);
     setStatus(smsStatus);
+    setProEntitled(Boolean(proStatus?.entitled));
     setProfile(me);
     setPhone((current) => current || smsStatus.subscription?.phone || me?.phone || '');
   };
@@ -89,16 +94,20 @@ export function SmsAlertsUpsell() {
     await api('/auth/phone/verify', { method: 'POST', body: JSON.stringify({ code: otpCode }) });
     setOtpSent(false);
     setOtpCode('');
-    setNotice('Phone verified. You can continue to checkout.');
+    setNotice('Phone verified. You can activate alerts now.');
   });
 
   const checkout = () => run('checkout', async () => {
     const api = getAuthenticatedApi();
-    const result = await api<{ url?: string }>('/sms-alerts/checkout', {
+    const result = await api<{ url?: string; activated?: boolean }>('/sms-alerts/checkout', {
       method: 'POST',
       body: JSON.stringify({ phone, consent }),
     });
-    if (!result.url) throw new Error('Stripe checkout URL was not returned.');
+    if (result.activated) {
+      setNotice('SMS deadline reminders are active — included with your Settle Pro membership.');
+      return;
+    }
+    if (!result.url) throw new Error('Activation failed — no checkout URL or confirmation returned.');
     window.location.href = result.url;
   });
 
@@ -126,7 +135,7 @@ export function SmsAlertsUpsell() {
       <section className="mb-8 rounded-xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/30">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">SMS dispute alerts active</p>
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">SMS dispute alerts active — included with Settle Pro</p>
             <h2 className="mt-1 font-semibold text-black dark:text-white">Deadline reminders go to {status.subscription?.phone || phone}</h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-700 dark:text-zinc-300">
               You receive factual reminders when a mailed round is recorded, when the bureau response window is close, and when it is time to check for a response. Alerts do not promise deletion, score changes, or any bureau outcome.
@@ -175,29 +184,39 @@ export function SmsAlertsUpsell() {
     );
   }
 
-  const unavailable = !status.stripePriceConfigured || !status.telnyxConfigured;
+  const unavailable = !status.telnyxConfigured;
   const verifiedForEnteredPhone = Boolean(profile?.phoneVerified && profile.phone && phone.replace(/\D/g, '').slice(-10) === profile.phone.replace(/\D/g, '').slice(-10));
 
   return (
     <section className="mb-8 rounded-xl border border-blue-200 bg-white p-5 shadow-sm dark:border-blue-900 dark:bg-zinc-900">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
         <div className="max-w-2xl">
-          <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-300">Optional paid add-on</p>
+          <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-300">Included with Settle Pro</p>
           <h2 className="mt-1 text-xl font-bold text-black dark:text-white">Never miss a bureau deadline</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-            For <strong className="text-zinc-900 dark:text-zinc-100">{formattedPrice}</strong>, get SMS reminders when a round is marked mailed, when the bureau response window closes in 5 days or 1 day, and when it is time to check your mail or portal after the deadline.
+            Settle Pro members get SMS reminders when a round is marked mailed, when the bureau response window closes in 5 days or 1 day, and when it is time to check your mail or portal after the deadline — <strong className="text-zinc-900 dark:text-zinc-100">included at no extra charge</strong>.
           </p>
           <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-600 dark:text-zinc-400">
             <li>Deadline and status reminders only — no outcome or deletion promises.</li>
-            <li>Flat monthly subscription. No per-message or outcome-linked fee.</li>
+            <li>Included with Pro — no per-message or outcome-linked fee, ever.</li>
             <li>Reply STOP anytime; you can also manage billing in settings.</li>
           </ul>
         </div>
 
         <div className="w-full max-w-md rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950">
-          {unavailable ? (
+          {proEntitled === false ? (
+            <div className="rounded-lg bg-blue-50 p-4 text-sm dark:bg-blue-950/40">
+              <p className="font-semibold text-zinc-900 dark:text-zinc-100">SMS reminders are a Settle Pro feature</p>
+              <p className="mt-1 leading-6 text-zinc-600 dark:text-zinc-400">
+                Pro is $19.99/mo flat and includes round 2+ escalation letters, the SI coach, lender matching, and these deadline reminders. It is also included at no extra charge when you enroll in credit monitoring through our partner.
+              </p>
+              <div className="mt-3">
+                <DisputeProUpsell compact />
+              </div>
+            </div>
+          ) : unavailable ? (
             <div className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
-              SMS alerts are not open for signup yet. The service configuration is incomplete, so checkout is disabled rather than showing a broken payment flow.
+              SMS alerts are not open for signup yet. The service configuration is incomplete, so activation is disabled rather than showing a broken flow.
             </div>
           ) : (
             <>
@@ -215,7 +234,7 @@ export function SmsAlertsUpsell() {
                 <p className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">This phone number is verified.</p>
               ) : (
                 <div className="mt-3 rounded-lg bg-white p-3 text-sm dark:bg-zinc-900">
-                  <p className="text-zinc-600 dark:text-zinc-400">Verify this number before checkout. We use the same Telnyx one-time-code flow as account security.</p>
+                  <p className="text-zinc-600 dark:text-zinc-400">Verify this number before activating alerts. We use the same Telnyx one-time-code flow as account security.</p>
                   {!otpSent ? (
                     <button onClick={sendVerification} disabled={!phone.trim() || busy === 'send-code'} className="mt-3 rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-700 hover:bg-blue-50 disabled:opacity-50 dark:border-blue-800 dark:text-blue-200 dark:hover:bg-blue-950">
                       {busy === 'send-code' ? 'Sending...' : 'Text me a verification code'}
@@ -241,10 +260,10 @@ export function SmsAlertsUpsell() {
                 disabled={!consent || !verifiedForEnteredPhone || busy === 'checkout'}
                 className="mt-4 w-full rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy === 'checkout' ? 'Opening secure checkout...' : `Continue to secure checkout — ${formattedPrice}`}
+                {busy === 'checkout' ? 'Activating...' : 'Activate SMS reminders — included with Pro'}
               </button>
               <p className="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                Checkout opens only after the phone is verified and the consent box is affirmatively checked. Consent is not required to use the free self-print dispute tools.
+                Activation happens only after the phone is verified and the consent box is affirmatively checked. Consent is not required to use the free self-print dispute tools.
               </p>
             </>
           )}

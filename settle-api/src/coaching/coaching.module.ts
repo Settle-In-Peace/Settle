@@ -11,9 +11,10 @@ import { BudgetItem } from '../entities/budget-item.entity';
 import { Goal } from '../entities/goal.entity';
 import { CoachingSubscription } from '../entities/coaching-subscription.entity';
 import { User } from '../entities/user.entity';
+import { DisputeProModule } from '../dispute-pro/dispute-pro.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Budget, BudgetItem, Goal, CoachingSubscription, User])],
+  imports: [TypeOrmModule.forFeature([Budget, BudgetItem, Goal, CoachingSubscription, User]), DisputeProModule],
   controllers: [CoachingController, CoachingChatController],
   providers: [
     CoachingService,

@@ -1075,6 +1075,52 @@ export default function DisputesDashboardPage() {
           );
         })()}
 
+        {(() => {
+          // NEXT-STEP HERO — the page must answer "what do I do now?" in one
+          // glance instead of presenting every section at equal weight.
+          if (!items.length && !rounds.length) return null;
+          const drafts = rounds.filter((r) => r.status === 'draft').sort((a, b) => b.roundNumber - a.roundNumber);
+          const latestDraft = drafts[0];
+          const sentRounds = rounds.filter((r) => r.status === 'sent');
+          let hero: { title: string; body: string; cta: string; href: string; tone: string } | null = null;
+          if (latestDraft) {
+            hero = {
+              title: `Your next step: review and mail your Round ${latestDraft.roundNumber} packet`,
+              body: `Your letters are already drafted — nothing happens until they are printed, signed, and in the mail. ${drafts.length > 1 ? `You have ${drafts.length} draft rounds open; work the newest one — older duplicates can be removed from the timeline below.` : ''}`,
+              cta: `Review and print Round ${latestDraft.roundNumber} →`,
+              href: `/dashboard/disputes/print/${latestDraft.id}`,
+              tone: 'border-blue-300 bg-blue-600 text-white',
+            };
+          } else if (items.some((i) => ['identified', 'letter_ready', 'resolved_verified', 'no_response'].includes(i.status))) {
+            hero = {
+              title: 'Your next step: pick your strongest items and generate a letter packet',
+              body: 'Check the boxes on 1-3 high-priority items below, tell SI what is wrong with each one, then hit Generate round packet — you will land directly on your drafted letters.',
+              cta: 'Go to your items ↓',
+              href: '#round-packet',
+              tone: 'border-blue-300 bg-blue-600 text-white',
+            };
+          } else if (sentRounds.length) {
+            hero = {
+              title: 'Your next step: watch the response clock',
+              body: 'Your packet is mailed. Bureaus generally have around 30 days to respond — when mail arrives or the portal updates, record the outcome below so SI can plan the next round.',
+              cta: 'View timeline ↓',
+              href: '#timeline',
+              tone: 'border-emerald-300 bg-emerald-700 text-white',
+            };
+          }
+          if (!hero) return null;
+          return (
+            <section className={`mb-6 rounded-xl border p-5 shadow-sm ${hero.tone}`}>
+              <p className="text-xs font-bold uppercase tracking-wide opacity-80">Don&apos;t lose the thread</p>
+              <h2 className="mt-1 text-xl font-black">{hero.title}</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 opacity-90">{hero.body}</p>
+              <Link href={hero.href} className="mt-3 inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-blue-700 shadow-sm hover:bg-blue-50">
+                {hero.cta}
+              </Link>
+            </section>
+          );
+        })()}
+
         {(error || notice) && (
           <div className={`mb-6 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'}`}>
             {error || notice}
@@ -1640,7 +1686,9 @@ export default function DisputesDashboardPage() {
 
         {upgradeReason ? (
           <div className="mb-8">
-            <DisputeProUpsell reason={upgradeReason} />
+            <div data-pro-upsell id="pro-upgrade">
+              <DisputeProUpsell reason={upgradeReason} />
+            </div>
           </div>
         ) : null}
 

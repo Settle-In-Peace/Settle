@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import {
   createBillingPortalSession,
   createBudget,
-  createCoachingCheckoutSession,
   createGoal,
   deleteBudget,
   deleteGoal,
@@ -38,11 +37,11 @@ type ExpenseForm = { name: string; amount: string; category: string };
 const emptyExpense = (): ExpenseForm => ({ name: '', amount: '', category: 'other' });
 
 const coachingFeatures = [
-  'Monthly budget planner with expense tracking',
-  'Savings, emergency fund, and debt payoff goals with progress tracking',
-  'A coaching dashboard that keeps your whole plan in one place',
-  'Debt payoff and debt-to-income calculators',
-  'Cancel anytime from your billing portal',
+  'Monthly budget planner with expense tracking — free',
+  'Savings, emergency fund, and debt payoff goals with progress tracking — free',
+  'A coaching dashboard that keeps your whole plan in one place — free',
+  'Debt payoff and debt-to-income calculators — free',
+  'SI coach chat that knows your credit file, disputes, and deadlines — included with Settle Pro ($19.99/mo)',
 ];
 
 const inactiveSubscription = (current?: CoachingSubscriptionStatus | null): CoachingSubscriptionStatus => ({
@@ -106,36 +105,16 @@ export default function CoachingPage() {
       try {
         const status = await getCoachingSubscription();
         setSubscription(status);
-        if (status.active) {
-          await loadDashboard();
-        } else {
-          setLoading(false);
-        }
+        // Budgets, goals, and calculators are free for every signed-in
+        // member — the dashboard always loads. Only the SI coach chat is
+        // a Settle Pro feature.
+        await loadDashboard();
       } catch (statusError) {
         setError(statusError instanceof Error ? statusError.message : 'Unable to check your coaching subscription.');
         setLoading(false);
       }
     })();
   }, [router]);
-
-  const subscribeToCoaching = async (tier?: 'basic' | 'pro') => {
-    const token = getToken();
-    if (!token) {
-      router.push('/login');
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-      setError('');
-      const session = await createCoachingCheckoutSession(token, window.location.origin, tier);
-      if (!session.url) throw new Error('Stripe Checkout did not return a redirect URL.');
-      window.location.assign(session.url);
-    } catch (checkoutError) {
-      setError(checkoutError instanceof Error ? checkoutError.message : 'Unable to start coaching checkout.');
-      setSubmitting(false);
-    }
-  };
 
   const manageBilling = async () => {
     const token = getToken();
@@ -304,7 +283,6 @@ export default function CoachingPage() {
     dashboard?.entitled ??
     subscription?.active ??
     ['active', 'trialing'].includes(subscriptionStatus);
-  const pastDue = subscriptionStatus === 'past_due';
 
   // ---------------------------------------------------------------------
   // Paywall — logged-out visitors and non-subscribed members see the
@@ -312,7 +290,7 @@ export default function CoachingPage() {
   // gate (402 on data endpoints + masked dashboard), so this is UX, not
   // the security boundary.
   // ---------------------------------------------------------------------
-  if (!entitled) {
+  if (!signedIn) {
     return (
       <main className="min-h-screen bg-zinc-50 py-8 dark:bg-black">
         <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
@@ -328,111 +306,46 @@ export default function CoachingPage() {
 
           <section className={`${cardClass} border-blue-200 dark:border-blue-800`} aria-label="Coaching subscription">
             <h2 className="text-xl font-bold text-zinc-950 dark:text-white">
-              {pastDue ? 'Your coaching payment is past due' : 'Coaching membership'}
+              {'Free budgeting tools — plus the SI coach with Settle Pro'}
             </h2>
             <div className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-              {pastDue
-                ? 'Update your payment method in the billing portal to keep your coaching tools and SI coach access.'
-                : (
-                  <>
-                    <p>Everything runs online — the SI coach answers in chat, anytime.</p>
-                    <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-                      <strong>Fully automated — no human interaction.</strong> SI stands for Super Intelligence,
-                      our automated software coach. There are no human coaches, no live sessions, and no phone
-                      calls on any tier — the SI coach is software, not a person.
-                    </p>
-                    <p className="mt-2">Membership includes:</p>
-                  </>
-                )}
-            </div>
-            {!pastDue && (
-              <ul className="mt-4 space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
-                {coachingFeatures.map((feature) => (
-                  <li key={feature} className="flex gap-2">
-                    <span aria-hidden="true" className="text-blue-600 dark:text-blue-400">✓</span>
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {pastDue ? (
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={() => void manageBilling()}
-                className="mt-6 rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {submitting ? 'Redirecting…' : 'Update payment method'}
-              </button>
-            ) : (
-              <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800">
-                  <p className="text-sm font-semibold text-zinc-950 dark:text-white">Basic</p>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-zinc-950 dark:text-white">$19</span>
-                    <span className="text-zinc-600 dark:text-zinc-400">/month</span>
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Coaching tools + unlimited SI (Super Intelligence) coach chat — software only, no human coaching.</p>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void subscribeToCoaching('basic')}
-                    className="mt-3 w-full rounded-lg border border-blue-600 px-5 py-2.5 font-semibold text-blue-600 hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-zinc-900"
-                  >
-                    {submitting ? 'Redirecting…' : signedIn ? 'Start free trial' : 'Sign in to subscribe'}
-                  </button>
-                </div>
-                <div className="rounded-xl border border-blue-600 p-4 dark:border-blue-500">
-                  <p className="text-sm font-semibold text-zinc-950 dark:text-white">Pro</p>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-3xl font-bold text-zinc-950 dark:text-white">$49</span>
-                    <span className="text-zinc-600 dark:text-zinc-400">/month</span>
-                  </div>
-                  <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Everything in Basic + priority responses from the automated SI coach. No human interaction on either tier.</p>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => void subscribeToCoaching('pro')}
-                    className="mt-3 w-full rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {submitting ? 'Redirecting…' : signedIn ? 'Start free trial' : 'Sign in to subscribe'}
-                  </button>
-                </div>
-                <div className="sm:col-span-2 flex flex-col gap-3 sm:flex-row">
-                  {!signedIn && (
-                    <Link href="/register?next=/coaching" className="rounded-lg border border-zinc-300 px-5 py-2.5 text-center font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                      Create a free account
-                    </Link>
-                  )}
-                  {signedIn && subscription?.stripeSubscriptionId && (
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => void manageBilling()}
-                      className="rounded-lg border border-zinc-300 px-5 py-2.5 font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                    >
-                      Manage billing
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {!pastDue && (
               <>
-              <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
-                Start with a 30-day free trial — cancel anytime from your billing portal.
-                {signedIn ? ' Debt tracking and calculators stay free.' : ' Debt tracking and calculators are free with an account.'}
-              </p>
-              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
-                The SI coach is an automated software service — it is not a human financial advisor,
-                credit counselor, or attorney, and its responses are general education, not personalized
-                financial, legal, or tax advice. For advice about your specific situation, consult a
-                licensed professional.
-              </p>
+                <p>Budgeting tools, goal tracking, and calculators are free with an account. The SI coach — our automated software coach that knows your credit file, disputes, and deadlines — is included with Settle Pro.</p>
+                <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+                  <strong>Fully automated — no human interaction.</strong> SI stands for Super Intelligence,
+                  our automated software coach. There are no human coaches, no live sessions, and no phone
+                  calls on any tier — the SI coach is software, not a person.
+                </p>
+                <p className="mt-2">What you get:</p>
               </>
-            )}
+            </div>
+            <ul className="mt-4 space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
+              {coachingFeatures.map((feature) => (
+                <li key={feature} className="flex gap-2">
+                  <span aria-hidden="true" className="text-blue-600 dark:text-blue-400">✓</span>
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Link href="/register?next=/coaching" className="rounded-lg bg-blue-600 px-5 py-2.5 text-center font-semibold text-white hover:bg-blue-700">
+                Create a free account
+              </Link>
+              <Link href="/login?next=/coaching" className="rounded-lg border border-zinc-300 px-5 py-2.5 text-center font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800">
+                Sign in
+              </Link>
+            </div>
+
+            <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
+              Budgeting tools stay free — always. Settle Pro (which includes the SI coach) is $19.99/mo, cancel anytime from your billing portal.
+            </p>
+            <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+              The SI coach is an automated software service — it is not a human financial advisor,
+              credit counselor, or attorney, and its responses are general education, not personalized
+              financial, legal, or tax advice. For advice about your specific situation, consult a
+              licensed professional.
+            </p>
           </section>
         </div>
       </main>
@@ -450,8 +363,8 @@ export default function CoachingPage() {
           </div>
           <div className="flex items-center gap-3">
             <div className="rounded-lg bg-blue-50 px-4 py-3 text-sm dark:bg-blue-950/50">
-              <span className="text-zinc-600 dark:text-zinc-400">Coaching status: </span>
-              <span className="font-semibold capitalize text-blue-700 dark:text-blue-300">{subscription?.status ?? 'inactive'}</span>
+              <span className="text-zinc-600 dark:text-zinc-400">Plan: </span>
+              <span className="font-semibold capitalize text-blue-700 dark:text-blue-300">{entitled ? 'settle pro' : 'free tools'}</span>
             </div>
             {subscription?.active && (
               <button
@@ -484,7 +397,23 @@ export default function CoachingPage() {
         </section>
 
         <div className="mb-8">
-          <SiCoachChat />
+          {entitled ? (
+            <SiCoachChat />
+          ) : (
+            <section className="rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950/40" aria-label="SI coach — Settle Pro feature">
+              <p className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">SI coach — included with Settle Pro</p>
+              <h2 className="mt-1 font-semibold text-zinc-950 dark:text-white">A coach that actually knows your situation</h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                Generic chatbots guess. The SI coach sees your credit file, your dispute rounds, and your deadlines — so it answers questions about YOUR plan, not hypothetical ones. Included with Settle Pro ($19.99/mo) alongside escalation letters, lender matching, and SMS deadline reminders — or at no extra charge when you enroll in credit monitoring through our partner.
+              </p>
+              <p className="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                Fully automated — no human interaction. The SI coach is software, not a human financial advisor, credit counselor, or attorney. Its responses are general education, not personalized financial, legal, or tax advice.
+              </p>
+              <Link href="/dashboard/disputes" className="mt-3 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                See Settle Pro options →
+              </Link>
+            </section>
+          )}
         </div>
 
         <section className={`${cardClass} mb-8`}>

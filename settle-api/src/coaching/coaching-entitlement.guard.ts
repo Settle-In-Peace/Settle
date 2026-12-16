@@ -42,13 +42,10 @@ export class CoachingEntitlementGuard implements CanActivate {
         code: 'COACHING_SUBSCRIPTION_REQUIRED',
         error: 'coaching_subscription_required',
         message:
-          'An active coaching subscription is required to use this feature.',
+          'The SI coach is included with Settle Pro. Subscribe to unlock it.',
         upgrade: {
-          url: '/coaching',
-          plans: [
-            { id: 'basic', priceMonthlyUsd: 19 },
-            { id: 'pro', priceMonthlyUsd: 49 },
-          ],
+          url: '/dashboard/disputes',
+          plans: [{ id: 'settle_pro', priceMonthlyUsd: 19.99 }],
         },
       },
       HttpStatus.FORBIDDEN,

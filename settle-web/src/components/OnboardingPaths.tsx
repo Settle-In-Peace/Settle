@@ -40,7 +40,7 @@ export default function OnboardingPaths() {
             <li>Free weekly reports from annualcreditreport.com — the only official source</li>
             <li><strong>Round-1 dispute tools free forever</strong> — import, analysis, recommendations, letter generation, self-print</li>
             <li>You re-import reports yourself to track what changed</li>
-            <li>Optional Dispute Pro at $9.99/mo flat if you want escalation rounds and letter analysis</li>
+            <li>Optional Settle Pro at $19.99/mo flat — escalation rounds, letter analysis, the SI coach, lender matching, and SMS deadline reminders</li>
           </ul>
           <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
             No subscription required to start. No fee is ever contingent on bureau outcomes or deletions.
