@@ -148,6 +148,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [showAckGate, setShowAckGate] = useState(false);
+  const [showMailConfirm, setShowMailConfirm] = useState(false);
   const [ackKnown, setAckKnown] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -209,7 +210,17 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
     }
   };
 
+  const beginCheckout = () => {
+    if (partialOverride) {
+      setError('Finish the recipient address you started, or clear it to leave that letter in the free self-print packet.');
+      return;
+    }
+    setError('');
+    setShowMailConfirm(true);
+  };
+
   const checkout = async () => {
+    setShowMailConfirm(false);
     if (partialOverride) {
       setError('Finish the recipient address you started, or clear it to leave that letter in the free self-print packet.');
       return;
@@ -312,12 +323,42 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
         </div>
       ) : (
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <button onClick={checkout} disabled={!quote || effectiveLetterCount === 0 || partialOverride || busy} className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+          <button onClick={beginCheckout} disabled={!quote || effectiveLetterCount === 0 || partialOverride || busy} className="rounded-lg bg-blue-600 px-5 py-3 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
             {busy ? 'Opening secure checkout...' : quote ? `Mail ${effectiveLetterCount} letter${effectiveLetterCount === 1 ? '' : 's'} for ${money(effectiveTotalCents)}` : 'Loading...'}
           </button>
           <p className="text-xs leading-5 text-zinc-500">Review every letter before checkout. Tracking appears in your dispute dashboard after mailing.</p>
         </div>
       )}
+      {showMailConfirm && quote ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Confirm mailing">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-zinc-950">Confirm before anything is mailed</h3>
+            <p className="mt-3 text-sm leading-6 text-zinc-700">
+              You are about to pay <strong>{money(effectiveTotalCents)}</strong> to have {effectiveLetterCount} letter{effectiveLetterCount === 1 ? '' : 's'} physically printed and mailed by USPS Certified Mail with tracking.
+            </p>
+            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-red-800">No-refund policy</p>
+              <p className="mt-1 text-xs leading-5 text-red-900">
+                Once you click confirm and complete payment, <strong>the sale is final — no refunds, no cancellations, no exceptions.</strong> Printing is physical: paper, ink, envelopes, and USPS certified postage are consumed the moment your order is processed, and postage cannot be returned. If a letter is lost or delayed in the mail, USPS tracking — not a refund — is the remedy, because the mailing service was performed.
+              </p>
+            </div>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-xs leading-5 text-zinc-600">
+              <li>Letters are submitted for printing only <strong>after you confirm here and complete payment</strong> — nothing is mailed before both steps.</li>
+              <li>Certified mail typically delivers in about 5-10 days. Tracking appears in your dispute dashboard as USPS reports it.</li>
+              <li>This is a printing and mailing service only — it does not change, improve, or guarantee any dispute outcome.</li>
+              <li>You confirmed you reviewed every letter. What prints is exactly what you reviewed.</li>
+            </ul>
+            <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button onClick={() => setShowMailConfirm(false)} className="rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-50">
+                Not yet — go back
+              </button>
+              <button onClick={() => void checkout()} disabled={busy} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+                {busy ? 'Opening secure checkout...' : `I understand, no refunds — continue to payment (${money(effectiveTotalCents)})`}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {showAckGate ? (
         <ConsumerAcknowledgment onSigned={handleAckSigned} onCancel={() => setShowAckGate(false)} />
       ) : null}
