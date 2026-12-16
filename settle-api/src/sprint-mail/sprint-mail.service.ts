@@ -469,14 +469,35 @@ export class SprintMailService {
     const to = (this.configService.get<string>('OWNER_ALERT_EMAIL') || '').trim();
     if (!to) return;
     const amount = `$${(order.priceCents / 100).toFixed(2)}`;
-    const status = result.queued
-      ? 'QUEUED — Lob is still in test mode. Add a payment method at dashboard.lob.com/billing/payments, then flip LOB_API_KEY/LOB_ENV to live and retry submission.'
-      : `submitted ${result.submitted} letter(s), ${result.failed} failed`;
+    const customer = await this.usersRepo.findOne({ where: { id: order.userId } });
+    const row = (label: string, value: string) =>
+      `<tr><td style="padding: 8px 0; color: #71717a; font-size: 13px; vertical-align: top; width: 110px;">${label}</td><td style="padding: 8px 0; color: #18181b; font-size: 13px; font-weight: 600;">${value}</td></tr>`;
+    const statusHtml = result.queued
+      ? `<div style="background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px 14px; margin: 16px 0; font-size: 13px; color: #92400e;"><strong>Action needed — letters queued.</strong> Lob is still in test mode. Add a payment method at dashboard.lob.com/billing/payments, confirm LOB_ENV=live, then retry submission.</div>`
+      : `<div style="background: #ecfdf5; border: 1px solid #10b981; border-radius: 8px; padding: 12px 14px; margin: 16px 0; font-size: 13px; color: #065f46;"><strong>${result.submitted} letter${result.submitted === 1 ? '' : 's'} submitted to Lob</strong>${result.failed ? ` — ${result.failed} failed` : ''}. Certified mail, tracking active.</div>`;
+    const html = `
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #18181b;">
+  <div style="border-bottom: 3px solid #2563eb; padding-bottom: 12px; margin-bottom: 20px;">
+    <span style="font-size: 15px; font-weight: 800; letter-spacing: -0.02em;">Settle In Peace</span>
+    <span style="float: right; font-size: 11px; font-weight: 700; color: #2563eb; text-transform: uppercase; letter-spacing: 0.08em; padding-top: 3px;">Sprint Mail</span>
+  </div>
+  <p style="font-size: 13px; color: #71717a; margin: 0 0 4px;">New paid order</p>
+  <p style="font-size: 34px; font-weight: 800; letter-spacing: -0.03em; margin: 0 0 16px;">${amount}</p>
+  ${statusHtml}
+  <table style="width: 100%; border-collapse: collapse; margin-top: 8px;">
+    ${row('Customer', customer?.email || order.userId)}
+    ${row('Letters', `${order.letterCount}`)}
+    ${row('Order', `<span style="font-family: ui-monospace, monospace; font-size: 12px;">${order.id}</span>`)}
+    ${row('Round', `<span style="font-family: ui-monospace, monospace; font-size: 12px;">${order.roundId}</span>`)}
+    ${row('Paid at', order.paidAt ? order.paidAt.toUTCString() : '—')}
+  </table>
+  <p style="font-size: 11px; color: #a1a1aa; margin-top: 28px; border-top: 1px solid #e4e4e7; padding-top: 14px;">Sprint Mail owner alert · Settle In Peace operations</p>
+</body>`;
     try {
       await this.email.sendEmail(
         to,
         `Sprint Mail order paid — ${amount}`,
-        `<pre style="font-family:system-ui,sans-serif;white-space:pre-wrap">A customer paid ${amount} for Sprint Mail.\nOrder: ${order.id}\nStatus: ${status}</pre>`,
+        html,
       );
     } catch (err) {
       this.logger.warn(`owner alert email failed: ${err instanceof Error ? err.message : err}`);
