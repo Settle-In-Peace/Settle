@@ -734,3 +734,12 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - Fixed incidents: legacy x86 oracle box was running stale settle-api against prod DB (pool exhaustion 500s — stopped); FRONTEND_URL was localhost in prod (fixed); brand assets created (sp-icon-transparent.png, sp-wordmark.png in settle-web/public/brand/).
 - OPEN — owner manual: upload brand icon+wordmark in Stripe dashboard Settings -> Branding.
 - OPEN — rehearsal artifacts: order 86f08b18 + 3 letters rows (status submitted/in_transit) on the owner's REAL round-4 dispute are TEST data — recommend cleanup so the dashboard doesn't imply real letters were mailed. Awaiting owner confirmation before deleting rows.
+
+## 2026-12-16 — Settle Pro consolidation shipped (session: devin-cli)
+
+- Discovery: consolidation was mostly DONE in-repo already — backend entitlement unified (coaching + SMS ride on dispute-pro entitlement), coaching page already consolidated, SMS $3.99 standalone retired, STRIPE_PRICE_DISPUTE_PRO = $19.99/mo active price already wired on box.
+- Remaining gap fixed: consumer-facing copy said "Dispute Pro" on 6 surfaces while guards/coaching said "Settle Pro". Renamed all to Settle Pro + renamed the Stripe product itself (prod_VndryyyaWz2FO6, shows on checkout). Backend user-facing error strings updated; frontend error-match accepts both names during overlap.
+- Legal gate PASS: flat-rate monthly software subscription, no outcome-contingent fees (TSR-safe), cancellation via Stripe portal, partner commission disclosure present on enroll page.
+- Deployed: api (oracle-arm pm2) + web (Cloudflare Workers, version b58ee473). Live bundle verified serving Settle Pro copy. Checkout chain uses same Stripe machinery proven in sprint-mail rehearsal.
+- Rehearsal cleanup done: test order 86f08b18 + 3 letters deleted from prod DB; owner round-4 dashboard truthful again.
+- OPEN — owner manual: Stripe branding icon+wordmark upload (files in settle-web/public/brand/).
