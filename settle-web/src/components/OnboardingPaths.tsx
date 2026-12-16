@@ -18,7 +18,7 @@ export default function OnboardingPaths() {
           <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Monitored path — everything automated</p>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
             <li>3-bureau credit monitoring through our partner MyFreeScoreNow — <strong>$1 trial, then $29.90/mo, billed by them</strong></li>
-            <li><strong>Dispute Pro included at no extra charge</strong> — round 2+ escalation letters, unlimited letter analysis</li>
+            <li><strong>Settle Pro included at no extra charge</strong> — round 2+ escalation letters, unlimited letter analysis</li>
             <li>Fresh reports monthly — the software tracks what your disputes actually changed and plans the next round</li>
             <li>Score tracking, new-account and inquiry alerts while your disputes run</li>
           </ul>

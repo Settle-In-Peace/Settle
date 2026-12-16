@@ -60,7 +60,7 @@ export class LenderPullsController {
       throw new HttpException(
         {
           message:
-            'Personalized lender matching is part of Dispute Pro — a flat monthly software subscription. The public Credit Pulls Database stays free.',
+            'Personalized lender matching is part of Settle Pro — a flat monthly software subscription. The public Credit Pulls Database stays free.',
           upgradeRequired: true,
         },
         402,

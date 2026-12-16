@@ -109,13 +109,13 @@ export default function LenderMatchPage() {
 
       {upgradeRequired ? (
         <div className="mt-6 rounded-xl border border-blue-200 bg-blue-50 p-5">
-          <h2 className="font-bold text-blue-950">Personalized matching is part of Dispute Pro</h2>
+          <h2 className="font-bold text-blue-950">Personalized matching is part of Settle Pro</h2>
           <p className="mt-1 text-sm leading-6 text-blue-900">
             The public <Link href="/credit-pulls" className="font-semibold underline">Credit Pulls Database</Link> is free for everyone.
-            Dispute Pro — a flat monthly software subscription — reads your imported report and matches lenders to your strongest bureau file.
+            Settle Pro — a flat monthly software subscription — reads your imported report and matches lenders to your strongest bureau file.
           </p>
           <Link href="/dashboard/disputes" className="mt-3 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">
-            View Dispute Pro →
+            View Settle Pro →
           </Link>
         </div>
       ) : null}

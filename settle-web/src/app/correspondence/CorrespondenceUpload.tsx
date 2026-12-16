@@ -259,7 +259,7 @@ export default function CorrespondenceUpload() {
   if (stage.step === 'upgrade') {
     return (
       <div className="mt-10 space-y-4">
-        <DisputeProUpsell reason="Your first letter analysis is free. Unlimited letter analysis — every collections demand, bureau response, and settlement offer — is part of Dispute Pro." />
+        <DisputeProUpsell reason="Your first letter analysis is free. Unlimited letter analysis — every collections demand, bureau response, and settlement offer — is part of Settle Pro." />
         <button onClick={() => setStage({ step: 'upload' })} className="text-sm text-slate-400 underline hover:text-slate-200">
           ← back
         </button>

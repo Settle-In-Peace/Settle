@@ -807,7 +807,7 @@ export default function DisputesDashboardPage() {
         round = await api<DisputeRound>('/disputes/rounds', { method: 'POST', body: JSON.stringify({}) });
       } catch (err) {
         if (isUpgradeRequiredError(err)) {
-          setUpgradeReason('Round 2 escalation letters are part of Dispute Pro. Your round 1 letters stay free — print and mail them first, then upgrade when the bureau responds.');
+          setUpgradeReason('Round 2 escalation letters are part of Settle Pro. Your round 1 letters stay free — print and mail them first, then upgrade when the bureau responds.');
           return;
         }
         throw err;
@@ -973,7 +973,7 @@ export default function DisputesDashboardPage() {
                 <p className="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">Monitoring option</p>
                 <h2 className="mt-2 text-xl font-bold text-black dark:text-white">Enroll in credit monitoring</h2>
                 <p className="mt-3 flex-1 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                  Enroll through the credit bureau partner to make your report available for monitoring inside SI. Plans from $29.90/mo unless you cancel — membership and recurring billing are provided and processed by MyFreeScoreNow. An active membership includes Dispute Pro (round 2+ escalation letters, unlimited letter analysis) at no extra charge.
+                  Enroll through the credit bureau partner to make your report available for monitoring inside SI. Plans from $29.90/mo unless you cancel — membership and recurring billing are provided and processed by MyFreeScoreNow. An active membership includes Settle Pro (round 2+ escalation letters, unlimited letter analysis) at no extra charge.
                 </p>
                 <p className="mt-2 flex-1 text-xs leading-5 text-zinc-500 dark:text-zinc-500">
                   Settle In Peace earns a commission from the provider when you enroll through our link.

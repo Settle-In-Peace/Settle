@@ -13,7 +13,7 @@ interface Props {
 export function isUpgradeRequiredError(err: unknown): boolean {
   if (!(err instanceof Error)) return false;
   const e = err as Error & { status?: number; data?: { upgradeRequired?: boolean } };
-  return e.status === 402 || Boolean(e.data?.upgradeRequired) || err.message.includes('Dispute Pro');
+  return e.status === 402 || Boolean(e.data?.upgradeRequired) || err.message.includes('Dispute Pro') || err.message.includes('Settle Pro');
 }
 
 /**
@@ -41,7 +41,7 @@ export default function DisputeProUpsell({ reason, compact }: Props) {
 
   return (
     <div className="rounded-xl border border-blue-200 bg-blue-50 p-5 dark:border-blue-900 dark:bg-blue-950/40">
-      <p className="text-sm font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">Dispute Pro — two ways in</p>
+      <p className="text-sm font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">Settle Pro — two ways in</p>
       {reason ? <p className="mt-2 text-sm font-medium text-zinc-800 dark:text-zinc-200">{reason}</p> : null}
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">

@@ -723,7 +723,7 @@ export class DisputesService {
       throw new HttpException(
         {
           message:
-            'Round 2 escalation letters are part of Dispute Pro — a flat monthly software subscription. Round 1 stays free.',
+            'Round 2 escalation letters are part of Settle Pro — a flat monthly software subscription. Round 1 stays free.',
           upgradeRequired: true,
         },
         402,
