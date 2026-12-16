@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
 import DisputeProUpsell, { isUpgradeRequiredError } from '../../../components/DisputeProUpsell';
+import ProGraceBanner from '../../../components/ProGraceBanner';
 import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
 import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
 import ConsumerAcknowledgment, { AcknowledgmentStatus, fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
@@ -1074,6 +1075,8 @@ export default function DisputesDashboardPage() {
             </nav>
           );
         })()}
+
+        <ProGraceBanner />
 
         {(() => {
           // NEXT-STEP HERO — the page must answer "what do I do now?" in one

@@ -14,6 +14,15 @@ import { StripeService } from '../stripe/stripe.service';
 
 export const DISPUTE_PRO_PRICE_MONTHLY = 19.99;
 
+/**
+ * When a monitoring enrollment ends, Pro does not cliff off mid-dispute.
+ * Members keep access for GRACE_DAYS after the enrollment leaves 'active'
+ * (approximated by the enrollment row's last status update) with a visible
+ * countdown — a conversion moment, not a punishment. Access to already-
+ * generated letters and records is never revoked regardless.
+ */
+export const MONITORING_GRACE_DAYS = 14;
+
 @Injectable()
 export class DisputeProService {
   constructor(
@@ -43,23 +52,51 @@ export class DisputeProService {
    * the escalation campaign tracks results with. We earn a commission from
    * the provider on (b); consumers see that disclosure wherever it's offered.
    */
+  /**
+   * Most-recent enrollment of any status — the grace window keys off the
+   * row's last update, which is when it left 'active' in practice.
+   */
+  private async latestEnrollment(userId: string): Promise<CreditMonitorEnrollment | null> {
+    return this.enrollmentsRepo.findOne({ where: { userId }, order: { updatedAt: 'DESC' } });
+  }
+
+  /** ms timestamp grace expiry for a lapsed enrollment, or null if outside grace. */
+  private graceUntil(enrollment?: CreditMonitorEnrollment | null): number | null {
+    if (!enrollment || enrollment.status === 'active') return null;
+    if (!['cancelled', 'unenrolled', 'paused'].includes(enrollment.status)) return null;
+    const endedAt = enrollment.updatedAt ? new Date(enrollment.updatedAt).getTime() : 0;
+    if (!endedAt) return null;
+    const expiry = endedAt + MONITORING_GRACE_DAYS * 24 * 60 * 60 * 1000;
+    return Date.now() < expiry ? expiry : null;
+  }
+
   async entitled(userId: string): Promise<boolean> {
     const [sub, enrollment] = await Promise.all([
       this.repo.findOne({ where: { userId } }),
-      this.enrollmentsRepo.findOne({ where: { userId, status: 'active' as const } }),
+      this.latestEnrollment(userId),
     ]);
-    return this.isEntitled(sub) || Boolean(enrollment);
+    return (
+      this.isEntitled(sub) ||
+      enrollment?.status === 'active' ||
+      this.graceUntil(enrollment) !== null
+    );
   }
 
   async getStatus(userId: string) {
     const [subscription, enrollment] = await Promise.all([
       this.repo.findOne({ where: { userId } }),
-      this.enrollmentsRepo.findOne({ where: { userId, status: 'active' as const } }),
+      this.latestEnrollment(userId),
     ]);
+    const activeEnrollment = enrollment?.status === 'active' ? enrollment : null;
+    const graceExpiry = this.graceUntil(enrollment);
     return {
-      entitled: this.isEntitled(subscription) || Boolean(enrollment),
-      entitledViaMonitoring: !this.isEntitled(subscription) && Boolean(enrollment),
-      monitoringEnrollmentActive: Boolean(enrollment),
+      entitled:
+        this.isEntitled(subscription) || Boolean(activeEnrollment) || graceExpiry !== null,
+      entitledViaMonitoring: !this.isEntitled(subscription) && Boolean(activeEnrollment),
+      monitoringEnrollmentActive: Boolean(activeEnrollment),
+      /** Set when Pro continues only because the monitoring grace window is open. */
+      graceEndsAt: graceExpiry ? new Date(graceExpiry).toISOString() : null,
+      graceDays: MONITORING_GRACE_DAYS,
       status: subscription?.status || null,
       canceledAt: subscription?.canceledAt || null,
       priceMonthly: DISPUTE_PRO_PRICE_MONTHLY,

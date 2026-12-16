@@ -22,7 +22,9 @@ interface Match {
 interface Personalized {
   ranked: Ranked[];
   strongest: string | null;
+  weakest?: string | null;
   matches: Match[];
+  avoid?: Match[];
   state: string | null;
 }
 
@@ -127,6 +129,31 @@ export default function LenderMatchPage() {
               Estimates only — lender pull behavior varies by product and changes over time, and matching does not imply approval odds or any outcome. Verify with the lender before applying.
             </p>
           </section>
+
+          {data.avoid && data.avoid.length > 0 && data.weakest ? (
+            <section>
+              <h2 className="font-bold text-zinc-900">
+                Think twice before these — they pull {BUREAU_LABEL[data.weakest]}, your weakest file{data.state ? ` in ${data.state}` : ''}
+              </h2>
+              <p className="mt-1 text-sm leading-6 text-zinc-600">
+                A hard inquiry here costs you score points on the file most likely to produce a denial or worse terms. If you apply at all, favor the lenders above.
+              </p>
+              <div className="mt-3 divide-y divide-zinc-100 rounded-xl border border-red-200 bg-white shadow-sm">
+                {data.avoid.map((m) => (
+                  <div key={m.creditorKey} className="flex items-center justify-between px-4 py-3">
+                    <div>
+                      <p className="text-sm font-semibold text-zinc-900">{m.displayName}</p>
+                      <p className="text-xs text-zinc-500">{m.type.replace(/_/g, ' ')}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-sm font-bold text-red-700">{BUREAU_LABEL[m.primary]} {m.share}%</p>
+                      <p className="text-xs text-zinc-500">{m.verifiedSamples > 0 ? `${m.verifiedSamples} verified observations` : 'community estimate'}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ) : null}
         </div>
       ) : null}
     </main>

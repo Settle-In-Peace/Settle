@@ -252,31 +252,40 @@ export class LenderPullsService implements OnApplicationBootstrap {
         return (a.negatives ?? 99) - (b.negatives ?? 99);
       });
     const strongest = ranked[0]?.bureau;
-    if (!strongest) return { ranked, strongest: null, matches: [], state: state || null };
+    if (!strongest) return { ranked, strongest: null, matches: [], avoid: [], state: state || null };
+    // Negative matching — the avoidance answer is the half nobody else gives:
+    // lenders observed pulling the consumer's WEAKEST file, where a hard
+    // inquiry is most likely wasted on a denial or worse terms.
+    const weakest = ranked[ranked.length - 1]?.bureau;
+    const distinctEnds = weakest && weakest !== strongest;
 
     // Lenders whose primary pull in the user's state is the strongest bureau.
     // Rows are observations; aggregate per lender using the same weighting.
     const keys = await this.obsRepo.query(
       `SELECT DISTINCT creditor_key FROM lender_pull_observations`,
     );
-    const matches: { creditorKey: string; displayName: string; type: string; primary: string; share: number; confidence: string; verifiedSamples: number }[] = [];
+    type MatchRow = { creditorKey: string; displayName: string; type: string; primary: string; share: number; confidence: string; verifiedSamples: number };
+    const matches: MatchRow[] = [];
+    const avoid: MatchRow[] = [];
     for (const row of keys as { creditor_key: string }[]) {
       const agg = await this.aggregate(row.creditor_key, state);
-      if (agg.primary === strongest && agg.pulls.length) {
-        const canonical = lenderByKey(row.creditor_key);
-        matches.push({
-          creditorKey: row.creditor_key,
-          displayName: canonical?.displayName || row.creditor_key,
-          type: canonical?.type || 'bank',
-          primary: agg.primary,
-          share: agg.pulls[0].share,
-          confidence: agg.confidence,
-          verifiedSamples: agg.verifiedSamples,
-        });
-      }
+      if (!agg.pulls.length) continue;
+      const canonical = lenderByKey(row.creditor_key);
+      const entry: MatchRow = {
+        creditorKey: row.creditor_key,
+        displayName: canonical?.displayName || row.creditor_key,
+        type: canonical?.type || 'bank',
+        primary: agg.primary,
+        share: agg.pulls[0].share,
+        confidence: agg.confidence,
+        verifiedSamples: agg.verifiedSamples,
+      };
+      if (agg.primary === strongest) matches.push(entry);
+      else if (distinctEnds && agg.primary === weakest) avoid.push(entry);
     }
     matches.sort((a, b) => b.verifiedSamples - a.verifiedSamples || b.share - a.share);
-    return { ranked, strongest, matches, state: state || null };
+    avoid.sort((a, b) => b.verifiedSamples - a.verifiedSamples || b.share - a.share);
+    return { ranked, strongest, weakest: distinctEnds ? weakest : null, matches, avoid, state: state || null };
   }
 
   /** Coverage stats for ops monitoring. */
