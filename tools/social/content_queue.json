@@ -291,7 +291,7 @@
   },
   {
     "date": "2026-12-11",
-    "text": "No printer. No post-office line.\n\nDraft your dispute packet free, then send it certified for $7.99 a letter \u2014 printed, mailed via USPS, and tracked back to your dashboard.",
+    "text": "No printer. No post-office line.\n\nDraft your dispute packet free, then send it certified \u2014 $12.99 for the first letter, $8.99 each additional \u2014 printed, mailed via USPS, and tracked back to your dashboard.",
     "link": "https://settleinpeace.com/credit-disputes"
   },
   {
@@ -303,5 +303,42 @@
     "date": "2026-12-13",
     "text": "Our disclosures are not buried behind a signup \u2014 they are public.\n\nRead them before you sign anything: ours, or anyone else's.",
     "link": "https://settleinpeace.com/disclosures"
+  },
+  {
+    "date": "2026-12-17",
+    "text": "Send one letter and the collector has to prove it.\n\nA written validation request within 30 days of first contact makes them verify the debt \u2014 the amount, the original creditor, that it's actually yours \u2014 before collection continues. Draft yours free.",
+    "link": "https://settleinpeace.com/credit-disputes"
+  },
+  {
+    "date": "2026-12-18",
+    "text": "Lenders won't tell you which credit bureau they pull \u2014 and it changes by state.\n\nSo we publish what consumers actually observed: who pulls Experian vs Equifax vs TransUnion, state by state. Community-sourced estimates, free to browse.",
+    "link": "https://settleinpeace.com/credit-pulls",
+    "platforms": {
+      "reddit": {
+        "subreddit": "settleinpeace",
+        "title": "Which credit bureau does each lender pull? Community-sourced data by state"
+      }
+    }
+  },
+  {
+    "date": "2026-12-19",
+    "text": "Your dispute letter, in certified mail, with tracking.\n\n$12.99 for the first letter, $8.99 each additional in the same packet \u2014 printed, mailed via USPS Certified, and tracked back to your dashboard.",
+    "link": "https://settleinpeace.com/credit-disputes"
+  },
+  {
+    "date": "2026-12-20",
+    "text": "How long a collector can sue over a debt depends on where you live \u2014 the window varies by state and by debt type.\n\nPast the statute of limitations they can still ask, but the clock becomes a defense you can raise. Know your state's.",
+    "link": "https://settleinpeace.com/learn/statute-of-limitations-on-debt-by-state",
+    "platforms": {
+      "reddit": {
+        "subreddit": "settleinpeace",
+        "title": "Statute of Limitations on Debt by State \u2014 the clock varies more than you think"
+      }
+    }
+  },
+  {
+    "date": "2026-12-21",
+    "text": "All three bureaus give you free reports at annualcreditreport.com \u2014 the federally authorized source.\n\nThe quiet week before New Year's is a good time to look. Import yours and we flag negative items, inquiries, and per-bureau differences.",
+    "link": "https://settleinpeace.com/report-import"
   }
 ]
