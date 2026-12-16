@@ -725,3 +725,12 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - **Store contract change:** `CloseFlowStore` gained `insertEvent` + `eventCounts` — other sites' adapters (Prime supabase) need those methods when they next port the module.
 - **Note:** `dexana-api` (pm2 id 55) on oracle-arm is crash-looping again (0s uptime, 145+ restarts, ~115% CPU) — the stale ARM Dexana API previously documented as retired; still fighting pm2 restart policy.
 - 2026-12-15 | DONE (2c04624): mobile SiCoachScreen consolidated to Settle Pro $19.99 — tier paywall killed, /dispute-pro/checkout wired, verified live session bills $19.99/mo. Remaining for Apple resubmission is only the pre-existing IAP question in features.ts.
+
+## 2026-12-16 — Sprint Mail rehearsal complete + owner alert HTMLized (session: devin-cli)
+
+- Full Stripe-test + Lob-test rehearsal PASSED: payment -> webhook -> order submitted -> 3 certified letters in Lob test env. Production restored to live config, verified healthy.
+- Owner alert email rewritten as branded HTML (house style, amount hero, status banner, details table). Deployed + committed.
+- Lob tracking webhook handler PROVEN end-to-end via properly-signed synthetic event (letter.in_transit on rehearsal letter): 201 matched, DB updated. Live Lob webhook endpoint correctly registered in Lob live env.
+- Fixed incidents: legacy x86 oracle box was running stale settle-api against prod DB (pool exhaustion 500s — stopped); FRONTEND_URL was localhost in prod (fixed); brand assets created (sp-icon-transparent.png, sp-wordmark.png in settle-web/public/brand/).
+- OPEN — owner manual: upload brand icon+wordmark in Stripe dashboard Settings -> Branding.
+- OPEN — rehearsal artifacts: order 86f08b18 + 3 letters rows (status submitted/in_transit) on the owner's REAL round-4 dispute are TEST data — recommend cleanup so the dashboard doesn't imply real letters were mailed. Awaiting owner confirmation before deleting rows.
