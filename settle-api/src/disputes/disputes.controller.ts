@@ -116,6 +116,11 @@ export class DisputesController {
     );
   }
 
+  @Delete('rounds/:id')
+  deleteRound(@Request() req, @Param('id') id: string) {
+    return this.disputes.deleteRound(req.user.sub, id);
+  }
+
   @Post('rounds/:id/mark-sent')
   markSent(
     @Request() req,

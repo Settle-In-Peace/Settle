@@ -847,6 +847,36 @@ export class DisputesService {
     return this.lettersRepo.save(letter);
   }
 
+  /**
+   * Delete a draft round and its letters. Only drafts are removable — once a
+   * round is marked mailed it becomes part of the consumer's dispute records,
+   * which are never deleted (they are the user's own paper trail). Items left
+   * in letter_ready with no letters remaining in any other round revert to
+   * identified so they can be re-selected cleanly.
+   */
+  async deleteRound(userId: string, roundId: string) {
+    const round = await this.getRound(userId, roundId);
+    if (round.status !== DisputeRoundStatus.DRAFT) {
+      throw new BadRequestException(
+        'Only draft rounds can be removed. Rounds already marked mailed are part of your dispute records and stay on the timeline.',
+      );
+    }
+    const letters = await this.lettersRepo.find({ where: { userId, roundId } });
+    const itemIds = [...new Set(letters.map((l) => l.itemId).filter(Boolean))];
+    await this.lettersRepo.delete({ userId, roundId });
+    await this.roundsRepo.delete({ id: roundId, userId });
+    for (const itemId of itemIds) {
+      const item = await this.itemsRepo.findOne({ where: { id: itemId, userId } });
+      if (!item || item.status !== DisputeItemStatus.LETTER_READY) continue;
+      const remaining = await this.lettersRepo.count({ where: { userId, itemId } });
+      if (remaining === 0) {
+        item.status = DisputeItemStatus.IDENTIFIED;
+        await this.itemsRepo.save(item);
+      }
+    }
+    return { deleted: true };
+  }
+
   async markRoundSent(userId: string, roundId: string, sentAt?: string) {
     const round = await this.getRound(userId, roundId);
     const sent = sentAt ? new Date(sentAt) : new Date();

@@ -853,6 +853,16 @@ export default function DisputesDashboardPage() {
     });
   };
 
+  const deleteRound = async (round: DisputeRound) => {
+    if (!window.confirm(`Remove draft round ${round.roundNumber}? Its letters are discarded and can be regenerated — rounds already marked mailed always stay on your record.`)) return;
+    await run(`del-${round.id}`, async () => {
+      const api = getAuthenticatedApi();
+      await api(`/disputes/rounds/${round.id}`, { method: 'DELETE' });
+      setRounds((prev) => prev.filter((r) => r.id !== round.id));
+      setNotice(`Draft round ${round.roundNumber} removed.`);
+    });
+  };
+
   const saveOutcome = async (item: DisputeItem) => {
     const outcome = outcomeDrafts[item.id];
     if (!outcome) return;
@@ -1431,6 +1441,7 @@ export default function DisputesDashboardPage() {
                   <div className="flex flex-wrap gap-2">
                     <Link href={`/dashboard/disputes/print/${round.id}`} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800">Review / print packet</Link>
                     {round.status === 'draft' && !sprintOrderForRound(round.id) ? <button onClick={() => markSent(round)} disabled={busy === `sent-${round.id}`} className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60">Mark mailed</button> : null}
+                    {round.status === 'draft' ? <button onClick={() => deleteRound(round)} disabled={busy === `del-${round.id}`} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-500 hover:bg-red-50 hover:text-red-700 disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-300">{busy === `del-${round.id}` ? 'Removing...' : 'Remove'}</button> : null}
                   </div>
                 </div>
               ))}

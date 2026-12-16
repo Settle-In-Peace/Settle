@@ -35,6 +35,9 @@ type Profile = {
 export function SmsAlertsUpsell() {
   const [status, setStatus] = useState<SmsAlertsStatus | null>(null);
   const [proEntitled, setProEntitled] = useState<boolean | null>(null);
+  const [hasDirectProSubscription, setHasDirectProSubscription] = useState(false);
+  const [proViaMonitoring, setProViaMonitoring] = useState(false);
+  const [noBillingAccount, setNoBillingAccount] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [phone, setPhone] = useState('');
   const [consent, setConsent] = useState(false);
@@ -50,10 +53,12 @@ export function SmsAlertsUpsell() {
     const [smsStatus, me, proStatus] = await Promise.all([
       api<SmsAlertsStatus>('/sms-alerts/status', { method: 'GET' }),
       api<Profile>('/auth/profile', { method: 'GET' }).catch(() => null),
-      api<{ entitled?: boolean }>('/dispute-pro/status', { method: 'GET' }).catch(() => null),
+      api<{ entitled?: boolean; entitledViaMonitoring?: boolean; status?: string | null }>('/dispute-pro/status', { method: 'GET' }).catch(() => null),
     ]);
     setStatus(smsStatus);
     setProEntitled(Boolean(proStatus?.entitled));
+    setHasDirectProSubscription(Boolean(proStatus?.status));
+    setProViaMonitoring(Boolean(proStatus?.entitledViaMonitoring));
     setProfile(me);
     setPhone((current) => current || smsStatus.subscription?.phone || me?.phone || '');
   };
@@ -113,9 +118,21 @@ export function SmsAlertsUpsell() {
 
   const manageBilling = () => run('billing', async () => {
     const api = getAuthenticatedApi();
-    const result = await api<{ url?: string }>('/stripe/billing-portal', { method: 'POST', body: JSON.stringify({}) });
-    if (!result.url) throw new Error('Billing portal URL was not returned.');
-    window.location.href = result.url;
+    try {
+      const result = await api<{ url?: string }>('/stripe/billing-portal', { method: 'POST', body: JSON.stringify({}) });
+      if (!result.url) throw new Error('Billing portal URL was not returned.');
+      window.location.href = result.url;
+    } catch (err) {
+      // Pro-through-monitoring and comped members have no Stripe customer —
+      // the portal 400s with "No billing account". That is not an error state
+      // for them: there is simply no card billing to manage. Swap the button
+      // for the honest explanation instead of a dead-end error.
+      if (err instanceof Error && /no billing account/i.test(err.message)) {
+        setNoBillingAccount(true);
+        return;
+      }
+      throw err;
+    }
   });
 
   const disableAlerts = () => run('disable', async () => {
@@ -142,14 +159,21 @@ export function SmsAlertsUpsell() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={manageBilling} disabled={busy === 'billing'} className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-800 dark:bg-zinc-950 dark:text-emerald-200 dark:hover:bg-emerald-950">
-              {busy === 'billing' ? 'Opening...' : 'Manage billing'}
-            </button>
+            {hasDirectProSubscription && !noBillingAccount ? (
+              <button onClick={manageBilling} disabled={busy === 'billing'} className="rounded-lg border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60 dark:border-emerald-800 dark:bg-zinc-950 dark:text-emerald-200 dark:hover:bg-emerald-950">
+                {busy === 'billing' ? 'Opening...' : 'Manage billing'}
+              </button>
+            ) : null}
             <button onClick={disableAlerts} disabled={busy === 'disable'} className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-semibold text-zinc-700 hover:bg-white disabled:opacity-60 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-900">
               {busy === 'disable' ? 'Pausing...' : 'Pause alerts'}
             </button>
           </div>
         </div>
+        {noBillingAccount || (!hasDirectProSubscription && proViaMonitoring) ? (
+          <p className="mt-3 text-sm text-emerald-800 dark:text-emerald-200">
+            Your Pro access is included with your credit-monitoring membership — there is no separate card billing to manage here. Alerts stay active while your membership does.
+          </p>
+        ) : null}
         {error ? <p className="mt-3 text-sm text-red-700 dark:text-red-300">{error}</p> : null}
         {notice ? <p className="mt-3 text-sm text-emerald-800 dark:text-emerald-200">{notice}</p> : null}
       </section>
