@@ -117,6 +117,9 @@ export class FeedbackService {
   ): Promise<{ ok: true }> {
     const to = process.env.FEEDBACK_NOTIFY_EMAIL || 'settleinpeacenow@gmail.com';
     const message = dto.message.trim();
+    if (message.length < 10) {
+      throw new BadRequestException('Message must be at least 10 characters.');
+    }
     const subject = `[Settle Feedback] ${message.replace(/\s+/g, ' ').slice(0, 40)}`;
     const contactEmail = dto.email?.trim().toLowerCase() || user?.email || 'Not provided';
     const contactName = dto.name?.trim() || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Anonymous';
