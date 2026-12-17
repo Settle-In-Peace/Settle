@@ -712,6 +712,22 @@ describe('AuthService', () => {
       );
     });
 
+    it('rejects a weak password during password reset', async () => {
+      const user = await createMockUser({
+        resetToken: 'reset-token',
+        resetTokenExpires: new Date(Date.now() + 60000),
+      });
+      usersRepository.findOne.mockResolvedValue(user);
+
+      await expect(service.resetPassword({
+        token: 'reset-token',
+        password: 'weakpass',
+        confirmPassword: 'weakpass',
+      })).rejects.toThrow(BadRequestException);
+      expect(usersRepository.update).not.toHaveBeenCalled();
+      expect(refreshTokensRepository.update).not.toHaveBeenCalled();
+    });
+
     it('revokes refresh sessions after a successful password reset', async () => {
       const user = await createMockUser({
         resetToken: 'reset-token',

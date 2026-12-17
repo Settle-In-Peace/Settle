@@ -24,7 +24,7 @@ const linking: LinkingOptions<any> = {
   config: {
     screens: {
       Auth: {
-        screens: { Login: 'login', Register: 'register' },
+        screens: { Login: 'login', Register: 'register', ResetPassword: 'reset-password' },
       },
       Main: {
         screens: {

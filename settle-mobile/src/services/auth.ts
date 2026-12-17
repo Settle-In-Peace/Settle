@@ -148,10 +148,17 @@ export async function resendEmailOtp(email: string): Promise<{ success?: boolean
   return response.data;
 }
 
+export async function resetPassword(input: { token: string; password: string; confirmPassword: string }): Promise<{ success?: boolean; message?: string }> {
+  const response = await api.post('/auth/reset-password', input);
+  return response.data;
+}
+
 /**
  * Kick off the email reset flow — the API mails a settleinpeace.com
- * /reset-password link that opens in the user's browser. Always returns a
- * generic success message (the API never reveals whether the email exists).
+ * /reset-password link. On devices with the app installed, the universal
+ * link opens the in-app reset screen; otherwise it opens the web flow.
+ * Always returns a generic success message (the API never reveals whether
+ * the email exists).
  */
 export async function forgotPassword(email: string): Promise<{ success?: boolean; message?: string }> {
   const response = await api.post('/auth/forgot-password', { email });

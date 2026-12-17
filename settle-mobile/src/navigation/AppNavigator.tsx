@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
+import ResetPasswordScreen from '../screens/ResetPasswordScreen';
 import DashboardScreen from '../screens/DashboardScreen';
 import DebtsScreen from '../screens/DebtsScreen';
 import AssessmentScreen from '../screens/AssessmentScreen';
@@ -36,6 +37,7 @@ export type RootStackParamList = {
 export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
+  ResetPassword: { token?: string } | undefined;
 };
 
 export type MainStackParamList = {
@@ -84,6 +86,7 @@ function AuthNavigator({ setUser }: { setUser: (user: User | null) => void }) {
       <AuthStack.Screen name="Register">
         {(props) => <RegisterScreen {...(props as any)} setUser={setUser} />}
       </AuthStack.Screen>
+      <AuthStack.Screen name="ResetPassword" component={ResetPasswordScreen} />
     </AuthStack.Navigator>
   );
 }

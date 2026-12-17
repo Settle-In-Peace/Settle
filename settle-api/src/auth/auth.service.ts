@@ -523,6 +523,12 @@ export class AuthService {
       throw new BadRequestException('Passwords do not match');
     }
 
+    if (!this.isPasswordComplex(resetPasswordDto.password)) {
+      throw new BadRequestException(
+        'Password must be at least 8 characters and include uppercase, lowercase, number, and special character.',
+      );
+    }
+
     const hashedPassword = await bcrypt.hash(resetPasswordDto.password, 10);
 
     await this.usersRepository.update(user.id, {

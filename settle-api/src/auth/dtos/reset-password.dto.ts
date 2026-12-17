@@ -30,11 +30,11 @@ export class ResetPasswordDto {
   token: string;
 
   @IsNotEmpty()
-  @MinLength(6)
+  @MinLength(8)
   password: string;
 
   @IsNotEmpty()
-  @MinLength(6)
+  @MinLength(8)
   @IsPasswordMatching()
   confirmPassword: string;
 }
