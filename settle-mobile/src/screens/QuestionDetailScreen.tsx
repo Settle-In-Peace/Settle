@@ -46,6 +46,7 @@ export default function QuestionDetailScreen({ route }: any) {
     try {
       await answerQuestion(id, draft.trim());
       setDraft('');
+      Alert.alert('Answer submitted', 'It will appear once reviewed.');
       load();
     } catch (e: any) {
       Alert.alert('Could not answer', e?.response?.data?.message || 'Try again.');
@@ -85,8 +86,8 @@ export default function QuestionDetailScreen({ route }: any) {
         {answers.map((a) => (
           <View key={a.id} style={styles.answer}>
             <Text style={styles.answerMeta}>
-              {a.label ?? 'Community'}
-              {a.official ? ' · OFFICIAL' : ''} · {new Date(a.createdAt).toLocaleDateString()}
+              {a.authorLabel ?? a.label ?? 'Community'}
+              {(a.isOfficial ?? a.official) ? ' · OFFICIAL' : ''} · {new Date(a.createdAt).toLocaleDateString()}
             </Text>
             <Text style={styles.answerBody}>{a.body}</Text>
           </View>

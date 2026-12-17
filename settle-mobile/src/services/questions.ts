@@ -14,6 +14,8 @@ export interface QaQuestion {
 export interface QaAnswer {
   id: string;
   body: string;
+  isOfficial?: boolean;
+  authorLabel?: string;
   label?: string;
   official?: boolean;
   createdAt: string;
