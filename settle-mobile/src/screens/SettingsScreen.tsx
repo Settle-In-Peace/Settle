@@ -22,6 +22,7 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
   const nav = useNavigation<any>();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
+  const [sessionsError, setSessionsError] = useState(false);
   const [notice, setNotice] = useState('');
   const [deleting, setDeleting] = useState(false);
 
@@ -29,8 +30,10 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
     try {
       const res = await api.get<Session[]>('/auth/sessions');
       setSessions(Array.isArray(res.data) ? res.data : []);
+      setSessionsError(false);
     } catch {
       setSessions([]);
+      setSessionsError(true);
     } finally {
       setLoading(false);
     }
@@ -43,7 +46,12 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
   );
 
   async function revokeSession(id: string) {
-    await api.delete(`/auth/sessions/${id}`).catch(() => {});
+    try {
+      await api.delete(`/auth/sessions/${id}`);
+      setNotice('Session revoked.');
+    } catch {
+      setNotice('Could not revoke that session — try again.');
+    }
     load();
   }
 
@@ -122,6 +130,8 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
         </View>
         {loading ? (
           <ActivityIndicator color={colors.primary} />
+        ) : sessionsError ? (
+          <Text style={styles.body}>Sessions could not be loaded right now.</Text>
         ) : sessions.length === 0 ? (
           <Text style={styles.body}>Just this device.</Text>
         ) : (

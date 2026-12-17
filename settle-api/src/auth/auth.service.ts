@@ -328,12 +328,16 @@ export class AuthService {
       currentSessionId = currentSession?.id;
     }
 
+    if (!currentSessionId) {
+      throw new BadRequestException('Current session could not be identified. Sign in again and retry.');
+    }
+
     await this.refreshTokensRepository.createQueryBuilder()
       .update(RefreshToken)
       .set({ revokedAt: new Date() })
       .where('user_id = :userId', { userId })
       .andWhere('revoked_at IS NULL')
-      .andWhere(currentSessionId ? 'id != :currentSessionId' : '1=1', currentSessionId ? { currentSessionId } : {})
+      .andWhere('id != :currentSessionId', { currentSessionId })
       .execute();
 
     return { success: true, message: 'All other sessions logged out' };

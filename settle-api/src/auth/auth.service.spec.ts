@@ -413,6 +413,11 @@ describe('AuthService', () => {
         });
         expect(execute).toHaveBeenCalled();
       });
+
+      it('refuses to revoke every session when the current session cannot be identified', async () => {
+        await expect(service.revokeAllOtherSessions('user-uuid-1')).rejects.toThrow(BadRequestException);
+        expect(refreshTokensRepository.createQueryBuilder).not.toHaveBeenCalled();
+      });
     });
 
     describe('logout', () => {
