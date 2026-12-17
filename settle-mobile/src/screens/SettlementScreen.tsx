@@ -146,8 +146,8 @@ export default function SettlementScreen() {
         <Card>
           <Text style={styles.ctaTitle}>Not enrolled yet</Text>
           <Text style={styles.body}>
-            Take the free assessment to get matched with a provider who can help you negotiate and
-            settle your debts for less than you owe.
+            Take the free assessment to organize your debt picture. If you enroll with an independent
+            settlement provider, your program progress can be tracked here.
           </Text>
           {!!error && <Text style={styles.errorText}>{error}</Text>}
           <View style={{ marginTop: 16 }}>
@@ -157,7 +157,7 @@ export default function SettlementScreen() {
         <Card>
           <Text style={styles.sectionTitle}>How it works</Text>
           <Text style={styles.body}>
-            1. We match you with a debt settlement provider for your situation.
+            1. You review your options and choose any provider independently.
           </Text>
           <Text style={styles.body}>
             2. Once enrolled, track your settlements, milestones, and payments right here.
