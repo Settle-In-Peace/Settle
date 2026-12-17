@@ -40,7 +40,7 @@ export const faqCategories: FAQCategory[] = [
       {
         question: 'Which states do you serve?',
         answer:
-          'We operate as a marketplace nationwide, but the debt relief providers in our network are licensed state-by-state. Some providers are not available in every state, and a few states restrict for-profit debt settlement. Your assessment results will only show providers licensed in your state.',
+          'We operate as a marketplace nationwide, but debt relief provider availability and licensing requirements vary state-by-state. Some providers are not available in every state, and a few states restrict for-profit debt settlement. Assessment matches may use state-availability information, but you should independently verify that any provider is licensed and authorized in your state before enrolling.',
       },
       {
         question: 'Will using Settle In Peace affect my credit score?',

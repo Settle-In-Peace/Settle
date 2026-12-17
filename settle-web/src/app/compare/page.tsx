@@ -48,30 +48,30 @@ const STARS = (rating?: number) => {
   );
 };
 
-const VETTING_CRITERIA = [
+const VERIFICATION_POINTS = [
   {
-    title: 'Upfront fee disclosure',
-    description: 'Providers are asked to disclose setup costs, monthly fees, and success fees before you enroll.',
+    title: 'Fees in writing',
+    description: 'Ask for setup costs, monthly fees, success fees, and cancellation terms before enrolling.',
   },
   {
-    title: 'AFCC / IAPDA membership',
-    description: 'Provider profiles consider membership with the American Fair Credit Council and IAPDA certifications.',
+    title: 'Licensing and registration',
+    description: 'Verify required licenses, registrations, and surety bonds with the provider and your state regulator.',
   },
   {
-    title: 'BBB & consumer ratings',
-    description: 'Ratings, complaint history, and consumer reviews inform provider profiles.',
+    title: 'Complaint history',
+    description: 'Check CFPB complaints, state attorney-general actions, court records, and independent consumer reviews.',
   },
   {
-    title: 'State licensing',
-    description: 'Providers are asked to confirm required licenses, registrations, and surety bonds.',
+    title: 'Memberships are not endorsements',
+    description: 'AFCC or IAPDA membership can be a useful data point, but it is not proof of licensing, results, or fit.',
   },
   {
-    title: 'Reported success metrics',
-    description: 'Providers are asked to share average savings, settlement timelines, and completion rates.',
+    title: 'Reported results need context',
+    description: 'Ask how savings, timelines, and completion rates are calculated. Averages do not predict your outcome.',
   },
   {
-    title: 'No bait-and-switch',
-    description: 'Marketing claims are reviewed against program terms and consumer outcomes.',
+    title: 'No pressure or guarantees',
+    description: 'Avoid any company promising deletions, exact savings, or guaranteed settlements, or demanding illegal upfront settlement fees.',
   },
 ];
 
@@ -176,11 +176,6 @@ function CompareContent() {
   }, []);
 
   useEffect(() => {
-    if (!sortBy) return;
-    if (isMatched && sortBy === 'rating') setSortBy('match');
-  }, [isMatched, sortBy]);
-
-  useEffect(() => {
     const fetchProviders = async () => {
       setLoading(true);
       try {
@@ -250,8 +245,8 @@ function CompareContent() {
         return;
       }
       throw new Error('Checkout is unavailable right now — please try again in a moment.');
-    } catch (err: any) {
-      setActionError(err.message || 'Could not start checkout');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not start checkout');
       setFeeCheckoutLoading(false);
     }
   };
@@ -275,8 +270,8 @@ function CompareContent() {
         throw new Error(err.message || 'Failed to request contact');
       }
       setRequestedIds((prev) => new Set(prev).add(providerId));
-    } catch (err: any) {
-      setActionError(err.message || 'Something went wrong');
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
       setRequesting(null);
     }
@@ -303,7 +298,7 @@ function CompareContent() {
           </h1>
           <p className="text-zinc-500 dark:text-zinc-400 mt-3 text-lg max-w-2xl mx-auto">
             {isMatched
-              ? "Based on your assessment, here are the providers most likely to help your situation — ranked by match score."
+              ? "Based on the information you provided, these providers are ranked by match score. Verify licensing, fees, complaints, and contract terms before enrolling."
               : 'Compare fees, ratings, and program details side by side — so you choose with confidence.'}
           </p>
         </div>
@@ -349,7 +344,7 @@ function CompareContent() {
             <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-2xl p-8 md:p-12 text-white text-center shadow-xl">
               <h2 className="text-3xl md:text-4xl font-black mb-4">Our provider network is being built</h2>
               <p className="text-blue-100 text-lg max-w-2xl mx-auto mb-8">
-                We're onboarding qualified debt relief providers now. Take the free assessment to be first in line when side-by-side comparisons go live.
+                We are onboarding independent debt relief providers now. Take the free assessment to be notified when side-by-side comparisons go live.
               </p>
 
               <div className="flex flex-col sm:flex-row gap-4 justify-center mb-8">
@@ -363,7 +358,7 @@ function CompareContent() {
                   href="/providers"
                   className="px-8 py-4 bg-white/10 backdrop-blur-sm border-2 border-white/30 text-white font-semibold text-lg rounded-xl hover:bg-white/20 transition-all"
                 >
-                  I'm a Provider — Join the Network
+                  I&apos;m a Provider — Join the Network
                 </Link>
               </div>
 
@@ -390,14 +385,14 @@ function CompareContent() {
             <div>
               <div className="text-center mb-8">
                 <p className="text-sm text-blue-600 dark:text-blue-400 font-semibold uppercase tracking-wide mb-2">What makes us different</p>
-                <h2 className="text-3xl font-black text-black dark:text-white">How providers are evaluated</h2>
+                <h2 className="text-3xl font-black text-black dark:text-white">What to verify before choosing a provider</h2>
                 <p className="text-zinc-500 dark:text-zinc-400 mt-2 max-w-2xl mx-auto">
-                  Provider profiles draw on fee disclosures, licensing, and reported results.
+                  Use this checklist before enrolling with any provider. Profile details and reported results are not a guarantee.
                 </p>
               </div>
 
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {VETTING_CRITERIA.map((criterion) => (
+                {VERIFICATION_POINTS.map((criterion) => (
                   <div
                     key={criterion.title}
                     className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-zinc-800 shadow-sm"
@@ -414,7 +409,7 @@ function CompareContent() {
               <div className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-zinc-800 shadow-sm">
                 <h3 className="text-xl font-bold text-zinc-900 dark:text-white mb-2">For consumers</h3>
                 <p className="text-zinc-500 dark:text-zinc-400 mb-4">
-                  Join early access. We'll match you with providers as our network grows — no obligation, no credit check.
+                  Join early access. We&apos;ll match you with providers as our network grows — no obligation, no credit check.
                 </p>
                 <Link
                   href="/assessment"
@@ -456,7 +451,7 @@ function CompareContent() {
                 ...(isMatched ? [{ id: 'match' as const, label: 'Best Match' }] : []),
                 { id: 'rating' as const, label: 'Highest Rated' },
                 { id: 'fee' as const, label: 'Lowest Fee' },
-                { id: 'savings' as const, label: 'Most Savings' },
+                { id: 'savings' as const, label: 'Reported Savings' },
               ]).map((opt) => (
                 <button
                   key={opt.id}
@@ -564,6 +559,10 @@ function CompareContent() {
                           )}
                         </div>
 
+                        <p className="mt-3 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                          Fees, savings, timelines, ratings, and membership details may be provider-reported or publicly sourced. They are not verified outcomes and do not predict your result.
+                        </p>
+
                         {/* Certifications */}
                         <div className="flex flex-wrap gap-2 mt-4">
                           {p.isAfccMember && (
@@ -573,7 +572,7 @@ function CompareContent() {
                           )}
                           {p.isIapdaMember && (
                             <span className="text-xs bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-400 px-2 py-1 rounded-full font-medium">
-                              IAPDA Certified
+                              IAPDA Member
                             </span>
                           )}
                         </div>

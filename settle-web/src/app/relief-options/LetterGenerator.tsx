@@ -187,7 +187,7 @@ export default function LetterGenerator() {
             <h4 className="font-semibold text-emerald-900 dark:text-emerald-100">The letter is step one. What happens next is on your credit report.</h4>
             <p className="mt-1 text-sm text-emerald-800 dark:text-emerald-200">
               Whether the collector validates, deletes, or goes quiet — the proof shows up in your credit file over the next 30–45 days.
-              Credit monitoring watches it for you: $1 for a 7-day trial through our credit bureau partner, cancel anytime.
+              Credit monitoring watches it for you through our credit bureau partner MyFreeScoreNow: plans from $29.90/mo, billed by them until you cancel. The exact plan and price are shown before enrollment.
             </p>
             <a
               href="/dashboard/credit"

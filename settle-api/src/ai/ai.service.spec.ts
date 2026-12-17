@@ -55,4 +55,10 @@ describe('AiService prompt input hardening', () => {
     expect((out.extractedData as any).nested).toBeUndefined();
     expect(out.isComplete).toBe(true);
   });
+  it('does not ask the model to collect TCPA consent conversationally', async () => {
+    await service.conductAssessmentChat([{ role: 'user', content: 'hello' }], {});
+    const messages = llm.chatJson.mock.calls[0][0];
+    expect(messages[0].content).not.toContain('TCPA consent (permission to be contacted');
+    expect(messages[0].content).toContain('exact written consent disclosure');
+  });
 });

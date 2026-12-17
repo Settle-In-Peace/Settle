@@ -8,6 +8,7 @@ import Logo from '../../components/Logo';
 import { submitAssessment } from '@/lib/api';
 import { captureLead } from '@/lib/leadCapture';
 import { API_URL } from '@/lib/apiUrl';
+import { ASSESSMENT_CONSENT_PAGE_VERSION, TCPA_CONSENT_LANGUAGE } from '@/lib/consent';
 
 const STEPS = [
   { id: 'debt_amount', label: 'Debt Amount', icon: '$' },
@@ -31,18 +32,9 @@ const US_STATES = [
   'VA','WA','WV','WI','WY',
 ];
 
-// Exact TCPA disclosure text shown next to the consent checkbox. This is
-// sent to the backend and stored on the lead record so there is a verifiable
-// audit trail of what the consumer agreed to. If this text changes, bump the
-// page version so historical consent records remain attributable.
-const TCPA_CONSENT_LANGUAGE =
-  'I agree to be contacted by Settle In Peace and its partner debt relief providers by phone, email, or text message regarding my debt situation. I understand this constitutes a TCPA-compliant opt-in and that standard message and data rates may apply. I may opt out at any time.';
-const CONSENT_PAGE_VERSION = 'assessment-v1';
-
 export default function AssessmentPage() {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [direction, setDirection] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [matchCheckoutUrl, setMatchCheckoutUrl] = useState('');
@@ -98,12 +90,10 @@ export default function AssessmentPage() {
   };
 
   const goNext = () => {
-    setDirection(1);
     setStep(s => s + 1);
   };
 
   const goBack = () => {
-    setDirection(-1);
     setStep(s => s - 1);
   };
 
@@ -127,7 +117,7 @@ export default function AssessmentPage() {
         monthlyIncome: parseFloat(form.monthlyIncome) || 0,
         tcpaConsent: form.tcpaConsent,
         consentLanguage: TCPA_CONSENT_LANGUAGE,
-        consentPageVersion: CONSENT_PAGE_VERSION,
+        consentPageVersion: ASSESSMENT_CONSENT_PAGE_VERSION,
       });
       const returnedLeadId = String(response.id ?? (response.lead as { id?: string } | undefined)?.id ?? '');
       // Close-flow checkout for the priority-match fee — surfaced on the
@@ -147,7 +137,7 @@ export default function AssessmentPage() {
         meta: {
           funnel: 'assessment',
           lead_id: returnedLeadId,
-          settle_consent_version: CONSENT_PAGE_VERSION,
+          settle_consent_version: ASSESSMENT_CONSENT_PAGE_VERSION,
           state: form.state,
           total_debt: form.totalDebt,
           months_behind: form.monthsBehind,
@@ -202,7 +192,7 @@ export default function AssessmentPage() {
               href="/coaching"
               className="block w-full py-3 px-6 border border-blue-200 dark:border-blue-800 text-blue-600 dark:text-blue-400 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950/40"
             >
-              Or try SI Coach — automated coaching tools, first 30 days free
+              Or explore Settle Pro — includes the SI coach, escalation letters, and reminders
             </Link>
           </div>
         </div>
@@ -214,7 +204,7 @@ export default function AssessmentPage() {
     <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white dark:from-zinc-900 dark:to-black">
       {/* Compliance disclaimer banner */}
       <div className="bg-zinc-100 dark:bg-zinc-800/50 border-b border-zinc-200 dark:border-zinc-700 text-center px-4 py-2 text-xs text-zinc-600 dark:text-zinc-400">
-        Settle In Peace is a marketplace, not a debt settlement provider. By submitting this assessment, you consent to be contacted by partner providers. <span className="text-zinc-500 dark:text-zinc-500">See our <a href="/terms" className="underline hover:text-zinc-700 dark:hover:text-zinc-300">Terms</a> &amp; <a href="/privacy" className="underline hover:text-zinc-700 dark:hover:text-zinc-300">Privacy Policy</a>.</span>
+        Settle In Peace is a marketplace, not a debt settlement provider. Provider contact requires your separate express consent in the final step. <span className="text-zinc-500 dark:text-zinc-500">See our <a href="/terms" className="underline hover:text-zinc-700 dark:hover:text-zinc-300">Terms</a> &amp; <a href="/privacy" className="underline hover:text-zinc-700 dark:hover:text-zinc-300">Privacy Policy</a>.</span>
       </div>
 
       {/* Top bar */}
@@ -230,7 +220,7 @@ export default function AssessmentPage() {
               <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
               </svg>
-              256-bit SSL Secure
+              Encrypted in transit
             </span>
             <span>⏱ ~{timeLeft}s remaining</span>
           </div>
@@ -567,12 +557,12 @@ export default function AssessmentPage() {
             <svg className="w-3.5 h-3.5 text-green-500" fill="currentColor" viewBox="0 0 20 20">
               <path fillRule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clipRule="evenodd" />
             </svg>
-            256-bit SSL Encrypted
+            Encrypted in transit
           </span>
           <span>✓ No Credit Check</span>
           <span>✓ No Obligation</span>
           <span>✓ Free Assessment</span>
-          <span>✓ Confidential</span>
+          <span>✓ You control submission</span>
         </div>
       </div>
 

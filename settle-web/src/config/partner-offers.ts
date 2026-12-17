@@ -43,9 +43,11 @@ export const PARTNER_OFFERS: PartnerOffer[] = [
     vertical: 'tax',
     tag: 'Tax Relief',
     blurb:
-      'Behind on IRS or state taxes? Review resolution options for $10,000+ in tax debt with a free consultation.',
+      'Behind on IRS or state taxes? Review resolution options for $10,000+ in tax debt with Community Tax.',
     cta: 'See Tax Relief Options',
     url: 'https://www.awin1.com/awclick.php?mid=130537&id=3120855',
+    disclaimer:
+      'Disclosure: Settle In Peace may be compensated if you click or enroll through this partner link. Community Tax provides the tax-resolution service; eligibility, pricing, and results are determined by the provider.',
   },
   {
     id: 'smartcredit',
@@ -56,5 +58,7 @@ export const PARTNER_OFFERS: PartnerOffer[] = [
       'Track your credit score and monitor changes while you work through a debt relief plan.',
     cta: 'Check My Score',
     url: 'https://www.smartcredit.com/join/?pid=57216',
+    disclaimer:
+      'Disclosure: Settle In Peace may be compensated if you click or enroll through this partner link. SmartCredit provides the credit-monitoring service; pricing, terms, and cancellation are controlled by SmartCredit.',
   },
 ];

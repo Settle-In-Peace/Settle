@@ -30,7 +30,7 @@ const FEATURES = [
   },
   {
     tag: 'SPRINT MAIL',
-    title: 'One click → printed, stamped, certified',
+    title: 'Your reviewed packet → printed, stamped, certified',
     desc: 'No printer, no post-office line. Sprint Mail prints your packet, mails it via USPS, and reports delivery tracking back to your dashboard — $12.99 for the first letter and $8.99 for each additional letter in the same packet, only when you send.',
     bullets: ['USPS mailing handled for you', 'Tracking per letter in your dashboard', 'Pay per letter — no shipping subscription'],
   },
@@ -202,7 +202,7 @@ export default function Home() {
         <div className="max-w-4xl mx-auto text-center">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-fuchsia-400 mb-3">Sound familiar?</p>
           <h2 className="text-3xl sm:text-4xl font-black mb-10">
-            Millions of reports contain errors.<br className="hidden sm:block" />
+            Millions of reports contain errors.<br className="hidden sm:block" />{' '}
             <span className="text-zinc-400">Most people never challenge them.</span>
           </h2>
           <div className="grid sm:grid-cols-2 gap-3 mb-10 text-left">

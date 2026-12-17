@@ -280,8 +280,8 @@ export default function CreditMonitoringPage() {
             </p>
             <p className="text-zinc-500 dark:text-zinc-400 text-sm mb-6 max-w-2xl">
               How it works: reports are provided through a credit-monitoring membership with our
-              credit bureau partner — a paid subscription billed by the partner (trial pricing
-              available, then recurring until you cancel with them). Settle In Peace may receive
+              credit bureau partner — a paid subscription billed by the partner (plans from
+              $29.90/mo, recurring until you cancel with them). Settle In Peace may receive
               compensation from the partner; you complete enrollment on the next step.
             </p>
             <label className="flex items-start gap-3 mb-6 cursor-pointer">
@@ -314,7 +314,7 @@ export default function CreditMonitoringPage() {
                       <span className="block">
                         Your consent is recorded. To activate monitoring, complete the bureau
                         partner&apos;s membership enrollment — a paid subscription billed by the
-                        partner (trial pricing, then recurring until you cancel with them).
+                        partner (plans from $29.90/mo, recurring until you cancel with them).
                       </span>
                       {user?.email && (
                         <span className="block mt-2 font-bold">

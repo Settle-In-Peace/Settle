@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Logo from '../../../components/Logo';
 
 import { API_URL } from '@/lib/apiUrl';
+import { ASSESSMENT_CHAT_CONSENT_PAGE_VERSION, TCPA_CONSENT_LANGUAGE } from '@/lib/consent';
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -40,15 +41,7 @@ const REQUIRED_FIELDS: (keyof AssessmentData)[] = [
   'lastName',
   'email',
   'phone',
-  'tcpaConsent',
 ];
-
-// Must match the disclosure text used in the standard assessment form so the
-// stored consent record is consistent regardless of which flow the consumer
-// used. See assessment/page.tsx for the canonical version.
-const TCPA_CONSENT_LANGUAGE =
-  'I agree to be contacted by Settle In Peace and its partner debt relief providers by phone, email, or text message regarding my debt situation. I understand this constitutes a TCPA-compliant opt-in and that standard message and data rates may apply. I may opt out at any time.';
-const CONSENT_PAGE_VERSION = 'assessment-chat-v1';
 
 export default function ChatAssessmentPage() {
   const router = useRouter();
@@ -66,6 +59,9 @@ export default function ChatAssessmentPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [pendingSubmission, setPendingSubmission] = useState<AssessmentData | null>(null);
+  const [consentChecked, setConsentChecked] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const collectedCount = REQUIRED_FIELDS.filter((f) => {
@@ -122,8 +118,7 @@ export default function ChatAssessmentPage() {
       setExtractedData(updatedData);
 
       if (isComplete) {
-        // Submit the assessment to create a lead, then redirect to compare
-        await submitLead(updatedData);
+        setPendingSubmission(updatedData);
       }
     } catch {
       setError('Connection issue. Please try again or use the standard form.');
@@ -134,6 +129,9 @@ export default function ChatAssessmentPage() {
   };
 
   const submitLead = async (data: AssessmentData) => {
+    if (!consentChecked || submitting) return;
+    setSubmitting(true);
+    setError('');
     try {
       const res = await fetch(`${API_URL}/leads/assessment`, {
         method: 'POST',
@@ -151,12 +149,9 @@ export default function ChatAssessmentPage() {
           monthsBehind: data.monthsBehind,
           hasFiledBankruptcy: data.hasFiledBankruptcy,
           creditScore: data.creditScore,
-          // Use the real consent value extracted from the conversation —
-          // never hardcode true. The backend will reject the submission if
-          // consent is missing or false.
-          tcpaConsent: data.tcpaConsent === true,
+          tcpaConsent: consentChecked === true,
           consentLanguage: TCPA_CONSENT_LANGUAGE,
-          consentPageVersion: CONSENT_PAGE_VERSION,
+          consentPageVersion: ASSESSMENT_CHAT_CONSENT_PAGE_VERSION,
         }),
       });
       if (!res.ok) throw new Error('Submission failed');
@@ -174,7 +169,7 @@ export default function ChatAssessmentPage() {
             meta: {
               funnel: 'assessment-chat',
               lead_id: lead.id,
-              settle_consent_version: CONSENT_PAGE_VERSION,
+              settle_consent_version: ASSESSMENT_CHAT_CONSENT_PAGE_VERSION,
               state: data.state,
               total_debt: data.totalDebt,
               months_behind: data.monthsBehind,
@@ -186,6 +181,8 @@ export default function ChatAssessmentPage() {
       router.push(`/compare?leadId=${lead.id}`);
     } catch {
       setError('Could not submit your assessment. Please use the standard form.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -273,30 +270,68 @@ export default function ChatAssessmentPage() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
+      {/* Input or final consent review */}
       <div className="border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
         <div className="max-w-2xl mx-auto px-4 py-4">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={handleKeyDown}
-              disabled={loading}
-              placeholder="Type your answer..."
-              className="flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-            />
-            <button
-              onClick={sendMessage}
-              disabled={loading || !input.trim()}
-              className="px-5 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Send
-            </button>
-          </div>
-          <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2 text-center">
-            Your information is secure and only shared with matched providers.
-          </p>
+          {pendingSubmission ? (
+            <div className="rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 p-4">
+              <h2 className="text-lg font-bold text-black dark:text-white">Review and submit your assessment</h2>
+              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
+                Please confirm the contact details collected in the conversation before anything is submitted:
+                {' '}{pendingSubmission.firstName} {pendingSubmission.lastName} · {pendingSubmission.email} · {pendingSubmission.phone}
+              </p>
+              <label className="mt-4 flex cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={consentChecked}
+                  onChange={(e) => setConsentChecked(e.target.checked)}
+                  className="mt-1 h-5 w-5 flex-shrink-0 accent-blue-600"
+                />
+                <span className="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+                  {TCPA_CONSENT_LANGUAGE}
+                </span>
+              </label>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <button
+                  onClick={() => void submitLead(pendingSubmission)}
+                  disabled={!consentChecked || submitting}
+                  className="px-5 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {submitting ? 'Submitting…' : 'Submit assessment'}
+                </button>
+                <Link href="/assessment" className="text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
+                  Use the standard form instead
+                </Link>
+              </div>
+              <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+                Nothing is submitted until you check the box and press the button above.
+              </p>
+            </div>
+          ) : (
+            <>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  disabled={loading}
+                  placeholder="Type your answer..."
+                  className="flex-1 px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                />
+                <button
+                  onClick={sendMessage}
+                  disabled={loading || !input.trim()}
+                  className="px-5 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Send
+                </button>
+              </div>
+              <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-2 text-center">
+                You review the exact consent language before anything is submitted.
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

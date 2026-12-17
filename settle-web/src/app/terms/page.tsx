@@ -12,7 +12,7 @@ export default function TermsPage() {
       <div className="max-w-3xl mx-auto px-4 py-16">
         <Link href="/" className="text-blue-600 hover:underline text-sm mb-8 inline-block">← Back to home</Link>
         <h1 className="text-4xl font-black text-black dark:text-white mb-2">Terms of Service</h1>
-        <p className="text-zinc-500 mb-12">Last updated: July 7, 2026</p>
+        <p className="text-zinc-500 mb-12">Last updated: December 17, 2026</p>
 
         <div className="prose prose-zinc dark:prose-invert max-w-none space-y-8">
           <section>
@@ -28,7 +28,7 @@ export default function TermsPage() {
               Settle In Peace is a marketplace platform that connects consumers seeking debt relief solutions with third-party debt relief providers. We are <strong>not</strong> a debt settlement company, debt consolidator, credit counseling agency, or law firm. We do not negotiate debts on your behalf, hold consumer funds, or provide legal, tax, or financial advice.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
-              Our Service includes: (a) a free online assessment tool that evaluates your debt situation, (b) a marketplace where you can compare debt relief providers, and (c) lead generation services for our partner providers.
+              Our Service includes: (a) a free online assessment tool that evaluates your debt situation, (b) a marketplace where you can compare debt relief providers, (c) optional consumer tools such as credit-dispute letter drafting, mailing fulfillment, subscriptions, and reminders, and (d) software and advertising services for business customers.
             </p>
           </section>
 
@@ -54,7 +54,7 @@ export default function TermsPage() {
           <section>
             <h2 className="text-2xl font-bold text-black dark:text-white mb-3">5. TCPA Consent & Communications</h2>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              By completing the assessment and providing your contact information, you expressly consent to be contacted by Settle In Peace and its partner debt relief providers via phone calls, text messages (SMS), and email regarding your debt relief options. This consent constitutes a TCPA-compliant opt-in under the Telephone Consumer Protection Act.
+              If you separately check the consent box in the assessment, you expressly consent to be contacted by Settle In Peace and its partner debt relief providers via phone calls, text messages (SMS), and email regarding your debt relief options, including through automated technology where disclosed. The exact consent language and version shown at the time are stored with your assessment record.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
               You understand that: (a) standard message and data rates may apply, (b) you may receive automated calls or pre-recorded messages, (c) you are not required to provide this consent as a condition of purchasing any goods or services, and (d) you may opt out at any time by replying &quot;STOP&quot; to text messages, clicking &quot;unsubscribe&quot; in emails, or contacting us directly.
@@ -67,7 +67,7 @@ export default function TermsPage() {
               The debt relief providers in our marketplace are independent third parties. We do not control their services, fees, or practices. Any engagement with a provider is solely between you and that provider. We are not a party to any agreement between you and a provider.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
-              We screen providers based on state licensing, BBB ratings, and industry memberships (AFCC, IAPDA). However, we do not guarantee the performance, results, or conduct of any provider. You should independently evaluate any provider before engaging their services.
+              Provider profiles may use provider-reported or publicly available information. We do not verify every provider claim, license, result, or piece of feedback, and we do not guarantee the performance, results, or conduct of any provider. You should independently evaluate licensing, fees, complaint history, and contract terms before engaging any provider.
             </p>
           </section>
 
@@ -84,6 +84,15 @@ export default function TermsPage() {
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
               <strong>Dispute resolution for DaaS Customers.</strong> Any dispute between Settle In Peace, Inc. and a DaaS Customer arising out of or relating to the DaaS subscription shall be resolved by binding individual arbitration administered by the American Arbitration Association under its Commercial Arbitration Rules, seated in Delaware. The parties waive any right to participate in a class action, class arbitration, or other representative proceeding, and waive trial by jury, to the fullest extent permitted by law. This clause applies to business Customers only and does not affect consumers&apos; rights under the remainder of these Terms.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-black dark:text-white mb-3">6B. Paid Features, Cancellation & Refunds</h2>
+            <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Some optional features require payment, including the one-time priority-match fee, Sprint Mail fulfillment, Settle Pro subscriptions, SMS deadline alerts, SI credits, and business subscriptions. Prices, billing frequency, and any metered usage are disclosed before checkout. Subscriptions may be canceled as described in our{' '}
+              <Link href="/refund" className="text-blue-600 hover:underline">Cancellation &amp; Refund Policy</Link>.
+              Provider agreements and provider fees are separate contracts between you and the third-party provider.
             </p>
           </section>
 
@@ -141,7 +150,7 @@ export default function TermsPage() {
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
               If you have questions about these Terms, please contact us at:<br />
               Email: <a href="mailto:legal@settleinpeace.com" className="text-blue-600 hover:underline">legal@settleinpeace.com</a><br />
-              Mail: Settle In Peace, Inc., [Business Address]
+              Mail: use the email above until a published business mailing address is added.
             </p>
           </section>
         </div>

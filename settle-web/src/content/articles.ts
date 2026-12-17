@@ -457,7 +457,7 @@ export const articles: Article[] = [
       { type: 'h2', text: 'The safe way to find debt relief' },
       {
         type: 'p',
-        text: 'The reason we built Settle In Peace is to make this easier. We list providers, show their fees and track record, and let you compare them side by side — no pressure, no upfront costs, no robocalls. Take the free assessment to see your options from providers that meet our standards.',
+        text: 'The reason we built Settle In Peace is to make this easier. You can take a free assessment, compare independent provider options when partners are available, and review fees and contract terms before choosing. We do not charge you upfront for the assessment, and you should independently verify any provider before enrolling.',
       },
     ],
   },
@@ -1117,7 +1117,7 @@ export const articles: Article[] = [
       },
       {
         "type": "p",
-        "text": "You can compare vetted debt-relief options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to find the solution that best fits your needs."
+        "text": "You can compare independent debt-relief options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to find the solution that best fits your needs."
       }
     ],
   },
@@ -1191,7 +1191,7 @@ export const articles: Article[] = [
       },
       {
         "type": "p",
-        "text": "If you're unsure which debt relief option is best for you, visit settleinpeace.com/compare to find vetted solutions or take the free assessment at settleinpeace.com/assessment to get personalized recommendations."
+        "text": "If you're unsure which debt relief option is best for you, visit settleinpeace.com/compare to compare independent solutions or take the free assessment at settleinpeace.com/assessment to get personalized recommendations."
       }
     ],
   },
@@ -1260,7 +1260,7 @@ export const articles: Article[] = [
       },
       {
         "type": "p",
-        "text": "If you're dealing with debt relief, consider comparing vetted options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to find the best solution for your situation."
+        "text": "If you're dealing with debt relief, consider comparing independent options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to find the best solution for your situation."
       }
     ],
   },
@@ -1324,7 +1324,7 @@ export const articles: Article[] = [
       },
       {
         "type": "p",
-        "text": "You can compare vetted debt relief options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to find the best solution for your situation."
+        "text": "You can compare independent debt relief options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to find the best solution for your situation."
       }
     ],
   },
@@ -1403,7 +1403,7 @@ export const articles: Article[] = [
       },
       {
         "type": "p",
-        "text": "You can compare vetted debt relief options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to determine the best path forward for your financial situation."
+        "text": "You can compare independent debt relief options at settleinpeace.com/compare or take the free assessment at settleinpeace.com/assessment to determine the best path forward for your financial situation."
       }
     ],
   },

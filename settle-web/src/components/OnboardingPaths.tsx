@@ -17,7 +17,7 @@ export default function OnboardingPaths() {
         <div className="rounded-xl border-2 border-emerald-300 p-5 dark:border-emerald-800">
           <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">Monitored path — everything automated</p>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
-            <li>3-bureau credit monitoring through our partner MyFreeScoreNow — <strong>$1 trial, then $29.90/mo, billed by them</strong></li>
+            <li>3-bureau credit monitoring through our partner MyFreeScoreNow — <strong>plans from $29.90/mo, billed by them</strong></li>
             <li><strong>Settle Pro included at no extra charge</strong> — round 2+ escalation letters, unlimited letter analysis</li>
             <li>Fresh reports monthly — the software tracks what your disputes actually changed and plans the next round</li>
             <li>Score tracking, new-account and inquiry alerts while your disputes run</li>
@@ -30,7 +30,7 @@ export default function OnboardingPaths() {
             href="/dashboard/credit/enroll"
             className="mt-4 inline-block rounded-lg bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
           >
-            Enroll in monitoring — $1 trial →
+            Enroll in monitoring →
           </Link>
         </div>
 

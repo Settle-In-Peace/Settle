@@ -38,9 +38,10 @@ export default function RefundPage() {
               .
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
-              <strong>Our assessment tool, provider comparisons, and marketplace are free for
-              consumers.</strong> We are compensated by partner providers — never by charging you
-              for access to the marketplace itself.
+              <strong>Our assessment tool and provider comparisons are free for consumers.</strong>{' '}
+              Optional purchases — such as a one-time priority-match fee, Sprint Mail, Settle Pro,
+              or SMS deadline alerts — are disclosed before checkout. We may also receive compensation
+              from partner providers.
             </p>
           </section>
 

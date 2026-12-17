@@ -12,8 +12,8 @@ import Link from 'next/link';
  * crawlers can identify the disclosures.
  *
  * Usage:
- *   <ComplianceDisclosure />                       // collapsible, closed by default
- *   <ComplianceDisclosure defaultOpen />           // open by default
+ *   <ComplianceDisclosure />                       // collapsible, open by default
+ *   <ComplianceDisclosure defaultOpen={false} />   // collapsible, closed by default
  *   <ComplianceDisclosure variant="inline" />      // always-expanded inline block
  */
 
@@ -27,7 +27,7 @@ export const CFPB_DISCLOSURES: string[] = [
 ];
 
 interface ComplianceDisclosureProps {
-  /** Start expanded (default: false) */
+  /** Start expanded (default: true) */
   defaultOpen?: boolean;
   /** "collapsible" (default) or "inline" (always visible) */
   variant?: 'collapsible' | 'inline';
@@ -38,7 +38,7 @@ interface ComplianceDisclosureProps {
 }
 
 export default function ComplianceDisclosure({
-  defaultOpen = false,
+  defaultOpen = true,
   variant = 'collapsible',
   title = 'Important Disclosures',
   className = '',

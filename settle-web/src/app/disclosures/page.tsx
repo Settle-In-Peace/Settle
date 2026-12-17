@@ -91,8 +91,10 @@ export default function DisclosuresPage() {
               account, take our assessment, or compare providers on our platform. If you choose to
               contact a matched provider directly through Settle In Peace, we charge a one-time{' '}
               <strong>priority-match fee</strong> (currently $19). The exact amount is disclosed to
-              you at the point of purchase, before any payment is collected. All other compensation
-              we receive comes from partner providers, not from consumers.
+              you at the point of purchase, before any payment is collected. Optional consumer-paid
+              services — including Sprint Mail mailing, Settle Pro, and SMS deadline alerts — are
+              separate purchases with prices disclosed before checkout. Partner-provider compensation
+              is separate from those optional consumer purchases.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
               <strong>Provider fees:</strong> The debt relief providers in our marketplace typically
@@ -338,16 +340,15 @@ export default function DisclosuresPage() {
               This compensation may affect which providers are featured on our marketplace and the
               order in which they appear. Providers who pay for a &quot;Marketplace Seat&quot; or
               &quot;Enterprise&quot; subscription receive priority placement and enhanced
-              visibility. However, all providers in our marketplace must meet our baseline vetting
-              criteria, including state licensing verification, BBB rating review, and industry
-              memberships (AFCC, IAPDA).
+              visibility. Provider profiles may use provider-reported or publicly available information;
+              we do not verify every licensing, ratings, membership, savings, or outcome claim. Independently
+              verify any provider before enrolling.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
-              <strong>Other than the one-time priority-match fee described in Section 3, we do not
-              receive any compensation from consumers.</strong> Our assessment is free, and we do
-              not sell consumer data to data brokers. Consumer contact information
-              is shared with partner providers only when the consumer provides explicit consent
-              (TCPA opt-in) during the assessment process.
+              <strong>We may also charge consumers for optional services described in Section 3.</strong>{' '}
+              Our assessment and comparison tools are free, and we do not sell consumer data to data brokers.
+              Consumer contact information is shared with partner providers only when the consumer provides
+              explicit consent (TCPA opt-in) during the assessment process.
             </p>
           </section>
 

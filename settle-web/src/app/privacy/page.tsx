@@ -12,7 +12,7 @@ export default function PrivacyPage() {
       <div className="max-w-3xl mx-auto px-4 py-16">
         <Link href="/" className="text-blue-600 hover:underline text-sm mb-8 inline-block">← Back to home</Link>
         <h1 className="text-4xl font-black text-black dark:text-white mb-2">Privacy Policy</h1>
-        <p className="text-zinc-500 mb-12">Last updated: July 7, 2026</p>
+        <p className="text-zinc-500 mb-12">Last updated: December 17, 2026</p>
 
         <div className="prose prose-zinc dark:prose-invert max-w-none space-y-8">
           <section>
@@ -39,7 +39,7 @@ export default function PrivacyPage() {
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3 mb-3"><strong>Information collected automatically:</strong></p>
             <ul className="list-disc pl-6 space-y-2 text-zinc-600 dark:text-zinc-400">
               <li><strong>Usage data:</strong> IP address, browser type, device information, pages visited, and referring URLs</li>
-              <li><strong>Cookies and tracking:</strong> Session cookies for authentication and analytics cookies for understanding Service usage</li>
+              <li><strong>Cookies and browser storage:</strong> Authentication/session data, browser storage, and analytics or advertising measurement technologies when those tags are enabled</li>
               <li><strong>Source tracking:</strong> UTM parameters, referral source, and marketing campaign data</li>
             </ul>
           </section>
@@ -62,16 +62,16 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-bold text-black dark:text-white mb-3">4. How We Share Your Information</h2>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
-              <strong>With partner providers:</strong> When you complete the assessment and provide TCPA consent, we share your contact information and assessment data with matched debt relief providers so they can contact you with personalized offers. We only share your information with providers who are licensed in your state and meet our vetting criteria.
+              <strong>With partner providers:</strong> When you complete the assessment and provide TCPA consent, we share your contact information and assessment data with matched debt relief providers so they can contact you with personalized offers. Matching may use state availability and provider-reported criteria, but we do not verify every provider claim, license, or result. You should independently confirm a provider&apos;s licensing and terms before enrolling.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
               <strong>With service partners:</strong> When a form on this site asks for your consent, we may share the information you submit with service partners relevant to your request, consistent with the consent language displayed on that form.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
-              <strong>Credit bureaus and furnishers:</strong> In the self-service dispute workflow, letters are generated for you to review and send yourself. We do not transmit those letters to Equifax, Experian, TransUnion, creditors, or collectors unless a future optional mail feature is explicitly enabled and you direct that shipment.
+              <strong>Credit bureaus and furnishers:</strong> In the self-service dispute workflow, letters are generated for you to review and send yourself. We do not transmit those letters to Equifax, Experian, TransUnion, creditors, or collectors unless you explicitly choose an optional mail-fulfillment service and direct that shipment.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
-              <strong>Service providers:</strong> We use third-party services to operate our platform, including hosting (Railway, Render), email delivery (Resend), and analytics. These providers have access to your information only to perform services on our behalf and are obligated to protect your data.
+              <strong>Service providers:</strong> We use third-party services to operate our platform, including cloud hosting and content delivery (Oracle Cloud and Cloudflare), database hosting (Supabase), payment processing (Stripe), email delivery (Resend), SMS delivery (Telnyx), optional phone-verification services (Firebase), and analytics or advertising measurement when those tags are enabled. These providers have access to your information only to perform services on our behalf and are obligated to protect your data.
             </p>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">
               <strong>Legal compliance:</strong> We may disclose your information when required by law, court order, or government regulation, or to protect our legal rights.
@@ -84,7 +84,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-bold text-black dark:text-white mb-3">5. Data Security</h2>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              We implement industry-standard security measures to protect your information, including: 256-bit SSL/TLS encryption for all data in transit, hashed passwords using bcrypt, secure database hosting with access controls, and regular security reviews. However, no method of transmission over the Internet or electronic storage is 100% secure. While we strive to protect your information, we cannot guarantee absolute security.
+              We use reasonable administrative, technical, and organizational safeguards designed to protect your information, including encryption in transit, hashed passwords, access controls, and periodic security reviews. However, no method of transmission over the Internet or electronic storage is completely secure, and we cannot guarantee absolute security.
             </p>
           </section>
 
@@ -114,7 +114,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="text-2xl font-bold text-black dark:text-white mb-3">8. California Privacy Rights (CCPA/CPRA)</h2>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              If you are a California resident, you have additional rights under the California Consumer Privacy Act (CCPA) and California Privacy Rights Act (CPRA), including the right to know what personal information is collected, the right to delete personal information, the right to opt-out of the sale of personal information, and the right to non-discrimination. We do not sell personal information as defined by the CCPA. For California-specific requests, contact us at <a href="mailto:privacy@settleinpeace.com" className="text-blue-600 hover:underline">privacy@settleinpeace.com</a>.
+              If you are a California resident, you have additional rights under the California Consumer Privacy Act (CCPA) and California Privacy Rights Act (CPRA), including the right to know what personal information is collected, the right to delete personal information, the right to opt-out of the sale of personal information, and the right to non-discrimination. Because we may receive compensation in connection with provider matching, some privacy laws may treat certain provider referrals as a &quot;sale&quot; or &quot;sharing&quot; of personal information even though we do not sell data to data brokers. You may opt out of future provider sharing by contacting us before or promptly after submitting an assessment; we cannot undo disclosures already made with your consent. For California-specific requests, contact us at <a href="mailto:privacy@settleinpeace.com" className="text-blue-600 hover:underline">privacy@settleinpeace.com</a>.
             </p>
           </section>
 
@@ -130,8 +130,8 @@ export default function PrivacyPage() {
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3">We use the following types of cookies:</p>
             <ul className="list-disc pl-6 space-y-2 text-zinc-600 dark:text-zinc-400">
               <li><strong>Essential cookies:</strong> Required for authentication and core functionality</li>
-              <li><strong>Analytics cookies:</strong> Help us understand how visitors use our Service</li>
-              <li><strong>Marketing cookies:</strong> Used to track the effectiveness of our marketing campaigns</li>
+              <li><strong>Analytics technologies:</strong> Help us understand how visitors use our Service when measurement tags are enabled</li>
+              <li><strong>Marketing measurement technologies:</strong> Used to measure the effectiveness of our marketing campaigns when advertising tags are enabled</li>
             </ul>
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed mt-3">
               Analytics &amp; advertising: we may use cookie-based measurement tools (such as Google Ads and Microsoft Advertising UET) to measure the effectiveness of our advertising when those tags are enabled. You can control cookies through your browser settings. Disabling essential cookies may affect Service functionality.
@@ -157,8 +157,7 @@ export default function PrivacyPage() {
             <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed">
               If you have questions about this Privacy Policy or our data practices, please contact us at:<br /><br />
               Email: <a href="mailto:privacy@settleinpeace.com" className="text-blue-600 hover:underline">privacy@settleinpeace.com</a><br />
-              Mail: Settle In Peace, Inc., [Business Address]<br />
-              Phone: [Business Phone]
+              Mail/phone: use the email above until a published business mailing address and phone number are added.
             </p>
           </section>
         </div>

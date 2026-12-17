@@ -8,7 +8,7 @@ export const revalidate = 3600;
 export const metadata: Metadata = {
   title: 'Provider Marketplace | Settle In Peace',
   description:
-    'Browse the Settle In Peace provider marketplace. Real partner providers appear here as they enroll — showcase profiles below preview the partners joining soon.',
+    'Browse the Settle In Peace provider marketplace. Independent partner providers appear here as they enroll.',
   alternates: { canonical: '/marketplace' },
 };
 
@@ -29,122 +29,13 @@ interface PublicProvider {
 }
 
 async function getActiveProviders(): Promise<PublicProvider[]> {
-  try {
-    const res = await fetch(`${API_URL}/providers`, {
-      next: { revalidate: 3600 },
-    });
-    if (!res.ok) return [];
-    const data = await res.json();
-    return Array.isArray(data) ? data : data?.items ?? [];
-  } catch {
-    return [];
-  }
+  const res = await fetch(`${API_URL}/providers`, {
+    next: { revalidate: 3600 },
+  });
+  if (!res.ok) throw new Error(`Provider marketplace lookup failed with ${res.status}`);
+  const data = await res.json();
+  return Array.isArray(data) ? data : data?.items ?? [];
 }
-
-/**
- * SHOWCASE demo profiles — honest placeholders, NOT real providers.
- * They preview the partner types joining the marketplace while real
- * enrollment ramps. Every card is badged "Showcase partner — coming soon"
- * and has no contact or purchase action.
- */
-const SHOWCASE_PARTNERS: {
-  name: string;
-  hq: string;
-  services: string[];
-  states: string[];
-  blurb: string;
-  specialty?: string;
-}[] = [
-  {
-    name: 'ClearPath Debt Relief',
-    hq: 'Austin, TX',
-    services: ['Debt settlement'],
-    states: ['TX', 'AZ', 'NM', 'CO'],
-    blurb: 'Settlement programs for $10K+ unsecured debt with a single monthly program deposit.',
-    specialty: 'Credit card debt',
-  },
-  {
-    name: 'Beacon Settlement Group',
-    hq: 'Tampa, FL',
-    services: ['Debt settlement', 'Credit counseling referral'],
-    states: ['FL', 'GA', 'AL', 'SC'],
-    blurb: 'Southeast-focused negotiators; free consultation before any enrollment.',
-    specialty: 'Medical debt',
-  },
-  {
-    name: 'Summit Financial Resolution',
-    hq: 'Denver, CO',
-    services: ['Debt consolidation'],
-    states: ['CO', 'UT', 'WY', 'MT'],
-    blurb: 'Consolidation-first approach — settlement only when consolidation can\u2019t work.',
-  },
-  {
-    name: 'Harbor Point Advisors',
-    hq: 'San Diego, CA',
-    services: ['Debt settlement'],
-    states: ['CA', 'NV', 'AZ'],
-    blurb: 'Bilingual (EN/ES) enrollment teams for West Coast consumers.',
-    specialty: 'Personal loans',
-  },
-  {
-    name: 'Bluegrass Debt Solutions',
-    hq: 'Louisville, KY',
-    services: ['Debt settlement'],
-    states: ['KY', 'TN', 'IN', 'OH'],
-    blurb: 'Small-team settlement firm emphasizing quarterly progress reviews.',
-  },
-  {
-    name: 'Cornerstone Relief Partners',
-    hq: 'Columbus, OH',
-    services: ['Debt consolidation', 'Credit repair'],
-    states: ['OH', 'MI', 'PA', 'WV'],
-    blurb: 'Pairs consolidation plans with credit-rebuild coaching.',
-  },
-  {
-    name: 'Cascade Debt Negotiation',
-    hq: 'Portland, OR',
-    services: ['Debt settlement'],
-    states: ['OR', 'WA', 'ID'],
-    blurb: 'Pacific-Northwest negotiators; transparent fee schedule published up front.',
-  },
-  {
-    name: 'Prairie State Resolution',
-    hq: 'Kansas City, MO',
-    services: ['Debt settlement'],
-    states: ['MO', 'KS', 'NE', 'IA'],
-    blurb: 'Midwest coverage with evening/weekend consultation hours.',
-  },
-  {
-    name: 'Palmetto Debt Care',
-    hq: 'Charleston, SC',
-    services: ['Credit counseling'],
-    states: ['SC', 'NC', 'GA'],
-    blurb: 'Nonprofit-style counseling and DMP alternatives before settlement.',
-  },
-  {
-    name: 'Lone Star Settlement Co.',
-    hq: 'Dallas, TX',
-    services: ['Debt settlement'],
-    states: ['TX', 'OK', 'LA', 'AR'],
-    blurb: 'High-volume settlement desk for $15K+ unsecured balances.',
-    specialty: 'Collections accounts',
-  },
-  {
-    name: 'Granite Relief Services',
-    hq: 'Concord, NH',
-    services: ['Debt consolidation'],
-    states: ['NH', 'ME', 'VT', 'MA'],
-    blurb: 'New-England consolidators with a no-jargon enrollment process.',
-  },
-  {
-    name: 'Sierra Debt Advocacy',
-    hq: 'Reno, NV',
-    services: ['Debt settlement', 'Bankruptcy referral'],
-    states: ['NV', 'CA', 'UT'],
-    blurb: 'Routes consumers to settlement or attorney referral based on fit.',
-    specialty: 'BK-vs-settlement triage',
-  },
-];
 
 const SERVICE_LABEL: Record<string, string> = {
   debt_settlement: 'Debt settlement',
@@ -202,6 +93,9 @@ export default async function MarketplacePage() {
                 {p.description && (
                   <p className="mt-3 text-sm text-slate-600">{p.description}</p>
                 )}
+                <p className="mt-3 text-xs leading-5 text-slate-500">
+                  Independent provider. Profile details, credentials, and ratings may be provider-reported or publicly sourced and are not guaranteed — verify licensing, fees, complaints, and contract terms before enrolling.
+                </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {(p.serviceTypes ?? []).map((s) => (
                     <span
@@ -218,7 +112,7 @@ export default async function MarketplacePage() {
                   )}
                   {p.isIapdaMember && (
                     <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs text-emerald-700">
-                      IAPDA certified
+                      IAPDA member
                     </span>
                   )}
                 </div>
@@ -234,57 +128,14 @@ export default async function MarketplacePage() {
         </section>
       )}
 
-      {/* Showcase — honest demo profiles */}
-      <section className="mt-12">
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
-          <h2 className="text-lg font-bold text-amber-900">
-            Showcase partners — coming soon
-          </h2>
-          <p className="mt-1 text-sm text-amber-800">
-            The marketplace is enrolling providers now. The profiles below are
-            <span className="font-semibold"> demo listings</span> that preview
-            the kinds of partners joining — they are not real companies yet and
-            cannot be contacted or hired. Enrolled partners appear above as
-            they go live.
+      {providers.length === 0 && (
+        <section className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center">
+          <h2 className="text-lg font-bold text-slate-900">Provider enrollment is in progress</h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-600">
+            No debt-settlement providers are enrolled in the marketplace yet. We do not use demo companies or placeholder partner listings — only real providers appear here after enrollment and review.
           </p>
-        </div>
-
-        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {SHOWCASE_PARTNERS.map((p) => (
-            <div
-              key={p.name}
-              className="relative rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5"
-            >
-              <span className="absolute right-4 top-4 rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800">
-                Showcase
-              </span>
-              <h3 className="pr-20 text-base font-semibold text-slate-800">{p.name}</h3>
-              <p className="mt-0.5 text-xs text-slate-500">{p.hq}</p>
-              <p className="mt-2 text-sm text-slate-600">{p.blurb}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {p.services.map((s) => (
-                  <span
-                    key={s}
-                    className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs text-slate-600"
-                  >
-                    {s}
-                  </span>
-                ))}
-              </div>
-              <p className="mt-3 text-xs text-slate-500">
-                States served: {p.states.join(' · ')}
-                {p.specialty ? ` — ${p.specialty}` : ''}
-              </p>
-              <button
-                disabled
-                className="mt-4 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-400"
-              >
-                Not yet available
-              </button>
-            </div>
-          ))}
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* CTAs */}
       <div className="mt-14 grid gap-4 md:grid-cols-2">
