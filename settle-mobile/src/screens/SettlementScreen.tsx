@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -89,19 +89,26 @@ export default function SettlementScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    async function fetchOverview() {
-      try {
-        const response = await api.get<Overview>('/crm/portal/me/overview');
-        setData(response.data || {});
-      } catch (err: any) {
-        setError(err?.response?.data?.message || err?.message || 'Failed to load program');
-      } finally {
-        setLoading(false);
+  const fetchOverview = useCallback(async () => {
+    setError('');
+    try {
+      const response = await api.get<Overview>('/crm/portal/me/overview');
+      setData(response.data || {});
+    } catch (err: any) {
+      if (err?.response?.status === 404) {
+        // A real 404 is the only response that means the account is not enrolled.
+        setData({});
+      } else {
+        setError('We could not load your settlement program. Check your connection and try again.');
       }
+    } finally {
+      setLoading(false);
     }
-    fetchOverview();
   }, []);
+
+  useEffect(() => {
+    void fetchOverview();
+  }, [fetchOverview]);
 
   if (loading) {
     return (
@@ -112,6 +119,26 @@ export default function SettlementScreen() {
   }
 
   const enrollment = data?.enrollment;
+
+  if (!enrollment && error) {
+    return (
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <Card>
+          <Text style={styles.ctaTitle}>Settlement program unavailable</Text>
+          <Text style={styles.body}>{error}</Text>
+          <View style={{ marginTop: 16 }}>
+            <Button
+              title="Try again"
+              onPress={() => {
+                setLoading(true);
+                void fetchOverview();
+              }}
+            />
+          </View>
+        </Card>
+      </ScrollView>
+    );
+  }
 
   if (!enrollment) {
     return (

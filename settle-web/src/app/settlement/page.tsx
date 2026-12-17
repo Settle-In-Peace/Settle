@@ -100,13 +100,13 @@ export default function SettlementPage() {
       router.push('/login');
       return;
     }
+    setError('');
     try {
       const apiCall = getAuthenticatedApi();
 
-      // Try to fetch enrollment data — if no enrollment, we show the CTA page.
-      // /crm/portal/me/overview resolves the caller's CRM client record from
-      // the JWT (consumers don't know their crm_clients.id, and the old
-      // user.id-based call was both wrong and admin-gated — it always 403'd).
+      // Try to fetch enrollment data — only an actual 404 means "no enrollment".
+      // Network/5xx failures must surface as load failures rather than
+      // masquerading as a not-enrolled state.
       try {
         const overview = await apiCall<PortalOverview>(`/crm/portal/me/overview`, { method: 'GET' });
         if (overview?.enrollment) {
@@ -124,11 +124,15 @@ export default function SettlementPage() {
         if (overview?.documents) {
           setDocuments(overview.documents);
         }
-      } catch {
-        // No enrollment found — show educational CTA page
+      } catch (err) {
+        if ((err as { status?: number }).status === 404) {
+          // No enrollment found — show educational CTA page
+        } else {
+          throw err;
+        }
       }
     } catch {
-      setError('Failed to load settlement data');
+      setError('We could not load your settlement program. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -147,6 +151,27 @@ export default function SettlementPage() {
     return (
       <div className="flex items-center justify-center min-h-screen bg-zinc-50 dark:bg-black">
         <div className="text-zinc-600 dark:text-zinc-400">Loading...</div>
+      </div>
+    );
+  }
+
+  // A failed load must not masquerade as a not-enrolled account.
+  if (!enrollment && error) {
+    return (
+      <div className="min-h-screen bg-zinc-50 dark:bg-black flex items-center justify-center px-4">
+        <div className="max-w-md w-full bg-white dark:bg-zinc-900 rounded-2xl shadow-md p-8 text-center">
+          <h1 className="text-2xl font-bold text-black dark:text-white mb-3">Settlement program unavailable</h1>
+          <p className="text-zinc-600 dark:text-zinc-400 mb-6">{error}</p>
+          <button
+            onClick={() => {
+              setLoading(true);
+              void fetchPortalData();
+            }}
+            className="px-5 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700"
+          >
+            Try again
+          </button>
+        </div>
       </div>
     );
   }
