@@ -104,6 +104,8 @@ export interface RegisterData {
   firstName?: string;
   lastName?: string;
   phone: string;
+  tosAccepted?: boolean;
+  tosConsentVersion?: string;
 }
 
 export async function register(data: RegisterData): Promise<AuthResponse> {
@@ -111,7 +113,9 @@ export async function register(data: RegisterData): Promise<AuthResponse> {
     ...data,
   };
   if (data.name && !data.firstName && !data.lastName) {
-    payload.firstName = data.name;
+    const [firstName, ...rest] = data.name.trim().split(/\s+/);
+    payload.firstName = firstName;
+    if (rest.length) payload.lastName = rest.join(' ');
   }
   const response = await api.post<AuthResponse>('/auth/register', payload);
   const result = response.data;

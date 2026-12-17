@@ -310,6 +310,10 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto, meta?: { ipAddress?: string; userAgent?: string }) {
+    if (registerDto.tosAccepted !== true || !registerDto.tosConsentVersion?.trim()) {
+      throw new BadRequestException('You must agree to the Terms of Service and Privacy Policy to create an account.');
+    }
+
     if (!this.isPasswordComplex(registerDto.password)) {
       throw new BadRequestException(
         'Password must be at least 8 characters and include uppercase, lowercase, number, and special character.',

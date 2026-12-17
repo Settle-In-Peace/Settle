@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, KeyboardAvoidingView, Platform, Pressable, Linking } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../navigation/AppNavigator';
 import { Input } from '../components/Input';
@@ -22,6 +22,8 @@ function isValidPhoneInput(value: string): boolean {
   return /^1\d{10}$/.test(digits) || /^[2-9]\d{9}$/.test(digits);
 }
 
+const TOS_CONSENT_VERSION = 'register-v1';
+
 export default function RegisterScreen({ navigation, setUser }: RegisterScreenProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -36,6 +38,7 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
   const [code, setCode] = useState('');
   const [pendingPasskey, setPendingPasskey] = useState(false);
   const [notice, setNotice] = useState('');
+  const [tosConsent, setTosConsent] = useState(false);
   // Resend cooldown — each tap fires a real email, so pace it.
   const RESEND_COOLDOWN_S = 45;
   const [resendIn, setResendIn] = useState(0);
@@ -52,9 +55,13 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
       setError('Enter a valid phone number with country code (for example +1 555 123 4567).');
       return;
     }
+    if (!tosConsent) {
+      setError('Please agree to the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
     setLoading(true);
     try {
-      const response = await register({ email, password, name, phone });
+      const response = await register({ email, password, name, phone, tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION });
       if (response.success) {
         setPendingPasskey(wantPasskey);
         setAwaitingCode(true);
@@ -170,6 +177,19 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
         <Input label="Phone (required)" placeholder="+1 555 123 4567" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         <Input label="Password" placeholder="8+ chars, upper, lower, number, symbol" value={password} onChangeText={setPassword} secureTextEntry />
 
+        <Pressable style={styles.consentRow} onPress={() => setTosConsent((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: tosConsent }}>
+          <View style={[styles.checkbox, tosConsent && styles.checkboxOn]}>
+            {tosConsent ? <Text style={styles.checkboxMark}>✓</Text> : null}
+          </View>
+          <Text style={styles.consentText}>
+            I agree to the{' '}
+            <Text style={styles.consentLink} onPress={() => Linking.openURL('https://settleinpeace.com/terms')}>Terms of Service</Text>
+            {' '}and{' '}
+            <Text style={styles.consentLink} onPress={() => Linking.openURL('https://settleinpeace.com/privacy-app')}>Privacy Policy</Text>
+            .
+          </Text>
+        </Pressable>
+
         <Button title={loading ? 'Creating...' : 'Create Account'} onPress={() => handleRegister(false)} disabled={loading || !email || !password || !name || !phone.trim()} />
 
         {isPasskeySupported() && (
@@ -263,6 +283,42 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     marginTop: 8,
+  },
+  consentRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    marginBottom: 16,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+    backgroundColor: colors.card,
+  },
+  checkboxOn: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primary,
+  },
+  checkboxMark: {
+    color: colors.white,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  consentText: {
+    flex: 1,
+    color: colors.textMuted,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  consentLink: {
+    color: colors.primary,
+    fontWeight: '700',
   },
   footer: {
     marginTop: 20,

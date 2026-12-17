@@ -25,6 +25,8 @@ export interface RegisterData {
     password: string;
     name: string;
     phone: string;
+    tosAccepted?: boolean;
+    tosConsentVersion?: string;
 }
 export interface ApiError {
     message: string;

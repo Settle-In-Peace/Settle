@@ -145,6 +145,8 @@ describe('AuthService', () => {
           phone: '+15551234567',
           firstName: 'New',
           lastName: 'User',
+          tosAccepted: true,
+          tosConsentVersion: 'register-v1',
         };
 
         const result = await service.register(dto);
@@ -162,9 +164,38 @@ describe('AuthService', () => {
           email: 'dup@test.com',
           password: 'StrongP@ss1',
           phone: '+15551234567',
+          tosAccepted: true,
+          tosConsentVersion: 'register-v1',
         };
 
         await expect(service.register(dto)).rejects.toThrow(UnauthorizedException);
+      });
+
+      it('rejects registration without Terms of Service assent', async () => {
+        usersRepository.findOne.mockResolvedValue(null);
+
+        const dto: RegisterDto = {
+          email: 'no-consent@test.com',
+          password: 'StrongP@ss1',
+          phone: '+15551234567',
+        };
+
+        await expect(service.register(dto)).rejects.toThrow(BadRequestException);
+        expect(usersRepository.save).not.toHaveBeenCalled();
+      });
+
+      it('rejects registration without a Terms of Service version', async () => {
+        usersRepository.findOne.mockResolvedValue(null);
+
+        const dto: RegisterDto = {
+          email: 'no-consent-version@test.com',
+          password: 'StrongP@ss1',
+          phone: '+15551234567',
+          tosAccepted: true,
+        };
+
+        await expect(service.register(dto)).rejects.toThrow(BadRequestException);
+        expect(usersRepository.save).not.toHaveBeenCalled();
       });
 
       it('rejects registration without a phone number', async () => {
@@ -186,6 +217,8 @@ describe('AuthService', () => {
           email: 'bad-phone@test.com',
           password: 'StrongP@ss1',
           phone: '12345',
+          tosAccepted: true,
+          tosConsentVersion: 'register-v1',
         };
 
         await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -202,6 +235,8 @@ describe('AuthService', () => {
           email: 'phone@test.com',
           password: 'StrongP@ss1',
           phone: '(555) 123-4567',
+          tosAccepted: true,
+          tosConsentVersion: 'register-v1',
         });
 
         expect(result.success).toBe(true);
@@ -329,6 +364,8 @@ describe('AuthService', () => {
         email: 'pw1@test.com',
         password: 'alllowercase1!',
         phone: '+15551234567',
+        tosAccepted: true,
+        tosConsentVersion: 'register-v1',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -341,6 +378,8 @@ describe('AuthService', () => {
         email: 'pw2@test.com',
         password: 'ALLUPPERCASE1!',
         phone: '+15551234567',
+        tosAccepted: true,
+        tosConsentVersion: 'register-v1',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -353,6 +392,8 @@ describe('AuthService', () => {
         email: 'pw3@test.com',
         password: 'NoNumbersHere!',
         phone: '+15551234567',
+        tosAccepted: true,
+        tosConsentVersion: 'register-v1',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -365,6 +406,8 @@ describe('AuthService', () => {
         email: 'pw4@test.com',
         password: 'NoSpecialChar1',
         phone: '+15551234567',
+        tosAccepted: true,
+        tosConsentVersion: 'register-v1',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -377,6 +420,8 @@ describe('AuthService', () => {
         email: 'pw5@test.com',
         password: 'Sh0rt!',
         phone: '+15551234567',
+        tosAccepted: true,
+        tosConsentVersion: 'register-v1',
       };
 
       await expect(service.register(dto)).rejects.toThrow(BadRequestException);
@@ -392,6 +437,8 @@ describe('AuthService', () => {
         email: 'pw6@test.com',
         password: 'Str0ngP@ss!',
         phone: '+15551234567',
+        tosAccepted: true,
+        tosConsentVersion: 'register-v1',
       };
 
       const result = await service.register(dto);
