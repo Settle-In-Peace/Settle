@@ -129,6 +129,27 @@ export class ReferralPartnersController {
     return this.service.adminListReps();
   }
 
+  /** Admin: aggregate referral-program snapshot. */
+  @Get('admin/overview')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  adminOverview() {
+    return this.service.adminOverview();
+  }
+
+  /** Admin: list every partner with referral counts. */
+  @Get('admin/partners')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  adminPartners() {
+    return this.service.adminListPartners();
+  }
+
+  /** Admin: commission ledger joined with rep and partner context. */
+  @Get('admin/commissions')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  adminCommissions() {
+    return this.service.adminListCommissions();
+  }
+
   @Get('me')
   @UseGuards(JwtAuthGuard)
   me(@Request() req) {

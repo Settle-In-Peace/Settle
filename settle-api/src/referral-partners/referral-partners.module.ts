@@ -10,9 +10,11 @@ import { ReferralPartnersService } from './referral-partners.service';
 import { ReferralPartnersController } from './referral-partners.controller';
 import { EmailModule } from '../email/email.module';
 import { User } from '../entities/user.entity';
+import { ConsumerReferralCode } from '../consumer-referrals/entities/consumer-referral-code.entity';
+import { ConsumerReferral } from '../consumer-referrals/entities/consumer-referral.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ReferralPartner, Referral, ReferralMilestone, SalesRep, RepCommission, User]), EmailModule],
+  imports: [TypeOrmModule.forFeature([ReferralPartner, Referral, ReferralMilestone, SalesRep, RepCommission, User, ConsumerReferralCode, ConsumerReferral]), EmailModule],
   providers: [ReferralPartnersService],
   controllers: [ReferralPartnersController, PartnerProgressController],
   exports: [ReferralPartnersService],

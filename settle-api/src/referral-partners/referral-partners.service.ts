@@ -6,7 +6,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { MoreThanOrEqual, Repository } from 'typeorm';
 import { ReferralPartner, PartnerVertical } from './entities/referral-partner.entity';
 import { Referral, ReferralStatus } from './entities/referral.entity';
 import {
@@ -20,6 +20,11 @@ import {
   RepCommissionType,
 } from './entities/rep-commission.entity';
 import { User } from '../entities/user.entity';
+import { ConsumerReferralCode } from '../consumer-referrals/entities/consumer-referral-code.entity';
+import {
+  ConsumerReferral,
+  ConsumerReferralStatus,
+} from '../consumer-referrals/entities/consumer-referral.entity';
 import { EmailService } from '../email/email.service';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I/L/O/0/1 confusion
@@ -61,6 +66,10 @@ export class ReferralPartnersService {
     private readonly commissionsRepo: Repository<RepCommission>,
     @InjectRepository(User)
     private readonly usersRepo: Repository<User>,
+    @InjectRepository(ConsumerReferralCode)
+    private readonly consumerCodesRepo: Repository<ConsumerReferralCode>,
+    @InjectRepository(ConsumerReferral)
+    private readonly consumerReferralsRepo: Repository<ConsumerReferral>,
     private readonly emailService: EmailService,
   ) {}
 
@@ -168,6 +177,167 @@ export class ReferralPartnersService {
         }),
       })),
     );
+  }
+
+  /** Admin aggregate snapshot across partner, consumer, rep, and commission referrals. */
+  async adminOverview() {
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+
+    const [partners, referrals, milestonesThisMonth, totalReps, activeReps, commissions, consumerCodes, consumerReferrals] =
+      await Promise.all([
+        this.partnersRepo.find(),
+        this.referralsRepo.find(),
+        this.milestonesRepo.count({ where: { createdAt: MoreThanOrEqual(monthStart) } }),
+        this.salesRepsRepo.count(),
+        this.salesRepsRepo.count({ where: { active: true } }),
+        this.commissionsRepo.find(),
+        this.consumerCodesRepo.count(),
+        this.consumerReferralsRepo.find(),
+      ]);
+
+    const byVertical: Record<string, { total: number; active: number }> = {};
+    for (const vertical of Object.values(PartnerVertical)) {
+      byVertical[vertical] = { total: 0, active: 0 };
+    }
+    for (const partner of partners) {
+      const key = partner.vertical || PartnerVertical.OTHER;
+      if (!byVertical[key]) byVertical[key] = { total: 0, active: 0 };
+      byVertical[key].total += 1;
+      if (partner.status === 'active') byVertical[key].active += 1;
+    }
+
+    const emptyMoneyBucket = () => ({ count: 0, cents: 0 });
+    const commissionsByStatus: Record<string, { count: number; cents: number }> = {};
+    for (const status of Object.values(RepCommissionStatus)) commissionsByStatus[status] = emptyMoneyBucket();
+    const commissionsByType: Record<
+      string,
+      { count: number; cents: number; pendingCents: number; approvedCents: number; paidCents: number }
+    > = {};
+    for (const type of Object.values(RepCommissionType)) {
+      commissionsByType[type] = {
+        count: 0,
+        cents: 0,
+        pendingCents: 0,
+        approvedCents: 0,
+        paidCents: 0,
+      };
+    }
+
+    for (const commission of commissions) {
+      const cents = Number(commission.amountCents || 0);
+      if (!commissionsByStatus[commission.status]) commissionsByStatus[commission.status] = emptyMoneyBucket();
+      commissionsByStatus[commission.status].count += 1;
+      commissionsByStatus[commission.status].cents += cents;
+
+      if (!commissionsByType[commission.type]) {
+        commissionsByType[commission.type] = {
+          count: 0,
+          cents: 0,
+          pendingCents: 0,
+          approvedCents: 0,
+          paidCents: 0,
+        };
+      }
+      commissionsByType[commission.type].count += 1;
+      commissionsByType[commission.type].cents += cents;
+      if (commission.status === RepCommissionStatus.PENDING) commissionsByType[commission.type].pendingCents += cents;
+      if (commission.status === RepCommissionStatus.APPROVED) commissionsByType[commission.type].approvedCents += cents;
+      if (commission.status === RepCommissionStatus.PAID) commissionsByType[commission.type].paidCents += cents;
+    }
+
+    const signups = consumerReferrals.filter(
+      (row) =>
+        row.referredUserId ||
+        row.status === ConsumerReferralStatus.SIGNED_UP ||
+        row.status === ConsumerReferralStatus.ACTIVATED,
+    ).length;
+    const activations = consumerReferrals.filter(
+      (row) => row.status === ConsumerReferralStatus.ACTIVATED || !!row.activatedAt,
+    ).length;
+
+    return {
+      generatedAt: new Date().toISOString(),
+      partners: {
+        total: partners.length,
+        active: partners.filter((partner) => partner.status === 'active').length,
+        byVertical,
+      },
+      referrals: {
+        total: referrals.length,
+        sharingProgress: referrals.filter((referral) => referral.consentToShare).length,
+      },
+      milestones: {
+        thisMonth: milestonesThisMonth,
+      },
+      salesReps: {
+        total: totalReps,
+        active: activeReps,
+      },
+      commissions: {
+        totalCount: commissions.length,
+        totalCents: commissions.reduce((sum, row) => sum + Number(row.amountCents || 0), 0),
+        byStatus: commissionsByStatus,
+        byType: commissionsByType,
+      },
+      consumerReferrals: {
+        codesIssued: consumerCodes,
+        clicks: consumerReferrals.length,
+        signups,
+        activations,
+      },
+    };
+  }
+
+  /** Admin list of every partner with aggregate referral counts. */
+  async adminListPartners() {
+    const [partners, referrals] = await Promise.all([
+      this.partnersRepo.find({ order: { createdAt: 'DESC' } }),
+      this.referralsRepo.find(),
+    ]);
+    const counts = new Map<string, { total: number; shared: number }>();
+    for (const referral of referrals) {
+      const current = counts.get(referral.partnerId) || { total: 0, shared: 0 };
+      current.total += 1;
+      if (referral.consentToShare) current.shared += 1;
+      counts.set(referral.partnerId, current);
+    }
+    return partners.map((partner) => ({
+      id: partner.id,
+      businessName: partner.businessName,
+      vertical: partner.vertical,
+      referralCode: partner.referralCode,
+      status: partner.status,
+      city: partner.city || null,
+      state: partner.state || null,
+      contactName: partner.contactName || null,
+      recruitingRepCode: partner.recruitingRepCode || null,
+      createdAt: partner.createdAt,
+      referralCount: counts.get(partner.id)?.total || 0,
+      sharedReferralCount: counts.get(partner.id)?.shared || 0,
+    }));
+  }
+
+  /** Admin commission ledger with rep and partner display context joined in. */
+  async adminListCommissions() {
+    const [commissions, reps, partners] = await Promise.all([
+      this.commissionsRepo.find({ order: { createdAt: 'DESC' } }),
+      this.salesRepsRepo.find(),
+      this.partnersRepo.find(),
+    ]);
+    const repById = new Map(reps.map((rep) => [rep.id, rep]));
+    const partnerById = new Map(partners.map((partner) => [partner.id, partner]));
+    return commissions.map((commission) => {
+      const rep = repById.get(commission.repId);
+      const partner = partnerById.get(commission.partnerId);
+      return {
+        ...commission,
+        repCode: rep?.repCode || null,
+        repName: rep?.name || null,
+        partnerBusinessName: partner?.businessName || null,
+      };
+    });
   }
 
   /**

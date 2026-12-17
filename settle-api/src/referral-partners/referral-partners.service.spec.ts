@@ -8,6 +8,8 @@ import { ReferralMilestone, ReferralMilestoneType } from './entities/referral-mi
 import { SalesRep } from './entities/sales-rep.entity';
 import { RepCommission } from './entities/rep-commission.entity';
 import { User } from '../entities/user.entity';
+import { ConsumerReferralCode } from '../consumer-referrals/entities/consumer-referral-code.entity';
+import { ConsumerReferral } from '../consumer-referrals/entities/consumer-referral.entity';
 import { EmailService } from '../email/email.service';
 
 const repo = () => ({
@@ -27,6 +29,8 @@ describe('ReferralPartnersService', () => {
   let salesRepsRepo: ReturnType<typeof repo>;
   let commissionsRepo: ReturnType<typeof repo>;
   let usersRepo: ReturnType<typeof repo>;
+  let consumerCodesRepo: ReturnType<typeof repo>;
+  let consumerReferralsRepo: ReturnType<typeof repo>;
   let emailService: { sendEmail: jest.Mock };
 
   beforeEach(async () => {
@@ -36,6 +40,8 @@ describe('ReferralPartnersService', () => {
     salesRepsRepo = repo();
     commissionsRepo = repo();
     usersRepo = repo();
+    consumerCodesRepo = repo();
+    consumerReferralsRepo = repo();
     emailService = { sendEmail: jest.fn().mockResolvedValue(true) };
     const moduleRef = await Test.createTestingModule({
       providers: [
@@ -46,6 +52,8 @@ describe('ReferralPartnersService', () => {
         { provide: getRepositoryToken(SalesRep), useValue: salesRepsRepo },
         { provide: getRepositoryToken(RepCommission), useValue: commissionsRepo },
         { provide: getRepositoryToken(User), useValue: usersRepo },
+        { provide: getRepositoryToken(ConsumerReferralCode), useValue: consumerCodesRepo },
+        { provide: getRepositoryToken(ConsumerReferral), useValue: consumerReferralsRepo },
         { provide: EmailService, useValue: emailService },
       ],
     }).compile();
@@ -267,5 +275,111 @@ describe('ReferralPartnersService', () => {
     expect(out.consentToShare).toBe(false);
     expect(out.consentRevokedAt).toBeInstanceOf(Date);
     expect(referralsRepo.save).toHaveBeenCalledWith(referral);
+  });
+
+  it('adminOverview aggregates partner, referral, commission, and consumer-referral totals', async () => {
+    partnersRepo.find.mockResolvedValue([
+      { id: 'p1', vertical: PartnerVertical.AUTO_DEALER, status: 'active' },
+      { id: 'p2', vertical: PartnerVertical.AUTO_DEALER, status: 'paused' },
+      { id: 'p3', vertical: PartnerVertical.MORTGAGE, status: 'active' },
+    ]);
+    referralsRepo.find.mockResolvedValue([
+      { id: 'r1', consentToShare: true },
+      { id: 'r2', consentToShare: false },
+    ]);
+    milestonesRepo.count.mockResolvedValue(4);
+    salesRepsRepo.count
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(2);
+    commissionsRepo.find.mockResolvedValue([
+      { type: 'signup_bounty', status: 'pending', amountCents: 5000 },
+      { type: 'subscription', status: 'approved', amountCents: 12000 },
+      { type: 'subscription', status: 'paid', amountCents: 8000 },
+    ]);
+    consumerCodesRepo.count.mockResolvedValue(9);
+    consumerReferralsRepo.find.mockResolvedValue([
+      { id: 'c1', status: 'clicked', referredUserId: null },
+      { id: 'c2', status: 'signed_up', referredUserId: 'u2' },
+      { id: 'c3', status: 'activated', referredUserId: 'u3', activatedAt: new Date() },
+    ]);
+
+    const out = await service.adminOverview();
+
+    expect(out.partners).toMatchObject({ total: 3, active: 2 });
+    expect(out.partners.byVertical.auto_dealer).toEqual({ total: 2, active: 1 });
+    expect(out.referrals).toEqual({ total: 2, sharingProgress: 1 });
+    expect(out.milestones.thisMonth).toBe(4);
+    expect(out.salesReps).toEqual({ total: 3, active: 2 });
+    expect(out.commissions.byStatus.pending.cents).toBe(5000);
+    expect(out.commissions.byStatus.approved.cents).toBe(12000);
+    expect(out.commissions.byStatus.paid.cents).toBe(8000);
+    expect(out.commissions.byType.subscription).toMatchObject({
+      count: 2,
+      cents: 20000,
+      approvedCents: 12000,
+      paidCents: 8000,
+    });
+    expect(out.consumerReferrals).toEqual({ codesIssued: 9, clicks: 3, signups: 2, activations: 1 });
+  });
+
+  it('adminListPartners returns newest-first partner rows with total and shared referral counts', async () => {
+    partnersRepo.find.mockResolvedValue([
+      {
+        id: 'p1', businessName: 'Metro Auto', vertical: 'auto_dealer', referralCode: 'SIP-AAA111',
+        status: 'active', city: 'Burbank', state: 'CA', contactName: 'Sam', recruitingRepCode: 'REP01',
+        createdAt: new Date('2026-02-02'),
+      },
+      {
+        id: 'p2', businessName: 'Home Loans', vertical: 'mortgage', referralCode: 'SIP-BBB222',
+        status: 'paused', city: null, state: null, contactName: null, recruitingRepCode: null,
+        createdAt: new Date('2026-02-01'),
+      },
+    ]);
+    referralsRepo.find.mockResolvedValue([
+      { partnerId: 'p1', consentToShare: true },
+      { partnerId: 'p1', consentToShare: false },
+      { partnerId: 'p2', consentToShare: true },
+    ]);
+
+    const out = await service.adminListPartners();
+
+    expect(partnersRepo.find).toHaveBeenCalledWith({ order: { createdAt: 'DESC' } });
+    expect(out[0]).toMatchObject({
+      businessName: 'Metro Auto',
+      referralCode: 'SIP-AAA111',
+      recruitingRepCode: 'REP01',
+      referralCount: 2,
+      sharedReferralCount: 1,
+    });
+    expect(out[1]).toMatchObject({ referralCount: 1, sharedReferralCount: 1 });
+  });
+
+  it('adminListCommissions joins rep and partner display fields newest first', async () => {
+    const createdAt = new Date('2026-02-03');
+    commissionsRepo.find.mockResolvedValue([
+      {
+        id: 'cm1', repId: 'rep1', partnerId: 'p1', type: 'subscription', status: 'approved',
+        amountCents: 9900, note: null, createdAt,
+      },
+    ]);
+    salesRepsRepo.find.mockResolvedValue([
+      { id: 'rep1', repCode: 'REP01', name: 'Riley Reed' },
+    ]);
+    partnersRepo.find.mockResolvedValue([
+      { id: 'p1', businessName: 'Metro Auto' },
+    ]);
+
+    const out = await service.adminListCommissions();
+
+    expect(commissionsRepo.find).toHaveBeenCalledWith({ order: { createdAt: 'DESC' } });
+    expect(out).toEqual([
+      expect.objectContaining({
+        id: 'cm1',
+        amountCents: 9900,
+        repCode: 'REP01',
+        repName: 'Riley Reed',
+        partnerBusinessName: 'Metro Auto',
+      }),
+    ]);
   });
 });
