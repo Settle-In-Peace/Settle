@@ -41,11 +41,23 @@ export async function fetchMonitoringStatus(): Promise<MonitorStatus | null> {
   return res.data || null;
 }
 
-export async function enrollMonitoring(consentLanguage: string): Promise<MonitorEnrollment> {
-  const res = await api.post<MonitorEnrollment>('/credit-monitoring/enroll', {
+export async function enrollMonitoring(consentLanguage: string): Promise<{
+  enrollment: MonitorEnrollment;
+  memberActive: boolean;
+  guidance?: string;
+}> {
+  const res = await api.post('/credit-monitoring/enroll', {
     method: 'web_form',
     consentLanguage,
   });
+  return res.data;
+}
+
+export async function cancelMonitoring(): Promise<{
+  enrollment: MonitorEnrollment;
+  message?: string;
+}> {
+  const res = await api.post('/credit-monitoring/cancel', {});
   return res.data;
 }
 

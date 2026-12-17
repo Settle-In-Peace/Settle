@@ -204,6 +204,37 @@ export class CreditMonitoringService {
     };
   }
 
+  /**
+   * Stop Settle In Peace report pulls for the authenticated user. This is
+   * deliberately available even when the bureau provider is unavailable —
+   * consent revocation must never depend on a vendor API being healthy.
+   * It does not cancel the separate paid provider membership or billing.
+   */
+  async cancelForMonitoring(
+    userId: string,
+    requestMeta: { ipAddress?: string; userAgent?: string },
+  ) {
+    const enrollment = await this.requireEnrollmentForUser(userId);
+    if (!['cancelled', 'unenrolled'].includes(enrollment.status)) {
+      enrollment.status = 'cancelled';
+      enrollment.consent = {
+        ...enrollment.consent,
+        revokedAt: new Date().toISOString(),
+        revocationMethod: 'web_form',
+        revocationIpAddress: requestMeta.ipAddress,
+        revocationUserAgent: requestMeta.userAgent,
+      };
+      await this.enrollments.save(enrollment);
+    }
+
+    return {
+      enrollment: this.toPublicEnrollment(enrollment),
+      message:
+        'Settle In Peace will no longer pull your credit report for monitoring. ' +
+        'This does not cancel or refund the separate paid monitoring membership billed by the provider; cancel that billing directly in your provider account.',
+    };
+  }
+
   // ── Pull + snapshot + diff ─────────────────────────────────────────────
 
   /**
@@ -567,6 +598,7 @@ export class CreditMonitoringService {
       memberEmail: e.memberEmail,
       consentMethod: e.consent?.method ?? null,
       consentGrantedAt: e.consent?.grantedAt ?? null,
+      consentRevokedAt: e.consent?.revokedAt ?? null,
       lastPulledAt: e.lastPulledAt ?? null,
       createdAt: e.createdAt,
     };

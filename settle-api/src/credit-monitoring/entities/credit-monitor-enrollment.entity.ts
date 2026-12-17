@@ -48,6 +48,10 @@ export class CreditMonitorEnrollment {
     ipAddress?: string;
     userAgent?: string;
     consentLanguage?: string;
+    revokedAt?: string;
+    revocationMethod?: 'web_form' | 'phone' | 'paper' | 'imported';
+    revocationIpAddress?: string;
+    revocationUserAgent?: string;
   };
 
   /** Provider-side member reference if the upstream returns one. */

@@ -10,4 +10,8 @@
 // bait (portfolio preflight RULE 1, written from real rejections).
 export const FEATURES = {
   coaching: false,
+  // Credit monitoring membership is a paid third-party subscription. Mobile
+  // enrollment stays off until the purchase path is implemented compliantly;
+  // users who already activated monitoring can still view/manage status here.
+  creditMonitoringEnrollment: false,
 } as const;

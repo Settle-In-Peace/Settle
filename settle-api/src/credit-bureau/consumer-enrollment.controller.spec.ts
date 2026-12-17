@@ -139,6 +139,7 @@ describe('ConsumerEnrollmentController', () => {
       const standard = plans.find((p) => p.planId === 'B01A0001');
       expect(standard.terms.monthly.amount).toBe(39.9);
       expect(standard.terms.monthly.trialDays).toBe(0);
+      expect(standard.name).not.toContain('Trial');
       expect(JSON.stringify(plans)).not.toContain('dueDate');
     });
 

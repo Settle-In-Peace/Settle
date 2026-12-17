@@ -115,7 +115,7 @@ export default function Footer() {
             <strong className="text-zinc-400">State Licensing:</strong> Debt relief providers are subject to state licensing requirements that vary by state. Settle In Peace does not provide debt settlement services directly and therefore is not required to hold state debt settlement licenses; however, each partner provider on our marketplace is responsible for maintaining the licenses, registrations, and surety bonds required in the states where they operate. Availability of services may vary by state. Consumers should verify a provider&apos;s licensing status with their state regulator before enrolling.
           </p>
           <p>
-            <strong className="text-zinc-400">TCPA Consent:</strong> By using our assessment tool, you consent to be contacted by Settle In Peace and its partner providers via phone, email, or text message regarding your debt situation. Standard message and data rates may apply. You may opt out at any time.
+            <strong className="text-zinc-400">TCPA Consent:</strong> Any consent to receive automated calls or text messages is collected separately through the express consent shown before submission. Using this website alone does not create consent. Standard message and data rates may apply, and you may opt out at any time.
           </p>
         </div>
 

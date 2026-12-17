@@ -1,13 +1,15 @@
 import { useCallback, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Pressable, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { colors } from '../theme/colors';
+import { FEATURES } from '../config/features';
 import {
   MonitorAlert,
   MonitorSnapshot,
   MonitorStatus,
+  cancelMonitoring,
   enrollMonitoring,
   fetchAlerts,
   fetchMonitoringStatus,
@@ -19,9 +21,10 @@ import {
 // Same consent language the web enroll form records — kept verbatim because
 // the API stores it as FCRA consent evidence.
 const CONSENT_LANGUAGE =
-  'I authorize Settle In Peace to obtain my credit report and credit score from the ' +
-  'monitoring provider on my behalf, and to re-pull them periodically while my ' +
-  'enrollment is active, so the app can show me my report data and alerts.';
+  'I authorize Settle In Peace to obtain my consumer credit report and score through ' +
+  'its credit bureau partner for the purpose of ongoing credit monitoring. I understand ' +
+  'these are soft inquiries that do not affect my credit score, and that I may cancel ' +
+  'monitoring at any time.';
 
 export default function CreditMonitoringScreen() {
   const [loading, setLoading] = useState(true);
@@ -31,6 +34,7 @@ export default function CreditMonitoringScreen() {
   const [consent, setConsent] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
@@ -63,8 +67,12 @@ export default function CreditMonitoringScreen() {
     setEnrolling(true);
     setNotice('');
     try {
-      await enrollMonitoring(CONSENT_LANGUAGE);
-      setNotice('Enrollment recorded — provider activation can take a moment.');
+      const result = await enrollMonitoring(CONSENT_LANGUAGE);
+      setNotice(
+        result.memberActive
+          ? 'Monitoring is active.'
+          : result.guidance || 'Consent recorded — membership activation is still required.',
+      );
       await load();
     } catch (e: any) {
       setNotice(e?.response?.data?.message || 'Enrollment failed.');
@@ -90,6 +98,34 @@ export default function CreditMonitoringScreen() {
     } finally {
       setRefreshing(false);
     }
+  }
+
+  async function handleCancel() {
+    setCancelling(true);
+    setNotice('');
+    try {
+      const result = await cancelMonitoring();
+      setNotice(
+        result.message ||
+          'Settle In Peace will no longer pull your credit report for monitoring.',
+      );
+      await load();
+    } catch (e: any) {
+      setNotice(e?.response?.data?.message || 'Could not stop monitoring.');
+    } finally {
+      setCancelling(false);
+    }
+  }
+
+  function confirmCancel() {
+    Alert.alert(
+      'Stop report pulls?',
+      'Settle In Peace will stop pulling your credit report for monitoring. This does not cancel the separate paid membership billed by the provider.',
+      [
+        { text: 'Keep monitoring', style: 'cancel' },
+        { text: 'Stop pulls', style: 'destructive', onPress: () => void handleCancel() },
+      ],
+    );
   }
 
   async function handleRead(alert: MonitorAlert) {
@@ -119,24 +155,36 @@ export default function CreditMonitoringScreen() {
       {notice ? <Text style={styles.notice}>{notice}</Text> : null}
 
       {!enrolled ? (
-        <Card>
-          <Text style={styles.sectionTitle}>Enroll in monitoring</Text>
-          <Text style={styles.body}>
-            Ongoing report pulls power the dispute analyzer and alert you when your report changes.
-            Enrollment records your consent and activates monitoring with our provider.
-          </Text>
-          <Pressable style={styles.consentRow} onPress={() => setConsent(!consent)}>
-            <View style={[styles.checkbox, consent && styles.checkboxOn]}>
-              {consent ? <Text style={styles.check}>✓</Text> : null}
-            </View>
-            <Text style={styles.consentText}>{CONSENT_LANGUAGE}</Text>
-          </Pressable>
-          <Button
-            title={enrolling ? 'Enrolling…' : 'Enroll'}
-            onPress={handleEnroll}
-            disabled={!consent || enrolling}
-          />
-        </Card>
+        FEATURES.creditMonitoringEnrollment ? (
+          <Card>
+            <Text style={styles.sectionTitle}>Start monitoring setup</Text>
+            <Text style={styles.body}>
+              Ongoing report pulls power the dispute analyzer and alert you when your report changes.
+              Monitoring requires a separate paid membership billed by the credit bureau partner;
+              recording consent here starts setup but does not complete payment or activate membership.
+            </Text>
+            <Pressable style={styles.consentRow} onPress={() => setConsent(!consent)}>
+              <View style={[styles.checkbox, consent && styles.checkboxOn]}>
+                {consent ? <Text style={styles.check}>✓</Text> : null}
+              </View>
+              <Text style={styles.consentText}>{CONSENT_LANGUAGE}</Text>
+            </Pressable>
+            <Button
+              title={enrolling ? 'Recording consent…' : 'Start setup'}
+              onPress={handleEnroll}
+              disabled={!consent || enrolling}
+            />
+          </Card>
+        ) : (
+          <Card>
+            <Text style={styles.sectionTitle}>Monitoring enrollment unavailable</Text>
+            <Text style={styles.body}>
+              New paid monitoring memberships cannot be started in this mobile app yet. If monitoring
+              is already active on your account, your report status, alerts, and pull controls will
+              appear here.
+            </Text>
+          </Card>
+        )
       ) : (
         <>
           <Card>
@@ -174,6 +222,13 @@ export default function CreditMonitoringScreen() {
               onPress={handleRefresh}
               disabled={refreshing}
               variant="secondary"
+            />
+            <View style={{ height: 10 }} />
+            <Button
+              title={cancelling ? 'Stopping…' : 'Stop report pulls'}
+              onPress={confirmCancel}
+              disabled={cancelling}
+              variant="outline"
             />
           </Card>
 

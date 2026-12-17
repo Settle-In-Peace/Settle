@@ -41,6 +41,19 @@ export class CreditMonitoringController {
     });
   }
 
+  /** Stop Settle-initiated monitoring pulls without touching provider billing. */
+  @Post('cancel')
+  cancel(@Req() req: AuthenticatedRequest) {
+    const forwarded = req.headers['x-forwarded-for'];
+    const ipAddress =
+      (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(',')[0]?.trim() ||
+      req.ip;
+    return this.creditMonitoring.cancelForMonitoring(req.user.sub, {
+      ipAddress,
+      userAgent: req.headers['user-agent'],
+    });
+  }
+
   /** Enrollment + latest snapshot summary + unread alert count. */
   @Get('status')
   status(@Req() req: AuthenticatedRequest) {

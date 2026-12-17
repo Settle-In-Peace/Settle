@@ -37,7 +37,7 @@ const PLAN_LABELS: Record<string, { name: string; includes: string }> = {
       '3-bureau credit scores and report now, with a new 3-bureau report every month.',
   },
   B02A0001: {
-    name: '3-Bureau Credit Monitoring — 7-Day Trial',
+    name: '3-Bureau Credit Monitoring',
     includes:
       '3-bureau credit scores and report now, with a new 3-bureau report every month.',
   },
@@ -211,9 +211,16 @@ export class ConsumerEnrollmentController {
         }
         if (!Object.keys(outTerms).length) return null;
         const label = PLAN_LABELS[x.planId];
+        const baseName = label?.name ?? 'Credit Monitoring Membership';
+        const hasTrial = Object.values(outTerms).some(
+          (term) =>
+            typeof term === 'object' &&
+            term !== null &&
+            Number((term as { trialDays?: unknown }).trialDays ?? 0) > 0,
+        );
         return {
           planId: x.planId,
-          name: label?.name ?? 'Credit Monitoring Membership',
+          name: hasTrial ? `${baseName} — Trial` : baseName,
           includes: label?.includes ?? 'Ongoing credit monitoring.',
           terms: outTerms,
           hostedEnrollUrl: hosted[x.planId],

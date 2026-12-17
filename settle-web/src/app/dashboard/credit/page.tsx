@@ -87,9 +87,11 @@ export default function CreditMonitoringPage() {
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [consentChecked, setConsentChecked] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const [showAllAlerts, setShowAllAlerts] = useState(false);
 
   const authHeaders = useCallback(async () => {
@@ -203,6 +205,31 @@ export default function CreditMonitoringPage() {
     }
   };
 
+  const handleCancel = async () => {
+    if (!window.confirm(
+      'Stop Settle In Peace from pulling your credit report for monitoring? This does not cancel the separate paid membership billed by the provider.',
+    )) {
+      return;
+    }
+    setCancelling(true);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`${API_URL}/credit-monitoring/cancel`, {
+        method: 'POST',
+        headers: await authHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'Could not stop monitoring');
+      setNotice(data.message || 'Settle In Peace monitoring pulls are stopped.');
+      await loadAll();
+    } catch (err: any) {
+      setError(err.message || 'Could not stop monitoring. Please try again.');
+    } finally {
+      setCancelling(false);
+    }
+  };
+
   const handleMarkRead = async (id: string) => {
     try {
       await fetch(`${API_URL}/credit-monitoring/alerts/${id}/read`, {
@@ -235,6 +262,7 @@ export default function CreditMonitoringPage() {
       ? latest.score - status.previousScore
       : null;
   const visibleAlerts = showAllAlerts ? alerts : alerts.slice(0, 10);
+  const monitoringStopped = ['cancelled', 'unenrolled'].includes(status?.enrollment?.status ?? '');
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
@@ -260,6 +288,13 @@ export default function CreditMonitoringPage() {
           </div>
         )}
 
+        {notice && (
+          <div className="mb-6 bg-green-50 dark:bg-green-950 border border-green-200 dark:border-green-800 rounded-lg p-4 text-green-700 dark:text-green-300 text-sm flex items-start justify-between">
+            <span>{notice}</span>
+            <button onClick={() => setNotice('')} className="ml-4 text-green-500 hover:text-green-700">✕</button>
+          </div>
+        )}
+
         {unavailable ? (
           <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-md border border-zinc-100 dark:border-zinc-800 p-12 text-center">
             <h3 className="text-lg font-bold text-black dark:text-white mb-2">Credit monitoring isn't available yet</h3>
@@ -269,10 +304,19 @@ export default function CreditMonitoringPage() {
               if you have questions.
             </p>
           </div>
-        ) : !status?.enrolled ? (
+        ) : !status?.enrolled || monitoringStopped ? (
           /* ── Enroll CTA ── */
           <div className="bg-white dark:bg-zinc-900 rounded-2xl shadow-md border border-zinc-100 dark:border-zinc-800 p-8">
-            <h2 className="text-xl font-bold text-black dark:text-white mb-3">Turn on credit monitoring</h2>
+            <h2 className="text-xl font-bold text-black dark:text-white mb-3">
+              {monitoringStopped ? 'Credit monitoring is stopped' : 'Turn on credit monitoring'}
+            </h2>
+            {monitoringStopped && (
+              <p className="text-zinc-500 dark:text-zinc-400 text-sm mb-6 max-w-2xl">
+                Settle In Peace is no longer pulling your credit report. Re-consent below if you want
+                to resume monitoring. This does not restart or cancel the separate paid membership billed
+                by the provider — manage that billing directly in your provider account.
+              </p>
+            )}
             <p className="text-zinc-500 dark:text-zinc-400 text-sm mb-6 max-w-2xl">
               We'll check your credit report on a regular cadence and flag changes — new accounts,
               inquiries, balance moves, and score movement. Reports are pulled as soft inquiries,
@@ -376,22 +420,33 @@ export default function CreditMonitoringPage() {
                       : `Refreshes about every ${status.refreshIntervalDays ?? 7} days`}
                   </div>
                 </div>
-                {status.enrollment?.provider === 'idiq' ? (
-                  <Link
-                    href="/report-import"
-                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 text-center"
-                  >
-                    Import latest report
-                  </Link>
-                ) : (
-                  <button
-                    onClick={handleRefresh}
-                    disabled={refreshing || status.enrollment?.status !== 'active'}
-                    className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-40"
-                  >
-                    {refreshing ? 'Refreshing…' : 'Refresh Now'}
-                  </button>
-                )}
+                <div className="mt-4 flex flex-col gap-2">
+                  {status.enrollment?.provider === 'idiq' ? (
+                    <Link
+                      href="/report-import"
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 text-center"
+                    >
+                      Import latest report
+                    </Link>
+                  ) : (
+                    <button
+                      onClick={handleRefresh}
+                      disabled={refreshing || status.enrollment?.status !== 'active'}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-bold hover:bg-blue-700 disabled:opacity-40"
+                    >
+                      {refreshing ? 'Refreshing…' : 'Refresh Now'}
+                    </button>
+                  )}
+                  {['pending', 'active', 'paused'].includes(status.enrollment?.status ?? '') && (
+                    <button
+                      onClick={handleCancel}
+                      disabled={cancelling}
+                      className="px-4 py-2 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 rounded-lg text-sm font-bold hover:bg-red-50 dark:hover:bg-red-950 disabled:opacity-40"
+                    >
+                      {cancelling ? 'Stopping…' : 'Stop report pulls'}
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
