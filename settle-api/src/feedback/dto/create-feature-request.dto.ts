@@ -36,3 +36,20 @@ export class CreateFeatureRequestDto {
   @IsEmail()
   email?: string;
 }
+
+/** Private homepage feedback — email-only, never rendered on the public board. */
+export class HomepageFeedbackDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  name?: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+
+  @IsString()
+  @MinLength(10)
+  @MaxLength(4000)
+  message: string;
+}

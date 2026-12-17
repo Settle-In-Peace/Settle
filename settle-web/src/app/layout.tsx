@@ -5,6 +5,7 @@ import Navigation from "../components/Navigation";
 import AppShell from "../components/AppShell";
 import ChunkReloadRecovery from "../components/ChunkReloadRecovery";
 import ConditionalFooter from "../components/ConditionalFooter";
+import FeedbackWidget from "../components/FeedbackWidget";
 import AdTracking from "../components/AdTracking";
 import { Providers } from "./providers";
 
@@ -119,6 +120,7 @@ export default function RootLayout({
           <ChunkReloadRecovery />
           <AppShell>{children}</AppShell>
           <ConditionalFooter />
+          <FeedbackWidget />
         </Providers>
         <AdTracking />
       </body>

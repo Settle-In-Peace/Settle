@@ -4,6 +4,7 @@ import { FeatureRequest } from './feature-request.entity';
 import { FeatureRequestVote } from './feature-request-vote.entity';
 import { FeedbackController } from './feedback.controller';
 import { FeedbackService } from './feedback.service';
+import { EmailModule } from '../email/email.module';
 
 /**
  * FeedbackModule — public feature-request board.
@@ -15,7 +16,7 @@ import { FeedbackService } from './feedback.service';
  *   PATCH /feedback/:id       — admin-only status/edit
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([FeatureRequest, FeatureRequestVote])],
+  imports: [TypeOrmModule.forFeature([FeatureRequest, FeatureRequestVote]), EmailModule],
   controllers: [FeedbackController],
   providers: [FeedbackService],
   exports: [FeedbackService],

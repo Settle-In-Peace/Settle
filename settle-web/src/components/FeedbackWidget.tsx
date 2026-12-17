@@ -1,56 +1,60 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { submitFeatureRequest } from '../app/roadmap/api';
-import { isAuthenticated } from '../lib/authUtils';
+import { API_URL } from '../lib/apiUrl';
 
-const CATEGORIES = [
-  { value: 'general', label: 'General' },
-  { value: 'feature', label: 'New feature' },
-  { value: 'improvement', label: 'Improvement' },
-  { value: 'bug', label: 'Bug report' },
-];
+function errorMessage(data: unknown, fallback: string): string {
+  if (data && typeof data === 'object') {
+    const message = (data as { message?: unknown }).message;
+    if (Array.isArray(message) && message.length) return String(message[0]);
+    if (typeof message === 'string' && message) return message;
+  }
+  return fallback;
+}
 
 /**
- * Floating "Feedback" button + submit form, mounted in the root layout.
- * Submissions go to POST /feedback — anonymous allowed (email required when
- * not signed in). Votes and the public list live on /roadmap.
+ * Owner-mandated site-wide feedback entry point: vertical left-edge tab that
+ * opens a private contact form. Homepage feedback is emailed to the project
+ * inbox by the API — it is not posted to the public roadmap.
  */
 export default function FeedbackWidget() {
   const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [category, setCategory] = useState('feature');
-  const [authorName, setAuthorName] = useState('');
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
-  const authed = isAuthenticated();
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-    if (title.trim().length < 5) {
-      setError('Give your idea a short title (at least 5 characters).');
+
+    const trimmedMessage = message.trim();
+    if (trimmedMessage.length < 10) {
+      setError('Please include at least 10 characters so we understand the feedback.');
       return;
     }
-    if (!authed && !email.trim()) {
-      setError('Please leave an email so we can follow up — or sign in first.');
-      return;
-    }
+
     setSubmitting(true);
     try {
-      await submitFeatureRequest({
-        title: title.trim(),
-        body: body.trim() || undefined,
-        category,
-        authorName: authorName.trim() || undefined,
-        email: email.trim() || undefined,
+      const payload: { name?: string; email?: string; message: string } = {
+        message: trimmedMessage,
+      };
+      if (name.trim()) payload.name = name.trim();
+      if (email.trim()) payload.email = email.trim();
+
+      const res = await fetch(`${API_URL}/feedback/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(errorMessage(data, 'Could not send feedback. Please try again.'));
+      }
       setDone(true);
+      setMessage('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not send feedback. Please try again.');
     } finally {
@@ -58,133 +62,134 @@ export default function FeedbackWidget() {
     }
   }
 
-  function reset() {
-    setTitle('');
-    setBody('');
-    setCategory('feature');
-    setAuthorName('');
-    setEmail('');
+  function close() {
+    setOpen(false);
     setError('');
-    setDone(false);
+    if (done) {
+      setDone(false);
+      setName('');
+      setEmail('');
+    }
   }
 
   return (
     <>
       <button
-        onClick={() => {
-          setOpen(o => !o);
-          if (!open) setDone(false);
-        }}
-        className="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-full bg-blue-600 text-white text-sm font-semibold shadow-lg hover:bg-blue-700 transition-colors"
+        type="button"
+        aria-label="Give feedback"
         aria-expanded={open}
+        aria-controls="feedback-panel"
+        onClick={() => setOpen((value) => !value)}
+        className="fixed bottom-24 left-0 z-40 rounded-r-lg bg-slate-800 px-2 py-3 text-xs font-semibold text-emerald-300 shadow-lg transition hover:bg-slate-700 [writing-mode:vertical-rl]"
       >
         Feedback
       </button>
 
       {open && (
-        <div className="fixed bottom-20 right-5 z-50 w-80 sm:w-96 rounded-2xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-2xl p-5">
-          {done ? (
-            <div className="text-center py-4">
-              <p className="font-semibold text-black dark:text-white mb-2">Thanks — we got it.</p>
-              <p className="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
-                Your request is on the public roadmap where others can vote for it.
-              </p>
-              <div className="flex justify-center gap-3">
-                <Link
-                  href="/roadmap"
-                  className="text-sm font-medium text-blue-600 hover:underline"
-                  onClick={() => setOpen(false)}
-                >
-                  View roadmap →
-                </Link>
-                <button
-                  onClick={reset}
-                  className="text-sm text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300"
-                >
-                  Send another
-                </button>
-              </div>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-black dark:text-white">Suggest an idea</h2>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+          onClick={close}
+        >
+          <div
+            id="feedback-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="feedback-title"
+            className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {done ? (
+              <div className="text-center">
+                <p className="text-lg font-semibold text-emerald-300">Thanks — we got it.</p>
+                <p className="mt-2 text-sm text-slate-400">
+                  We read every message. If you left an email, we can follow up there.
+                </p>
                 <button
                   type="button"
-                  onClick={() => setOpen(false)}
-                  aria-label="Close feedback"
-                  className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-lg leading-none"
+                  onClick={close}
+                  className="mt-5 rounded-lg bg-slate-700 px-5 py-2 text-sm font-medium text-slate-100 transition hover:bg-slate-600"
                 >
-                  ×
+                  Close
                 </button>
               </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h2 id="feedback-title" className="text-lg font-semibold text-slate-100">
+                      Questions or feedback?
+                    </h2>
+                    <p className="mt-1 text-sm text-slate-400">We read everything.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={close}
+                    aria-label="Close feedback form"
+                    className="rounded-md px-2 py-1 text-xl leading-none text-slate-500 transition hover:bg-slate-800 hover:text-slate-200"
+                  >
+                    ×
+                  </button>
+                </div>
 
-              <input
-                type="text"
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                placeholder="Title — what would you like to see?"
-                maxLength={160}
-                required
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-base text-black dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-              <textarea
-                value={body}
-                onChange={e => setBody(e.target.value)}
-                placeholder="Details (optional)"
-                rows={3}
-                maxLength={5000}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-base text-black dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-              />
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-base text-black dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {CATEGORIES.map(c => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
-                ))}
-              </select>
-
-              {!authed && (
-                <>
+                <div>
+                  <label htmlFor="feedback-name" className="mb-1 block text-xs font-medium text-slate-400">
+                    Name <span className="text-slate-500">(optional)</span>
+                  </label>
                   <input
+                    id="feedback-name"
                     type="text"
-                    value={authorName}
-                    onChange={e => setAuthorName(e.target.value)}
-                    placeholder="Name (optional)"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     maxLength={120}
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-base text-black dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    autoComplete="name"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-base text-slate-100 placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                    placeholder="Your name"
                   />
+                </div>
+
+                <div>
+                  <label htmlFor="feedback-email" className="mb-1 block text-xs font-medium text-slate-400">
+                    Email <span className="text-slate-500">(optional)</span>
+                  </label>
                   <input
+                    id="feedback-email"
                     type="email"
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    placeholder="Email — so we can follow up"
-                    required
-                    className="w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-base text-black dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-base text-slate-100 placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                    placeholder="you@example.com"
                   />
-                </>
-              )}
+                </div>
 
-              {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+                <div>
+                  <label htmlFor="feedback-message" className="mb-1 block text-xs font-medium text-slate-400">
+                    Message
+                  </label>
+                  <textarea
+                    id="feedback-message"
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                    rows={5}
+                    maxLength={4000}
+                    required
+                    className="w-full resize-none rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-base text-slate-100 placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                    placeholder="Tell us what worked, what was confusing, or what you need."
+                  />
+                </div>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-lg bg-blue-600 text-white text-sm font-semibold py-2 hover:bg-blue-700 disabled:opacity-50 transition-colors"
-              >
-                {submitting ? 'Sending…' : 'Send feedback'}
-              </button>
-              <p className="text-xs text-zinc-400 text-center">
-                Posts publicly on the{' '}
-                <Link href="/roadmap" className="underline" onClick={() => setOpen(false)}>
-                  roadmap
-                </Link>
-                .
-              </p>
-            </form>
-          )}
+                {error && <p className="text-sm text-red-400">{error}</p>}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full rounded-lg bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {submitting ? 'Sending…' : 'Send feedback'}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       )}
     </>

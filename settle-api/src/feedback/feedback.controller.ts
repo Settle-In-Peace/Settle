@@ -12,7 +12,10 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { FeedbackService } from './feedback.service';
-import { CreateFeatureRequestDto } from './dto/create-feature-request.dto';
+import {
+  CreateFeatureRequestDto,
+  HomepageFeedbackDto,
+} from './dto/create-feature-request.dto';
 import { VoteFeatureRequestDto } from './dto/vote-feature-request.dto';
 import { UpdateFeatureRequestDto } from './dto/update-feature-request.dto';
 import { OptionalJwtAuthGuard } from './optional-jwt-auth.guard';
@@ -38,6 +41,14 @@ export class FeedbackController {
   @Post()
   create(@Body() dto: CreateFeatureRequestDto, @Request() req: any) {
     return this.feedbackService.create(dto, req.user);
+  }
+
+  /** Private homepage feedback — emailed to the project inbox, never posted publicly. */
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @UseGuards(OptionalJwtAuthGuard)
+  @Post('contact')
+  contact(@Body() dto: HomepageFeedbackDto, @Request() req: any) {
+    return this.feedbackService.sendHomepageMessage(dto, req.user);
   }
 
   /**
