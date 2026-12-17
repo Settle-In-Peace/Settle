@@ -26,9 +26,9 @@ export function createSettleApi(config: {
       profile: () => client<User>('/auth/profile', { method: 'GET' }),
     },
     users: {
-      getProfile: () => client<User>('/users/profile', { method: 'GET' }),
+      getProfile: () => client<User>('/auth/profile', { method: 'GET' }),
       updateProfile: (data: Partial<User>) =>
-        client<User>('/users/profile', { method: 'PUT', body: JSON.stringify(data) }),
+        client<User>('/auth/profile', { method: 'PUT', body: JSON.stringify(data) }),
     },
     // Credit bureau (MyFreeScoreNow) — sales/admin only
     credit: {

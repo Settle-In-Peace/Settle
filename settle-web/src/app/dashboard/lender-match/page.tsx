@@ -124,7 +124,7 @@ export default function LenderMatchPage() {
         <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
           <h2 className="font-bold text-amber-950">Import your credit report first</h2>
           <p className="mt-1 text-sm leading-6 text-amber-900">Personalized matching reads your per-bureau scores and account mix from an imported report.</p>
-          <Link href="/dashboard/disputes/import" className="mt-3 inline-block rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white hover:bg-amber-700">
+          <Link href="/report-import" className="mt-3 inline-block rounded-lg bg-amber-600 px-4 py-2 text-sm font-bold text-white hover:bg-amber-700">
             Import report →
           </Link>
         </div>
