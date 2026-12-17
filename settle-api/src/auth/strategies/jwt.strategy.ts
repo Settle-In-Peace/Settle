@@ -6,6 +6,8 @@ import { Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
 import { RefreshToken } from '../../entities/refresh-token.entity';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
@@ -28,6 +30,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: any) {
+    // Malformed legacy tokens must fail authentication before TypeORM casts
+    // their claims to uuid columns; otherwise they surface as 500s instead
+    // of the correct 401.
+    if (!UUID_RE.test(String(payload?.sub || ''))) {
+      throw new UnauthorizedException('Invalid token subject');
+    }
+    if (payload?.sid !== undefined && !UUID_RE.test(String(payload.sid || ''))) {
+      throw new UnauthorizedException('Invalid token session');
+    }
+
     // Account deletion is soft-delete for audit/FK retention, but access must
     // end immediately. Without this lookup a pre-deletion access token would
     // otherwise remain valid for the rest of its one-hour lifetime.
