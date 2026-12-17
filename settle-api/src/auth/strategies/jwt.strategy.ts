@@ -4,12 +4,15 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../../entities/user.entity';
+import { RefreshToken } from '../../entities/refresh-token.entity';
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     @InjectRepository(User)
     private readonly users: Repository<User>,
+    @InjectRepository(RefreshToken)
+    private readonly refreshTokens: Repository<RefreshToken>,
   ) {
     const secret = process.env.JWT_SECRET;
     if (!secret) {
@@ -35,11 +38,23 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!user || user.deletedAt) {
       throw new UnauthorizedException('Account is no longer active');
     }
+
+    if (typeof payload.sid === 'string' && payload.sid.length > 0) {
+      const session = await this.refreshTokens.findOne({
+        where: { id: payload.sid, userId: payload.sub },
+        select: ['id', 'revokedAt'],
+      });
+      if (!session || session.revokedAt) {
+        throw new UnauthorizedException('Session is no longer active');
+      }
+    }
+
     return {
       sub: payload.sub,
       id: payload.sub,
       email: payload.email,
       amr: payload.amr || [],
+      sessionId: payload.sid,
       role: payload.role,
       firstName: payload.firstName,
       lastName: payload.lastName,

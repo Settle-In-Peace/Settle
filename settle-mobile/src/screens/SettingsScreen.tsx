@@ -5,13 +5,16 @@ import { Card } from '../components/Card';
 import { Button } from '../components/Button';
 import { colors } from '../theme/colors';
 import { api } from '../services/api';
-import { deleteAccount, logout, User } from '../services/auth';
+import { deleteAccount, getRefreshToken, logout, User } from '../services/auth';
 
 interface Session {
   id: string;
+  userAgent?: string;
+  ipAddress?: string;
+  createdAt?: string;
+  isCurrent?: boolean;
   device?: string;
   ip?: string;
-  createdAt?: string;
   current?: boolean;
 }
 
@@ -45,9 +48,16 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
   }
 
   async function revokeOthers() {
-    await api.delete('/auth/sessions/others').catch(() => {});
-    setNotice('Signed out everywhere else.');
-    load();
+    try {
+      const refreshToken = await getRefreshToken();
+      await api.delete('/auth/sessions/others', {
+        data: refreshToken ? { refreshToken } : {},
+      });
+      setNotice('Signed out everywhere else.');
+      load();
+    } catch {
+      setNotice('Could not sign out other sessions — try again.');
+    }
   }
 
   function handleDeleteAccount() {
@@ -119,7 +129,7 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
             <View key={s.id} style={styles.sessionRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.sessionName}>
-                  {s.device || 'Device'}{s.current ? ' (this device)' : ''}
+                  {s.userAgent || s.device || 'Device'}{(s.isCurrent || s.current) ? ' (this device)' : ''}
                 </Text>
                 {s.createdAt ? (
                   <Text style={styles.sessionMeta}>
@@ -127,7 +137,7 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
                   </Text>
                 ) : null}
               </View>
-              {!s.current ? (
+              {!(s.isCurrent || s.current) ? (
                 <Text style={styles.link} onPress={() => revokeSession(s.id)}>
                   Revoke
                 </Text>

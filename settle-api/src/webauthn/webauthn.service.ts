@@ -43,6 +43,7 @@ export class WebAuthnService {
   async issueTokens(userId: string, reqInfo?: { ipAddress?: string; userAgent?: string }) {
     const user = await this.users.findOne({ where: { id: userId } });
     if (!user || (user as any).deletedAt) throw new UnauthorizedException('Invalid passkey');
+    const sessionId = crypto.randomUUID();
     const payload = {
       sub: user.id,
       email: user.email,
@@ -54,12 +55,13 @@ export class WebAuthnService {
       // possession + user-verification — the MFA-equivalent claim credit-data
       // access requires under MFSN §5.5.1.
       amr: ['passkey', 'mfa'],
+      sid: sessionId,
     };
     const accessToken = this.jwtService.sign(payload, { expiresIn: '1h', secret: process.env.JWT_SECRET, algorithm: 'HS256' });
     const refreshToken = this.jwtService.sign(payload, { expiresIn: '7d', secret: process.env.JWT_REFRESH_SECRET, algorithm: 'HS256' });
     const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
     await this.refreshTokens.save(this.refreshTokens.create({
-      userId: user.id, tokenHash, ipAddress: reqInfo?.ipAddress, userAgent: reqInfo?.userAgent,
+      id: sessionId, userId: user.id, tokenHash, ipAddress: reqInfo?.ipAddress, userAgent: reqInfo?.userAgent,
     }));
     return {
       success: true,

@@ -104,13 +104,13 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Get('sessions')
   async getActiveSessions(@Request() req) {
-    return this.authService.getActiveSessions(req.user.sub);
+    return this.authService.getActiveSessions(req.user.sub, req.user.sessionId);
   }
 
   @UseGuards(JwtAuthGuard)
   @Delete('sessions/others')
-  async revokeAllOtherSessions(@Request() req, @Body() body: { refreshToken: string }) {
-    return this.authService.revokeAllOtherSessions(req.user.sub, body.refreshToken);
+  async revokeAllOtherSessions(@Request() req, @Body() body?: { refreshToken?: string }) {
+    return this.authService.revokeAllOtherSessions(req.user.sub, body?.refreshToken, req.user.sessionId);
   }
 
   @UseGuards(JwtAuthGuard)

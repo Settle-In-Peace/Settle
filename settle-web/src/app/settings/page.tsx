@@ -84,9 +84,8 @@ export default function SettingsPage() {
     try {
       setSessionsLoading(true);
       const apiCall = getApiCall();
-      const res = await apiCall<{ sessions: { id: string; userAgent?: string; ipAddress?: string; createdAt: string }[] }>('/auth/sessions', { method: 'GET' });
-      // The most recent session is treated as the current one for UI purposes
-      setSessions((res.sessions || []).map((s, idx) => ({ ...s, isCurrent: idx === 0 })));
+      const res = await apiCall<{ id: string; userAgent?: string; ipAddress?: string; createdAt: string; isCurrent?: boolean }[]>('/auth/sessions', { method: 'GET' });
+      setSessions(Array.isArray(res) ? res.map((s) => ({ ...s, isCurrent: Boolean(s.isCurrent) })) : []);
     } catch {
       setSessions([]);
     } finally {
