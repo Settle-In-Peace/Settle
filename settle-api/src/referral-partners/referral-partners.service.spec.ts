@@ -4,14 +4,17 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ReferralPartnersService } from './referral-partners.service';
 import { ReferralPartner, PartnerVertical } from './entities/referral-partner.entity';
 import { Referral, ReferralStatus } from './entities/referral.entity';
-import { ReferralMilestone } from './entities/referral-milestone.entity';
+import { ReferralMilestone, ReferralMilestoneType } from './entities/referral-milestone.entity';
 import { SalesRep } from './entities/sales-rep.entity';
 import { RepCommission } from './entities/rep-commission.entity';
+import { User } from '../entities/user.entity';
+import { EmailService } from '../email/email.service';
 
 const repo = () => ({
   find: jest.fn(),
   findOne: jest.fn(),
   count: jest.fn(),
+  update: jest.fn(),
   create: jest.fn((x) => x),
   save: jest.fn(async (x) => x),
 });
@@ -23,6 +26,8 @@ describe('ReferralPartnersService', () => {
   let milestonesRepo: ReturnType<typeof repo>;
   let salesRepsRepo: ReturnType<typeof repo>;
   let commissionsRepo: ReturnType<typeof repo>;
+  let usersRepo: ReturnType<typeof repo>;
+  let emailService: { sendEmail: jest.Mock };
 
   beforeEach(async () => {
     partnersRepo = repo();
@@ -30,6 +35,8 @@ describe('ReferralPartnersService', () => {
     milestonesRepo = repo();
     salesRepsRepo = repo();
     commissionsRepo = repo();
+    usersRepo = repo();
+    emailService = { sendEmail: jest.fn().mockResolvedValue(true) };
     const moduleRef = await Test.createTestingModule({
       providers: [
         ReferralPartnersService,
@@ -38,6 +45,8 @@ describe('ReferralPartnersService', () => {
         { provide: getRepositoryToken(ReferralMilestone), useValue: milestonesRepo },
         { provide: getRepositoryToken(SalesRep), useValue: salesRepsRepo },
         { provide: getRepositoryToken(RepCommission), useValue: commissionsRepo },
+        { provide: getRepositoryToken(User), useValue: usersRepo },
+        { provide: EmailService, useValue: emailService },
       ],
     }).compile();
     service = moduleRef.get(ReferralPartnersService);
@@ -188,6 +197,64 @@ describe('ReferralPartnersService', () => {
     expect(out.referrals[0].displayName).toBe('Ana');
     expect(out.referrals[0].milestones[0]).toMatchObject({ type: 'items_deleted', metadata: { totalDeleted: 2 } });
     expect(JSON.stringify(out.referrals[0])).not.toMatch(/balance|score|9999|creditor/);
+  });
+
+  it('sends a company-identified milestone email only for actively consent-sharing referrals', async () => {
+    referralsRepo.find.mockResolvedValue([
+      {
+        id: 'r1', partnerId: 'p1', consumerUserId: 'c1', consentToShare: true,
+        status: ReferralStatus.REGISTERED, milestones: [], createdAt: new Date(),
+      },
+    ]);
+    milestonesRepo.find.mockResolvedValue([]);
+    partnersRepo.findOne.mockResolvedValue({
+      id: 'p1', userId: 'partner-user', businessName: 'Metro Auto', status: 'active', lastMilestoneEmailAt: null,
+    });
+    usersRepo.findOne.mockResolvedValue({ id: 'partner-user', email: 'partner@example.com' });
+
+    await service.recordProgressEvent('c1', ReferralMilestoneType.REPORT_IMPORTED);
+
+    expect(emailService.sendEmail).toHaveBeenCalledWith(
+      'partner@example.com',
+      'A referred customer completed a milestone — Settle In Peace',
+      expect.stringContaining('Settle In Peace'),
+    );
+    expect(emailService.sendEmail.mock.calls[0][2]).toContain('172 W Verdugo Ave');
+    expect(emailService.sendEmail.mock.calls[0][2]).not.toContain('Obdul');
+    expect(partnersRepo.update).toHaveBeenCalledWith('p1', expect.objectContaining({ lastMilestoneEmailAt: expect.any(Date) }));
+  });
+
+  it('never emails milestone alerts for anonymous referrals', async () => {
+    referralsRepo.find.mockResolvedValue([
+      {
+        id: 'r1', partnerId: 'p1', consumerUserId: 'c1', consentToShare: false,
+        status: ReferralStatus.REGISTERED, milestones: [], createdAt: new Date(),
+      },
+    ]);
+    milestonesRepo.find.mockResolvedValue([]);
+
+    await service.recordProgressEvent('c1', ReferralMilestoneType.REPORT_IMPORTED);
+
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(partnersRepo.update).not.toHaveBeenCalled();
+  });
+
+  it('throttles partner milestone email to one per rolling day', async () => {
+    referralsRepo.find.mockResolvedValue([
+      {
+        id: 'r1', partnerId: 'p1', consumerUserId: 'c1', consentToShare: true,
+        status: ReferralStatus.REGISTERED, milestones: [], createdAt: new Date(),
+      },
+    ]);
+    milestonesRepo.find.mockResolvedValue([]);
+    partnersRepo.findOne.mockResolvedValue({
+      id: 'p1', userId: 'partner-user', businessName: 'Metro Auto', status: 'active', lastMilestoneEmailAt: new Date(),
+    });
+    usersRepo.findOne.mockResolvedValue({ id: 'partner-user', email: 'partner@example.com' });
+
+    await service.recordProgressEvent('c1', ReferralMilestoneType.REPORT_IMPORTED);
+
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
   });
 
   it('consumer can revoke progress sharing with audit timestamps', async () => {

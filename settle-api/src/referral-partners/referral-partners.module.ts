@@ -8,9 +8,11 @@ import { RepCommission } from './entities/rep-commission.entity';
 import { PartnerProgressController } from './partner-progress.controller';
 import { ReferralPartnersService } from './referral-partners.service';
 import { ReferralPartnersController } from './referral-partners.controller';
+import { EmailModule } from '../email/email.module';
+import { User } from '../entities/user.entity';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ReferralPartner, Referral, ReferralMilestone, SalesRep, RepCommission])],
+  imports: [TypeOrmModule.forFeature([ReferralPartner, Referral, ReferralMilestone, SalesRep, RepCommission, User]), EmailModule],
   providers: [ReferralPartnersService],
   controllers: [ReferralPartnersController, PartnerProgressController],
   exports: [ReferralPartnersService],

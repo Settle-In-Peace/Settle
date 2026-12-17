@@ -19,6 +19,8 @@ import {
   RepCommissionStatus,
   RepCommissionType,
 } from './entities/rep-commission.entity';
+import { User } from '../entities/user.entity';
+import { EmailService } from '../email/email.service';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I/L/O/0/1 confusion
 
@@ -57,6 +59,9 @@ export class ReferralPartnersService {
     private readonly salesRepsRepo: Repository<SalesRep>,
     @InjectRepository(RepCommission)
     private readonly commissionsRepo: Repository<RepCommission>,
+    @InjectRepository(User)
+    private readonly usersRepo: Repository<User>,
+    private readonly emailService: EmailService,
   ) {}
 
   async signupPartner(
@@ -318,6 +323,79 @@ export class ReferralPartnersService {
   }
 
 
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private milestoneLabel(type: ReferralMilestoneType): string {
+    switch (type) {
+      case ReferralMilestoneType.REPORT_IMPORTED:
+        return 'report imported';
+      case ReferralMilestoneType.MONITORING_ENROLLED:
+        return 'credit monitoring activated';
+      case ReferralMilestoneType.DISPUTE_ROUND_SENT:
+        return 'dispute round marked sent';
+      case ReferralMilestoneType.DISPUTE_ROUND_COMPLETED:
+        return 'dispute round completed';
+      case ReferralMilestoneType.ITEMS_DELETED:
+        return 'dispute item status updated';
+      default:
+        return 'progress milestone completed';
+    }
+  }
+
+  /**
+   * Transactional partner milestone alert. Strictly consent-gated and rolling-
+   * 24h throttled per partner. Best-effort by design: email must never break a
+   * consumer workflow or leak anonymous referrals.
+   */
+  private async maybeSendMilestoneEmail(referral: Referral, type: ReferralMilestoneType) {
+    try {
+      if (!referral.consentToShare || referral.consentRevokedAt) return;
+      const partner = await this.partnersRepo.findOne({ where: { id: referral.partnerId } });
+      if (!partner || partner.status !== 'active') return;
+
+      const now = new Date();
+      const lastSent = partner.lastMilestoneEmailAt ? new Date(partner.lastMilestoneEmailAt) : null;
+      if (lastSent && now.getTime() - lastSent.getTime() < 24 * 60 * 60 * 1000) return;
+
+      const account = await this.usersRepo.findOne({ where: { id: partner.userId } });
+      if (!account?.email) return;
+
+      const frontendUrl = (process.env.FRONTEND_URL || 'https://settleinpeace.com').replace(/\/+$/, '');
+      const dashboardUrl = `${frontendUrl}/partners/dashboard`;
+      const mailingAddress =
+        process.env.MAILING_ADDRESS || 'Settle In Peace, Inc., 172 W Verdugo Ave, Burbank, CA 91502';
+      const milestone = this.escapeHtml(this.milestoneLabel(type));
+      const businessName = this.escapeHtml(partner.businessName);
+      const html = `<div style="font-family:Arial,sans-serif;max-width:640px;line-height:1.6;color:#18181b;">
+        <h2 style="margin:0 0 14px;color:#18181b;">A referred customer completed a milestone</h2>
+        <p>Hello ${businessName},</p>
+        <p>A customer you referred to Settle In Peace — someone who chose to share progress milestones with you — completed a milestone: <strong>${milestone}</strong>.</p>
+        <p><a href="${dashboardUrl}" style="color:#2563eb;">Log in to your partner dashboard</a> to view the consent-shared progress.</p>
+        <p style="font-size:13px;color:#52525b;">This is a transactional account notification. It is not a promise or representation of any credit-score increase, item deletion, loan approval, or other outcome.</p>
+        <hr style="border:none;border-top:1px solid #e4e4e7;margin:24px 0;" />
+        <p style="font-size:12px;color:#71717a;">Settle In Peace<br />${this.escapeHtml(mailingAddress)}</p>
+      </div>`;
+
+      const sent = await this.emailService.sendEmail(
+        account.email,
+        'A referred customer completed a milestone — Settle In Peace',
+        html,
+      );
+      if (sent) {
+        await this.partnersRepo.update(partner.id, { lastMilestoneEmailAt: now });
+      }
+    } catch (err) {
+      this.logger.warn(`milestone email failed for partner ${referral.partnerId}: ${err}`);
+    }
+  }
+
   private sanitizeMilestoneMetadata(input?: Record<string, unknown>): Record<string, number> {
     const out: Record<string, number> = {};
     const roundNumber = Number(input?.roundNumber);
@@ -393,6 +471,8 @@ export class ReferralPartnersService {
             metadata,
           }),
         );
+
+        await this.maybeSendMilestoneEmail(referral, type);
 
         if (type === ReferralMilestoneType.REPORT_IMPORTED) {
           await this.advanceLegacyStatus(referral, ReferralStatus.DEBTS_TRACKED);

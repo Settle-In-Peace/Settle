@@ -81,6 +81,7 @@ import { CreateSpecialtyBureauTables1700000000082 } from './1700000000082-Create
 import { SprintMailStandalone1700000000083 } from './1700000000083-SprintMailStandalone';
 import { CreateSalesRepAttribution1700000000084 } from './1700000000084-CreateSalesRepAttribution';
 import { CreateConsumerReferrals1700000000085 } from './1700000000085-CreateConsumerReferrals';
+import { AddPartnerMilestoneEmailThrottle1700000000086 } from './1700000000086-AddPartnerMilestoneEmailThrottle';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -166,6 +167,7 @@ const migrations: MigrationConstructor[] = [
   SprintMailStandalone1700000000083,
   CreateSalesRepAttribution1700000000084,
   CreateConsumerReferrals1700000000085,
+  AddPartnerMilestoneEmailThrottle1700000000086,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

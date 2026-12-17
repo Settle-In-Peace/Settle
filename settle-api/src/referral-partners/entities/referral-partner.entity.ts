@@ -66,6 +66,10 @@ export class ReferralPartner {
   @Column({ type: 'varchar', length: 30, default: 'active' })
   status: string;
 
+  /** Rolling 24h throttle for transactional milestone notification email. */
+  @Column({ type: 'timestamp', name: 'last_milestone_email_at', nullable: true })
+  lastMilestoneEmailAt?: Date | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
