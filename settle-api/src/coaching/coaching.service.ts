@@ -368,13 +368,13 @@ export class CoachingService {
     monthlyPayment: number,
     interestRate: number,
   ): DebtPayoffResult {
-    if (totalDebt <= 0) {
+    if (!Number.isFinite(totalDebt) || totalDebt <= 0) {
       throw new BadRequestException('Total debt must be greater than zero');
     }
-    if (monthlyPayment <= 0) {
+    if (!Number.isFinite(monthlyPayment) || monthlyPayment <= 0) {
       throw new BadRequestException('Monthly payment must be greater than zero');
     }
-    if (interestRate < 0) {
+    if (!Number.isFinite(interestRate) || interestRate < 0) {
       throw new BadRequestException('Interest rate cannot be negative');
     }
 
@@ -447,10 +447,10 @@ export class CoachingService {
     monthlyIncome: number,
     monthlyDebtPayments: number,
   ): DebtToIncomeResult {
-    if (monthlyIncome <= 0) {
+    if (!Number.isFinite(monthlyIncome) || monthlyIncome <= 0) {
       throw new BadRequestException('Monthly income must be greater than zero');
     }
-    if (monthlyDebtPayments < 0) {
+    if (!Number.isFinite(monthlyDebtPayments) || monthlyDebtPayments < 0) {
       throw new BadRequestException('Monthly debt payments cannot be negative');
     }
 
@@ -459,22 +459,25 @@ export class CoachingService {
     let category: DebtToIncomeResult['category'];
     let recommendation: string;
 
-    if (dtiRatio <= 20) {
+    // Keep these thresholds exactly aligned with the public web and mobile
+    // calculators; inconsistent labels make the same financial facts look
+    // healthier or worse depending on which app surface the member uses.
+    if (dtiRatio < 36) {
       category = 'healthy';
       recommendation =
-        'Your debt-to-income ratio is excellent. You have plenty of room in your budget and are in a strong position to save or invest.';
-    } else if (dtiRatio <= 36) {
+        'Your debt-to-income ratio is in a healthy range. Lenders see you as lower risk, and you likely have room in your budget to save or invest.';
+    } else if (dtiRatio <= 42) {
       category = 'manageable';
       recommendation =
-        'Your debt-to-income ratio is within a healthy range. Continue managing your debt and consider directing surplus funds toward an emergency fund.';
-    } else if (dtiRatio <= 43) {
+        'Your DTI is manageable, but you are approaching the threshold many lenders prefer. Consider paying down high-interest debt before taking on new credit.';
+    } else if (dtiRatio <= 49) {
       category = 'high';
       recommendation =
-        'Your debt-to-income ratio is elevated. Lenders typically prefer a DTI below 36%. Consider increasing payments on high-interest debt or reducing discretionary spending.';
+        'Your DTI is high and may limit your borrowing options or lead to higher rates. Focus on reducing debt and avoid new loans until your ratio improves.';
     } else {
       category = 'critical';
       recommendation =
-        'Your debt-to-income ratio is very high, which can make it difficult to qualify for new credit and signals financial strain. Consider speaking with a financial coach about a debt payoff strategy.';
+        'Your DTI signals significant financial stress. Explore debt relief options such as debt settlement, credit counseling, or a structured payoff plan.';
     }
 
     return {
