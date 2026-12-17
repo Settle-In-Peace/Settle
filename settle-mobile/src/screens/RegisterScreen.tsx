@@ -177,10 +177,17 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
         <Input label="Phone (required)" placeholder="+1 555 123 4567" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
         <Input label="Password" placeholder="8+ chars, upper, lower, number, symbol" value={password} onChangeText={setPassword} secureTextEntry />
 
-        <Pressable style={styles.consentRow} onPress={() => setTosConsent((v) => !v)} accessibilityRole="checkbox" accessibilityState={{ checked: tosConsent }}>
-          <View style={[styles.checkbox, tosConsent && styles.checkboxOn]}>
-            {tosConsent ? <Text style={styles.checkboxMark}>✓</Text> : null}
-          </View>
+        <View style={styles.consentRow}>
+          <Pressable
+            onPress={() => setTosConsent((v) => !v)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: tosConsent }}
+            hitSlop={8}
+          >
+            <View style={[styles.checkbox, tosConsent && styles.checkboxOn]}>
+              {tosConsent ? <Text style={styles.checkboxMark}>✓</Text> : null}
+            </View>
+          </Pressable>
           <Text style={styles.consentText}>
             I agree to the{' '}
             <Text style={styles.consentLink} onPress={() => Linking.openURL('https://settleinpeace.com/terms')}>Terms of Service</Text>
@@ -188,7 +195,7 @@ export default function RegisterScreen({ navigation, setUser }: RegisterScreenPr
             <Text style={styles.consentLink} onPress={() => Linking.openURL('https://settleinpeace.com/privacy-app')}>Privacy Policy</Text>
             .
           </Text>
-        </Pressable>
+        </View>
 
         <Button title={loading ? 'Creating...' : 'Create Account'} onPress={() => handleRegister(false)} disabled={loading || !email || !password || !name || !phone.trim()} />
 

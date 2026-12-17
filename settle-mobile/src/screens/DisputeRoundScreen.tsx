@@ -143,7 +143,7 @@ export default function DisputeRoundScreen() {
     setSending(true);
     try {
       await markRoundSent(roundId);
-      setNotice('Marked mailed — the 35-day bureau response clock is now running.');
+      setNotice('Marked mailed — the bureau response window is now being tracked.');
       await load();
     } catch (e: any) {
       setNotice(e?.response?.data?.message || 'Could not mark sent.');
@@ -186,7 +186,7 @@ export default function DisputeRoundScreen() {
             <Text style={styles.sectionTitle}>Your identity for the letters</Text>
             <Text style={styles.helpText}>
               Every bureau letter needs the same identification block. This is stored with your
-              letters only — it’s what makes them legally effective.
+              letters only — it helps the bureaus identify your file.
             </Text>
             <Input placeholder="Full legal name" value={fullName} onChangeText={setFullName} autoCapitalize="words" />
             <Input placeholder="Street address" value={addr1} onChangeText={setAddr1} />

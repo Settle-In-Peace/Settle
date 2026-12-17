@@ -83,7 +83,7 @@ export default function DisputesScreen() {
     setError('');
     try {
       const [itemRows, roundRows, summaryRow, importRows, monitor] = await Promise.all([
-        fetchDisputeItems().catch(() => []),
+        fetchDisputeItems(),
         fetchRounds().catch(() => []),
         fetchDisputeSummary().catch(() => null),
         listImports().catch(() => []),
@@ -170,8 +170,12 @@ export default function DisputesScreen() {
         text: 'Remove',
         style: 'destructive',
         onPress: async () => {
-          await deleteDisputeItem(item.id).catch(() => {});
-          load();
+          try {
+            await deleteDisputeItem(item.id);
+            load();
+          } catch (e: any) {
+            Alert.alert('Could not remove item', e?.response?.data?.message || 'Try again.');
+          }
         },
       },
     ]);

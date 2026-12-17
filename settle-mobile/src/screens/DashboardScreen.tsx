@@ -72,11 +72,11 @@ export default function DashboardScreen({ user }: DashboardScreenProps) {
       <View style={styles.statsRow}>
         <Card style={styles.statCard}>
           <Text style={styles.statLabel}>Total Debt</Text>
-          <Text style={styles.statValue}>{currency.format(summary?.totalDebt ?? 0)}</Text>
+          <Text style={styles.statValue}>{summary ? currency.format(summary.totalDebt) : '—'}</Text>
         </Card>
         <Card style={styles.statCard}>
           <Text style={styles.statLabel}>Accounts Tracked</Text>
-          <Text style={styles.statValue}>{summary?.debtCount ?? 0}</Text>
+          <Text style={styles.statValue}>{summary ? summary.debtCount : '—'}</Text>
         </Card>
       </View>
 
