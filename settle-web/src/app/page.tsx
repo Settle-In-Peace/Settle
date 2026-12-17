@@ -31,7 +31,7 @@ const FEATURES = [
   {
     tag: 'SPRINT MAIL',
     title: 'One click → printed, stamped, certified',
-    desc: 'No printer, no post-office line. Sprint Mail prints your packet, mails it via USPS, and reports delivery tracking back to your dashboard — $7.99 per letter, only when you send.',
+    desc: 'No printer, no post-office line. Sprint Mail prints your packet, mails it via USPS, and reports delivery tracking back to your dashboard — $12.99 for the first letter and $8.99 for each additional letter in the same packet, only when you send.',
     bullets: ['USPS mailing handled for you', 'Tracking per letter in your dashboard', 'Pay per letter — no shipping subscription'],
   },
   {
@@ -46,7 +46,7 @@ const STEPS = [
   { n: '01', title: 'Import your report', desc: 'Paste or upload a credit report. SI parses every tradeline in seconds — raw report text is never stored.' },
   { n: '02', title: 'Review the flags', desc: 'Each questionable item gets a strategy, reason codes, and a plain-English explanation. You pick what to challenge.' },
   { n: '03', title: 'Generate your packet', desc: 'Bureau-specific letters drafted from the facts in your file. Read each one — nothing prints until you approve.' },
-  { n: '04', title: 'Send & track', desc: 'Mail it yourself free, or Sprint Mail it certified for $7.99/letter. The dashboard counts the investigation clock.' },
+  { n: '04', title: 'Send & track', desc: 'Mail it yourself free, or Sprint Mail it certified — $12.99 for the first letter and $8.99 for each additional letter in the same packet. The dashboard counts the investigation clock.' },
 ];
 
 const FAQS = [
@@ -60,7 +60,7 @@ const FAQS = [
   },
   {
     q: 'Is the dispute software really free?',
-    a: 'Yes. Importing a report, analyzing items, and generating letters is free — you can print and mail everything yourself at no charge. Optional paid extras: Sprint Mail certified mailing ($7.99/letter), SMS deadline alerts, and third-party credit monitoring.',
+    a: 'Yes. Importing a report, analyzing items, and generating letters is free — you can print and mail everything yourself at no charge. Optional paid extras: Sprint Mail certified mailing ($12.99 first letter + $8.99 each additional in the same packet), SMS deadline alerts, and third-party credit monitoring.',
   },
   {
     q: 'Do you dispute items for me?',
@@ -94,7 +94,7 @@ export default function Home() {
         href="/dashboard/credit"
         className="block bg-gradient-to-r from-violet-600 via-fuchsia-600 to-cyan-500 text-center text-xs sm:text-sm font-semibold text-white py-2.5 px-4 hover:opacity-90 transition-opacity"
       >
-        New: credit monitoring enrollment is live — $1 trial, then $29.90/mo. Track your reports while SI works →
+        New: credit monitoring enrollment is live — plans from $29.90/mo. Track your reports while SI works →
       </Link>
 
       {/* ============================================================
@@ -321,13 +321,13 @@ export default function Home() {
                 </div>
                 <div className="rounded-2xl border border-cyan-400/25 bg-cyan-400/[0.06] p-6">
                   <div className="font-mono text-xs tracking-widest text-cyan-300 mb-2">SPRINT MAIL</div>
-                  <div className="text-3xl font-black mb-2">$7.99<span className="text-base font-semibold text-zinc-400">/letter</span></div>
-                  <p className="text-sm text-zinc-400">Printed, mailed via USPS, tracked to your dashboard. Pay per letter — only when you send.</p>
+                  <div className="text-3xl font-black mb-2">$12.99<span className="text-base font-semibold text-zinc-400"> first letter</span></div>
+                  <p className="text-sm text-zinc-400">Printed, mailed via USPS, tracked to your dashboard. Each additional letter in the same packet is $8.99 — pay only when you send.</p>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-6">
                   <div className="font-mono text-xs tracking-widest text-zinc-500 mb-2">CREDIT MONITORING</div>
-                  <div className="text-3xl font-black mb-2">$1<span className="text-base font-semibold text-zinc-400"> trial</span></div>
-                  <p className="text-sm text-zinc-400">Then $29.90/mo unless you cancel — provided and billed by MyFreeScoreNow. Optional; required only for live score tracking.</p>
+                  <div className="text-3xl font-black mb-2">$29.90<span className="text-base font-semibold text-zinc-400">/mo</span></div>
+                  <p className="text-sm text-zinc-400">Plans from $29.90/mo unless you cancel — provided and billed by MyFreeScoreNow. Optional; required only for live score tracking.</p>
                 </div>
               </div>
             </div>
@@ -346,11 +346,11 @@ export default function Home() {
               Built for how furnishers actually report: Metro&nbsp;2.
             </h2>
             <p className="text-zinc-400 leading-7">
-              Creditors and collectors report your data to the bureaus in Metro&nbsp;2 — the CDIA's fixed industry format. A generic "this isn't mine" letter is easy to rubber-stamp; a dispute that names the exact fields under challenge forces a real verification.
+              Creditors and collectors report your data to the bureaus in Metro&nbsp;2 — the CDIA&apos;s fixed industry format. A generic &quot;this isn&apos;t mine&quot; letter does not identify much; a dispute that names the exact fields under challenge makes the specific data point clear.
             </p>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 font-mono text-[13px] leading-7">
-            <div className="text-zinc-500 mb-2">// what each SI-drafted letter challenges</div>
+            <div className="text-zinc-500 mb-2">{'// what each SI-drafted letter challenges'}</div>
             {[
               ['status', 'account status & condition codes'],
               ['balance', 'reported balance vs. furnisher records'],
@@ -360,10 +360,10 @@ export default function Home() {
             ].map(([k, v]) => (
               <div key={k} className="flex gap-3">
                 <span className="text-cyan-300 w-20 shrink-0">{k}:</span>
-                <span className="text-zinc-400">"{v}"</span>
+                <span className="text-zinc-400">&quot;{v}&quot;</span>
               </div>
             ))}
-            <div className="text-zinc-500 mt-3">// if it can't be verified, it must be corrected or deleted — 15 U.S.C. §1681i</div>
+            <div className="text-zinc-500 mt-3">{'// unverifiable or inaccurate information must be corrected or deleted — 15 U.S.C. §1681i'}</div>
           </div>
         </div>
       </section>
@@ -375,11 +375,11 @@ export default function Home() {
         <div className="max-w-4xl mx-auto text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-1.5 mb-6 text-sm font-semibold text-emerald-300">
             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-            We just launched — here's our honesty pledge
+            We just launched — here&apos;s our honesty pledge
           </div>
           <h2 className="text-3xl sm:text-4xl font-black mb-5">No fake reviews. No score promises. No pressure.</h2>
           <p className="text-lg text-zinc-400 max-w-2xl mx-auto mb-10">
-            You won't find invented star ratings or "users increased their score 120 points" claims here. What you will find: software that shows its work — every flag comes with the reason behind it, and every letter exists for your approval before it ships.
+            You won&apos;t find invented star ratings or &quot;users increased their score 120 points&quot; claims here. What you will find: software that shows its work — every flag comes with the reason behind it, and every letter exists for your approval before it ships.
           </p>
           <div className="grid sm:grid-cols-3 gap-4 text-left">
             {[
