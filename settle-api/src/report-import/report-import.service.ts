@@ -333,7 +333,12 @@ export class ReportImportService {
     }
     record.bureauData = { ...(record.bureauData || {}), _meta: { ...extractionMeta, at: new Date().toISOString() } } as never;
     if (record.bureauData && Object.keys(record.bureauData).length) {
-      await this.importsRepo.save(record);
+      // Partial-column update, never a full-entity save: this background pass
+      // holds a snapshot loaded BEFORE the user confirms the import, so
+      // save(record) here clobbers status/confirmedAt/confirmResult written
+      // by confirm() in the meantime — silently breaking import status and
+      // double-confirm idempotency (observed in prod 2026-12-17).
+      await this.importsRepo.update({ id: importId }, { bureauData: record.bureauData });
     }
   }
 
