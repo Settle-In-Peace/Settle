@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { API_URL } from '../../lib/apiUrl';
+import { throwUnlessLocalApi } from '../../lib/serverApi';
 
 export const revalidate = 3600;
 
@@ -37,10 +38,11 @@ async function getDirectory(state?: string, city?: string): Promise<Attorney[]> 
     const res = await fetch(`${API_URL}/providers/directory?${params}`, {
       next: { revalidate: 3600 },
     });
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error(`Attorney directory lookup failed with ${res.status}`);
     const data = await res.json();
     return data?.items ?? [];
-  } catch {
+  } catch (error) {
+    throwUnlessLocalApi(error);
     return [];
   }
 }

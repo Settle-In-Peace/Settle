@@ -2,6 +2,8 @@
  * Data access for the public credit-pulls lookup. Server-side fetches —
  * pages render real data into HTML for search engines.
  */
+import { throwUnlessLocalApi } from '../../lib/serverApi';
+
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
 
 export interface PullShare {
@@ -34,13 +36,15 @@ export interface DirectoryEntry {
 }
 
 export async function lookupPull(lender: string, state?: string): Promise<LookupResult | null> {
+  const qs = new URLSearchParams({ lender });
+  if (state) qs.set('state', state);
   try {
-    const qs = new URLSearchParams({ lender });
-    if (state) qs.set('state', state);
     const res = await fetch(`${API}/lender-pulls/lookup?${qs}`, { next: { revalidate: 3600 } });
-    if (!res.ok) return null;
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Credit pull lookup failed with ${res.status}`);
     return (await res.json()) as LookupResult;
-  } catch {
+  } catch (error) {
+    throwUnlessLocalApi(error);
     return null;
   }
 }
@@ -48,9 +52,10 @@ export async function lookupPull(lender: string, state?: string): Promise<Lookup
 export async function directory(): Promise<DirectoryEntry[]> {
   try {
     const res = await fetch(`${API}/lender-pulls/directory`, { next: { revalidate: 3600 } });
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error(`Credit pull directory failed with ${res.status}`);
     return (await res.json()) as DirectoryEntry[];
-  } catch {
+  } catch (error) {
+    throwUnlessLocalApi(error);
     return [];
   }
 }

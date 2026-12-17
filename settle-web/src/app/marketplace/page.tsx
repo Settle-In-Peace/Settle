@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { API_URL } from '../../lib/apiUrl';
+import { throwUnlessLocalApi } from '../../lib/serverApi';
 import ComplianceDisclosure from '../../components/ComplianceDisclosure';
 
 export const revalidate = 3600;
@@ -29,12 +30,17 @@ interface PublicProvider {
 }
 
 async function getActiveProviders(): Promise<PublicProvider[]> {
-  const res = await fetch(`${API_URL}/providers`, {
-    next: { revalidate: 3600 },
-  });
-  if (!res.ok) throw new Error(`Provider marketplace lookup failed with ${res.status}`);
-  const data = await res.json();
-  return Array.isArray(data) ? data : data?.items ?? [];
+  try {
+    const res = await fetch(`${API_URL}/providers`, {
+      next: { revalidate: 3600 },
+    });
+    if (!res.ok) throw new Error(`Provider marketplace lookup failed with ${res.status}`);
+    const data = await res.json();
+    return Array.isArray(data) ? data : data?.items ?? [];
+  } catch (error) {
+    throwUnlessLocalApi(error);
+    return [];
+  }
 }
 
 const SERVICE_LABEL: Record<string, string> = {

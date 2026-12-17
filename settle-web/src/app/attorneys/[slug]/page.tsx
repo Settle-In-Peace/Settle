@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { API_URL } from '../../../lib/apiUrl';
+import { throwUnlessLocalApi } from '../../../lib/serverApi';
 import AttorneyContactLinks from './AttorneyContactLinks';
 
 export const revalidate = 3600;
@@ -15,12 +16,14 @@ interface Attorney {
 
 async function getAttorney(slug: string): Promise<Attorney | null> {
   try {
-    const res = await fetch(`${API_URL}/providers/attorneys/${slug}`, {
+    const res = await fetch(`${API_URL}/providers/attorneys/${encodeURIComponent(slug)}`, {
       next: { revalidate: 3600 },
     });
-    if (!res.ok) return null;
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`Attorney profile lookup failed with ${res.status}`);
     return res.json();
-  } catch {
+  } catch (error) {
+    throwUnlessLocalApi(error);
     return null;
   }
 }
