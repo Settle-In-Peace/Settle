@@ -159,7 +159,7 @@ export async function analyzeDisputes(body: {
   bureau?: string;
   items?: ManualDisputeInput[];
 }): Promise<{ count: number; items: DisputeItem[]; disclaimer: string }> {
-  const res = await api.post('/disputes/analyze', body);
+  const res = await api.post('/disputes/analyze', body, { timeout: 180_000 });
   return res.data;
 }
 
@@ -178,7 +178,7 @@ export async function generateRound(
   consumer: ConsumerIdentity,
   itemIds?: string[],
 ): Promise<{ letters: DisputeLetter[] }> {
-  const res = await api.post(`/disputes/rounds/${roundId}/generate`, { consumer, itemIds });
+  const res = await api.post(`/disputes/rounds/${roundId}/generate`, { consumer, itemIds }, { timeout: 180_000 });
   return res.data;
 }
 

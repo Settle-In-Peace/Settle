@@ -27,7 +27,7 @@ export interface ReportImportRecord {
 }
 
 export async function parseReport(text: string, bureauHint?: string): Promise<ReportImportRecord> {
-  const res = await api.post<ReportImportRecord>('/report-import/parse', { text, bureauHint });
+  const res = await api.post<ReportImportRecord>('/report-import/parse', { text, bureauHint }, { timeout: 180_000 });
   return res.data;
 }
 
