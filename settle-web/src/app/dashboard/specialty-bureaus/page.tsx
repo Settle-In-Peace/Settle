@@ -36,6 +36,9 @@ export default function SpecialtyBureausPage() {
   const [letter, setLetter] = useState<LetterResult | null>(null);
   const [form, setForm] = useState({ fullName: '', street: '', cityStateZip: '', ssnLast4: '', dob: '', items: [{ description: '', reason: '' }] });
   const [busy, setBusy] = useState(false);
+  const [mailBusy, setMailBusy] = useState(false);
+  const [mailQuote, setMailQuote] = useState<{ totalCents: number; disclosure: string; acceptingOrders: boolean } | null>(null);
+  const [mailDone, setMailDone] = useState('');
 
   async function refresh() {
     const api = getAuthenticatedApi();
@@ -47,6 +50,13 @@ export default function SpecialtyBureausPage() {
     refresh()
       .catch((err) => setError(err instanceof Error ? err.message : String(err)))
       .finally(() => setLoading(false));
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('sprint_mail') === 'success') {
+        setMailDone('Payment received — your letter is being printed and mailed USPS Certified. Tracking appears under Sprint Mail orders.');
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    }
   }, []);
 
   async function updateStatus(bureau: string, patch: Record<string, unknown>) {
@@ -94,6 +104,55 @@ export default function SpecialtyBureausPage() {
     w.document.close();
   }
 
+  function mailPayload() {
+    if (!letter) return null;
+    const [name, street, cityStateZip] = letter.recipientLines;
+    return {
+      letters: [{
+        body: letter.body,
+        recipientLabel: name,
+        recipient: { company: name, addressLine1: street, cityStateZip },
+      }],
+      sender: { name: form.fullName, addressLine1: form.street, cityStateZip: form.cityStateZip },
+      returnPath: '/dashboard/specialty-bureaus',
+    };
+  }
+
+  async function quoteCertifiedMail() {
+    const payload = mailPayload();
+    if (!payload) return;
+    setMailBusy(true);
+    try {
+      const api = getAuthenticatedApi();
+      const res = await api<{ totalCents: number; disclosure: string; acceptingOrders: boolean }>('/sprint-mail/standalone-quote', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setMailQuote(res);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : String(err));
+    } finally {
+      setMailBusy(false);
+    }
+  }
+
+  async function sendCertifiedMail() {
+    const payload = mailPayload();
+    if (!payload) return;
+    setMailBusy(true);
+    try {
+      const api = getAuthenticatedApi();
+      const res = await api<{ url: string }>('/sprint-mail/standalone-checkout', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      window.location.href = res.url;
+    } catch (err) {
+      alert(err instanceof Error ? err.message : String(err));
+      setMailBusy(false);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-4xl px-4 py-8">
       <nav className="text-xs text-zinc-500"><Link href="/dashboard" className="hover:text-blue-600">Dashboard</Link> / Specialty Bureaus</nav>
@@ -103,9 +162,10 @@ export default function SpecialtyBureausPage() {
         bank account history, public records, insurance claims, tenant files. You have the same rights here: a free file every 12 months, accuracy disputes, and security freezes.
       </p>
       <p className="mt-2 max-w-2xl text-xs leading-5 text-zinc-500">
-        Settle generates letter drafts for you to review and send yourself — the software never contacts these agencies on your behalf and never promises any correction or deletion.
+        Settle generates letter drafts for you to review — print and mail them yourself free, or have Sprint Mail print and send them USPS Certified at your direction. Either way you review every word first, and no correction or deletion is ever promised.
       </p>
 
+      {mailDone ? <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{mailDone}</p> : null}
       {loading ? <p className="mt-8 text-sm text-zinc-500">Loading…</p> : null}
       {error ? <p className="mt-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
 
@@ -245,9 +305,32 @@ export default function SpecialtyBureausPage() {
                       <div className="mt-3">
                         <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-lg border border-zinc-200 bg-white p-4 text-xs leading-5 text-zinc-800">{letter.body}</pre>
                         <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <button onClick={printLetter} className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-bold text-white hover:bg-zinc-700">Print / save PDF</button>
+                          <button onClick={printLetter} className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-bold text-white hover:bg-zinc-700">Print / save PDF — free</button>
                           <button onClick={() => setLetter(null)} className="rounded-lg bg-zinc-100 px-4 py-2 text-sm font-bold text-zinc-600 hover:bg-zinc-200">Edit details</button>
+                          {!mailQuote ? (
+                            <button onClick={quoteCertifiedMail} disabled={mailBusy} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+                              {mailBusy ? 'Checking…' : 'We print & mail it USPS Certified →'}
+                            </button>
+                          ) : null}
                         </div>
+                        {mailQuote ? (
+                          <div className="mt-3 rounded-lg border border-blue-200 bg-white p-3">
+                            <p className="text-sm font-bold text-zinc-900">
+                              Sprint Mail — ${(mailQuote.totalCents / 100).toFixed(2)} · printed, sealed, and mailed USPS Certified with tracking
+                            </p>
+                            <p className="mt-1 text-[11px] leading-4 text-zinc-500">{mailQuote.disclosure}</p>
+                            <div className="mt-2 flex gap-2">
+                              {mailQuote.acceptingOrders ? (
+                                <button onClick={sendCertifiedMail} disabled={mailBusy} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+                                  {mailBusy ? 'Redirecting…' : 'Pay & send certified'}
+                                </button>
+                              ) : (
+                                <p className="text-xs font-semibold text-amber-700">Certified send is not taking orders yet — print and mail it yourself for now, it is free.</p>
+                              )}
+                              <button onClick={() => setMailQuote(null)} className="rounded-lg bg-zinc-100 px-3 py-2 text-xs font-bold text-zinc-600 hover:bg-zinc-200">Back</button>
+                            </div>
+                          </div>
+                        ) : null}
                         <p className="mt-2 text-[11px] leading-4 text-zinc-500">
                           Review every word before sending — you sign and send this letter yourself. Mail it USPS Certified with return receipt from any post office and keep the receipt; include copies (never originals) of your ID and proof of address.
                         </p>
