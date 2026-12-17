@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getAuthenticatedApi, getEsignSignatures, fetchSignedPdfObjectUrl, EsignSignatureRecord } from '../../lib/api';
@@ -59,6 +59,14 @@ interface TrustAccount {
   totalWithdrawn: number;
 }
 
+interface PortalOverview {
+  enrollment?: Enrollment | null;
+  settlements?: Settlement[];
+  milestones?: Milestone[];
+  trustAccount?: TrustAccount | null;
+  documents?: PortalDocument[];
+}
+
 export default function SettlementPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
@@ -72,7 +80,7 @@ export default function SettlementPage() {
   const [signerName, setSignerName] = useState('');
   const [error, setError] = useState('');
 
-  const loadSignatures = async () => {
+  const loadSignatures = useCallback(async () => {
     try {
       const data = await getEsignSignatures();
       const map: Record<string, EsignSignatureRecord[]> = {};
@@ -84,27 +92,14 @@ export default function SettlementPage() {
     } catch {
       // Signature metadata is decorative — never block the portal.
     }
-  };
+  }, []);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && !isAuthenticated()) {
-      router.push('/login');
-      return;
-    }
-    fetchPortalData();
-    loadSignatures();
-  }, [router]);
-
-  const fetchPortalData = async () => {
+  const fetchPortalData = useCallback(async () => {
     const user = getStoredUser();
     if (!user) {
       router.push('/login');
       return;
     }
-    setSignerName(
-      `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || '',
-    );
-
     try {
       const apiCall = getAuthenticatedApi();
 
@@ -113,7 +108,7 @@ export default function SettlementPage() {
       // the JWT (consumers don't know their crm_clients.id, and the old
       // user.id-based call was both wrong and admin-gated — it always 403'd).
       try {
-        const overview = await apiCall<any>(`/crm/portal/me/overview`, { method: 'GET' });
+        const overview = await apiCall<PortalOverview>(`/crm/portal/me/overview`, { method: 'GET' });
         if (overview?.enrollment) {
           setEnrollment(overview.enrollment);
         }
@@ -132,12 +127,21 @@ export default function SettlementPage() {
       } catch {
         // No enrollment found — show educational CTA page
       }
-    } catch (err) {
+    } catch {
       setError('Failed to load settlement data');
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !isAuthenticated()) {
+      router.push('/login');
+      return;
+    }
+    void fetchPortalData();
+    void loadSignatures();
+  }, [router, fetchPortalData, loadSignatures]);
 
   if (loading) {
     return (
@@ -161,7 +165,7 @@ export default function SettlementPage() {
             </div>
             <h1 className="text-3xl font-bold text-black dark:text-white mb-4">Debt Settlement Program</h1>
             <p className="text-lg text-zinc-600 dark:text-zinc-400 max-w-2xl mx-auto">
-              You're not enrolled in a debt settlement program yet. Take the free assessment to understand your options — and see what you can do yourself today with our free tools.
+              You&apos;re not enrolled in a debt settlement program yet. Take the free assessment to understand your options — and see what you can do yourself today with our free tools.
             </p>
           </div>
 
@@ -175,7 +179,7 @@ export default function SettlementPage() {
                 </div>
                 <h3 className="font-semibold text-black dark:text-white mb-2">Take the Assessment</h3>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400">
-                  Answer a few questions about your debt situation. It's free and takes about 2 minutes.
+                  Answer a few questions about your debt situation. It&apos;s free and takes about 2 minutes.
                 </p>
               </div>
               <div>
@@ -208,9 +212,9 @@ export default function SettlementPage() {
                   Coming soon
                 </span>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto">
-                  We are vetting debt settlement providers for our partner network now — checking state licensing,
-                  fee structures, and complaint histories before anyone earns a listing here. When the first
-                  programs launch, you'll be able to compare them side by side and enroll through this page.
+                  Provider enrollment is in progress. Before listing a program, we intend to review provider-supplied
+                  licensing, fee, and complaint information, but you should independently verify every provider before enrolling.
+                  When the first programs launch, you&apos;ll be able to compare them side by side here.
                 </p>
                 <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400 max-w-xl mx-auto">
                   In the meantime, everything in your <Link href="/relief-options" className="text-blue-600 dark:text-blue-400 font-medium hover:underline">relief options toolkit</Link> — validation
@@ -321,6 +325,7 @@ export default function SettlementPage() {
           <p className="text-zinc-600 dark:text-zinc-400">
             Track your settlement progress, milestones, and payments
           </p>
+          {error && <p className="mt-3 text-sm text-red-600 dark:text-red-400">{error}</p>}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -493,7 +498,13 @@ export default function SettlementPage() {
                         </>
                       )}
                       <button
-                        onClick={() => setSignDoc(d)}
+                        onClick={() => {
+                          const user = getStoredUser();
+                          setSignerName(
+                            `${user?.firstName || ''} ${user?.lastName || ''}`.trim() || user?.email || '',
+                          );
+                          setSignDoc(d);
+                        }}
                         className="inline-flex items-center gap-1 text-blue-600 dark:text-blue-400 hover:underline text-sm"
                       >
                         {latest ? 'Sign again' : 'Sign'}
