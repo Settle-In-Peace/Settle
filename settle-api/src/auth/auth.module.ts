@@ -18,6 +18,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { LocalStrategy } from './strategies/local.strategy';
 import { ActivitiesModule } from '../activities/activities.module';
 import { EmailModule } from '../email/email.module';
+import { ConsumerReferralsModule } from '../consumer-referrals/consumer-referrals.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { EmailModule } from '../email/email.module';
     PassportModule,
     ActivitiesModule,
     EmailModule,
+    ConsumerReferralsModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => {

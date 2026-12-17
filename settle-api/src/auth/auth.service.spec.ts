@@ -13,6 +13,7 @@ import { EmailService } from '../email/email.service';
 import { TelnyxService } from './telnyx.service';
 import { WebAuthnService } from '../webauthn/webauthn.service';
 import { RegisterDto } from './dtos/register.dto';
+import { ConsumerReferralsService } from '../consumer-referrals/consumer-referrals.service';
 
 // Mock the email service module — the repo has an extensionless
 // ``email.service`` file that Jest would pick up before ``email.service.ts``,
@@ -45,6 +46,7 @@ describe('AuthService', () => {
   let emailService: any;
   let telnyxService: any;
   let webAuthnService: any;
+  let consumerReferralsService: any;
 
   beforeEach(async () => {
     usersRepository = {
@@ -89,6 +91,9 @@ describe('AuthService', () => {
       sendPasswordResetConfirmation: jest.fn().mockResolvedValue(true),
       sendOtpEmail: jest.fn().mockResolvedValue(true),
     };
+    consumerReferralsService = {
+      attachReferredUser: jest.fn().mockResolvedValue({ attached: true }),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -102,6 +107,7 @@ describe('AuthService', () => {
         { provide: EmailService, useValue: emailService },
         { provide: TelnyxService, useValue: telnyxService },
         { provide: WebAuthnService, useValue: webAuthnService },
+        { provide: ConsumerReferralsService, useValue: consumerReferralsService },
       ],
     }).compile();
 
@@ -324,6 +330,31 @@ describe('AuthService', () => {
         );
       });
 
+      it('preserves passkey MFA claims when rotating a refresh token', async () => {
+        const mockUser = await createMockUser({ emailVerified: true });
+        jwtService.verify.mockReturnValue({
+          sub: mockUser.id,
+          email: mockUser.email,
+          amr: ['passkey', 'mfa'],
+          sid: 'previous-session-row',
+        });
+        usersRepository.findOne.mockResolvedValue(mockUser);
+        refreshTokensRepository.findOne.mockResolvedValue({ id: 'previous-session-row', userId: mockUser.id, revokedAt: null });
+        refreshTokensRepository.save.mockResolvedValue(true);
+        refreshTokensRepository.create.mockImplementation((data) => data);
+
+        const result = await service.refreshToken('passkey-refresh-token');
+
+        expect(result.success).toBe(true);
+        expect(jwtService.sign).toHaveBeenCalledWith(
+          expect.objectContaining({ amr: ['passkey', 'mfa'], sid: expect.any(String) }),
+          expect.objectContaining({ expiresIn: '1h' }),
+        );
+        expect(refreshTokensRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({ id: expect.any(String), userId: mockUser.id }),
+        );
+      });
+
       it('rejects an invalid refresh token', async () => {
         jwtService.verify.mockImplementation(() => {
           throw new Error('invalid token');
@@ -338,6 +369,49 @@ describe('AuthService', () => {
         usersRepository.findOne.mockResolvedValue(null);
 
         await expect(service.refreshToken('token')).rejects.toThrow(UnauthorizedException);
+      });
+    });
+
+    describe('session management', () => {
+      it('marks the current session and exposes canonical plus legacy device fields', async () => {
+        refreshTokensRepository.find.mockResolvedValue([
+          { id: 'session-current', userId: 'user-uuid-1', userAgent: 'Brave', ipAddress: '1.2.3.4', createdAt: new Date('2026-12-17T00:00:00Z'), revokedAt: null },
+          { id: 'session-other', userId: 'user-uuid-1', userAgent: 'Safari', ipAddress: '5.6.7.8', createdAt: new Date('2026-12-16T00:00:00Z'), revokedAt: null },
+        ]);
+
+        const result = await service.getActiveSessions('user-uuid-1', 'session-current');
+
+        expect(result[0]).toEqual(expect.objectContaining({
+          id: 'session-current',
+          userAgent: 'Brave',
+          ipAddress: '1.2.3.4',
+          isCurrent: true,
+          device: 'Brave',
+          ip: '1.2.3.4',
+          current: true,
+        }));
+        expect(result[1].isCurrent).toBe(false);
+      });
+
+      it('can revoke other sessions using the signed access-token session id', async () => {
+        refreshTokensRepository.findOne.mockResolvedValue({ id: 'session-current', userId: 'user-uuid-1', revokedAt: null });
+        const execute = jest.fn().mockResolvedValue({ affected: 1 });
+        const queryBuilder = {
+          update: jest.fn().mockReturnThis(),
+          set: jest.fn().mockReturnThis(),
+          where: jest.fn().mockReturnThis(),
+          andWhere: jest.fn().mockReturnThis(),
+          execute,
+        };
+        refreshTokensRepository.createQueryBuilder.mockReturnValue(queryBuilder);
+
+        const result = await service.revokeAllOtherSessions('user-uuid-1', undefined, 'session-current');
+
+        expect(result.success).toBe(true);
+        expect(refreshTokensRepository.findOne).toHaveBeenCalledWith({
+          where: { id: 'session-current', userId: 'user-uuid-1', revokedAt: null },
+        });
+        expect(execute).toHaveBeenCalled();
       });
     });
 

@@ -7,6 +7,7 @@ import ChunkReloadRecovery from "../components/ChunkReloadRecovery";
 import ConditionalFooter from "../components/ConditionalFooter";
 import FeedbackWidget from "../components/FeedbackWidget";
 import AdTracking from "../components/AdTracking";
+import ConsumerReferralCapture from "../components/ConsumerReferralCapture";
 import { Providers } from "./providers";
 
 const geistSans = Geist({
@@ -116,6 +117,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
         <Providers>
+          <ConsumerReferralCapture />
           <Navigation />
           <ChunkReloadRecovery />
           <AppShell>{children}</AppShell>

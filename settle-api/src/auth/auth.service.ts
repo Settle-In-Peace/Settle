@@ -17,6 +17,7 @@ import { EmailService } from '../email/email.service';
 import { TelnyxService } from './telnyx.service';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { WebAuthnService } from '../webauthn/webauthn.service';
+import { ConsumerReferralsService } from '../consumer-referrals/consumer-referrals.service';
 
 @Injectable()
 export class AuthService {
@@ -36,6 +37,7 @@ export class AuthService {
     private emailService: EmailService,
     private telnyxService: TelnyxService,
     private webAuthnService: WebAuthnService,
+    private consumerReferralsService: ConsumerReferralsService,
   ) {}
 
   async validateUser(email: string, password: string): Promise<any> {
@@ -96,7 +98,12 @@ export class AuthService {
     return null;
   }
 
-  private async generateTokens(user: any, reqInfo?: { ipAddress?: string; userAgent?: string }) {
+  private async generateTokens(
+    user: any,
+    reqInfo?: { ipAddress?: string; userAgent?: string },
+    tokenContext?: { amr?: string[] },
+  ) {
+    const sessionId = crypto.randomUUID();
     const payload = {
       sub: user.id,
       email: user.email,
@@ -104,7 +111,8 @@ export class AuthService {
       firstName: user.firstName,
       lastName: user.lastName,
       phone: user.phone,
-      amr: ['pwd'],
+      amr: tokenContext?.amr?.length ? tokenContext.amr : ['pwd'],
+      sid: sessionId,
     };
 
     const accessToken = this.jwtService.sign(payload, {
@@ -122,6 +130,7 @@ export class AuthService {
     // Store refresh token hash for session management
     const tokenHash = crypto.createHash('sha256').update(refreshToken).digest('hex');
     const refreshTokenRecord = this.refreshTokensRepository.create({
+      id: sessionId,
       userId: user.id,
       tokenHash,
       ipAddress: reqInfo?.ipAddress,
@@ -244,7 +253,12 @@ export class AuthService {
       storedToken.revokedAt = new Date();
       await this.refreshTokensRepository.save(storedToken);
 
-      const tokens = await this.generateTokens(user, reqInfo);
+      const preservedAmr = Array.isArray(payload.amr)
+        ? payload.amr.filter((method) => typeof method === 'string' && method.length > 0)
+        : undefined;
+      const tokens = await this.generateTokens(user, reqInfo, {
+        amr: preservedAmr,
+      });
 
       return {
         success: true,
@@ -263,19 +277,25 @@ export class AuthService {
     return { success: true, message: 'Logged out successfully' };
   }
 
-  async getActiveSessions(userId: string) {
+  async getActiveSessions(userId: string, currentSessionId?: string) {
     const sessions = await this.refreshTokensRepository.find({
       where: { userId, revokedAt: null },
       order: { createdAt: 'DESC' },
     });
 
-    return sessions.map((session) => ({
-      id: session.id,
-      userAgent: session.userAgent,
-      ipAddress: session.ipAddress,
-      createdAt: session.createdAt,
-      isCurrent: false, // caller can override based on provided token
-    }));
+    return sessions.map((session) => {
+      const isCurrent = Boolean(currentSessionId && session.id === currentSessionId);
+      return {
+        id: session.id,
+        userAgent: session.userAgent,
+        ipAddress: session.ipAddress,
+        createdAt: session.createdAt,
+        isCurrent,
+        device: session.userAgent,
+        ip: session.ipAddress,
+        current: isCurrent,
+      };
+    });
   }
 
   async revokeSession(userId: string, sessionId: string) {
@@ -290,13 +310,23 @@ export class AuthService {
     return { success: true, message: 'Session revoked' };
   }
 
-  async revokeAllOtherSessions(userId: string, currentRefreshToken: string) {
-    const currentTokenHash = crypto.createHash('sha256').update(currentRefreshToken).digest('hex');
-    const currentSession = await this.refreshTokensRepository.findOne({
-      where: { tokenHash: currentTokenHash, userId, revokedAt: null },
-    });
+  async revokeAllOtherSessions(userId: string, currentRefreshToken?: string, currentAccessSessionId?: string) {
+    let currentSessionId: string | undefined;
 
-    const currentSessionId = currentSession?.id;
+    if (typeof currentRefreshToken === 'string' && currentRefreshToken.length > 0) {
+      const currentTokenHash = crypto.createHash('sha256').update(currentRefreshToken).digest('hex');
+      const currentSession = await this.refreshTokensRepository.findOne({
+        where: { tokenHash: currentTokenHash, userId, revokedAt: null },
+      });
+      currentSessionId = currentSession?.id;
+    }
+
+    if (!currentSessionId && currentAccessSessionId) {
+      const currentSession = await this.refreshTokensRepository.findOne({
+        where: { id: currentAccessSessionId, userId, revokedAt: null },
+      });
+      currentSessionId = currentSession?.id;
+    }
 
     await this.refreshTokensRepository.createQueryBuilder()
       .update(RefreshToken)
@@ -348,6 +378,22 @@ export class AuthService {
     });
 
     await this.usersRepository.save(user);
+
+    // Consumer refer-a-friend attribution is additive and must never block or
+    // leak into account creation. The exact click row is linked when present;
+    // otherwise the signup itself is recorded so verification friction cannot
+    // lose the attribution.
+    if (registerDto.referralCode) {
+      try {
+        await this.consumerReferralsService.attachReferredUser(
+          registerDto.referralCode,
+          user.id,
+          registerDto.referralClickId,
+        );
+      } catch (err) {
+        this.logger.warn(`consumer referral attach failed for ${user.id}: ${err instanceof Error ? err.message : err}`);
+      }
+    }
 
     // Record ToS clickwrap assent for enforceability/audit (versioned language).
     if (registerDto.tosAccepted) {

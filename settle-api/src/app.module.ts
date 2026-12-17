@@ -98,6 +98,9 @@ import { Referral } from './referral-partners/entities/referral.entity';
 import { ReferralMilestone } from './referral-partners/entities/referral-milestone.entity';
 import { SalesRep } from './referral-partners/entities/sales-rep.entity';
 import { RepCommission } from './referral-partners/entities/rep-commission.entity';
+import { ConsumerReferralCode } from './consumer-referrals/entities/consumer-referral-code.entity';
+import { ConsumerReferral } from './consumer-referrals/entities/consumer-referral.entity';
+import { ConsumerReferralsModule } from './consumer-referrals/consumer-referrals.module';
 import { DialerModule } from './dialer/dialer.module';
 import { LeadVendorsModule } from './lead-vendors/lead-vendors.module';
 import { PaymentProcessorsModule } from './payment-processors/payment-processors.module';
@@ -229,6 +232,8 @@ import { getClientIp } from './utils/client-ip';
         ReferralMilestone,
         SalesRep,
         RepCommission,
+        ConsumerReferralCode,
+        ConsumerReferral,
         CreditMonitorSnapshot,
         CreditMonitorAlert,
         DisputeItem,
@@ -314,6 +319,7 @@ import { getClientIp } from './utils/client-ip';
     DisputeProModule,
     CorrespondenceModule,
     ReferralPartnersModule,
+    ConsumerReferralsModule,
     ProvidersModule,
     LeadsModule,
     StripeModule,

@@ -9,6 +9,7 @@ import { ConfirmTradelineDto } from './dto/report-import.dto';
 import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
 import { LenderPullsService } from '../lender-pulls/lender-pulls.service';
 import { ReferralMilestoneType } from '../referral-partners/entities/referral-milestone.entity';
+import { ConsumerReferralsService } from '../consumer-referrals/consumer-referrals.service';
 import { Optional } from '@nestjs/common';
 
 // Tri-merge reports with full creditor-contact directories flatten to
@@ -154,6 +155,7 @@ export class ReportImportService {
     private readonly lenderPulls: LenderPullsService,
     private readonly llm: LlmClientService,
     @Optional() private readonly referralPartners?: ReferralPartnersService,
+    @Optional() private readonly consumerReferrals?: ConsumerReferralsService,
   ) {}
 
   async parse(userId: string, text: string, bureauHint?: string) {
@@ -517,6 +519,9 @@ export class ReportImportService {
 
     if (this.referralPartners) {
       void this.referralPartners.recordProgressEvent(userId, ReferralMilestoneType.REPORT_IMPORTED);
+    }
+    if (this.consumerReferrals) {
+      void this.consumerReferrals.markActivated(userId);
     }
 
     // Hosted-enrollment activation: a confirmed report import is evidence the

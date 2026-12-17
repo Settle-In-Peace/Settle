@@ -36,4 +36,16 @@ export class RegisterDto {
   @IsString()
   @MaxLength(64)
   tosConsentVersion?: string;
+
+  /** Optional consumer refer-a-friend attribution captured from ?ref=. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  referralCode?: string;
+
+  /** Exact click row when the browser recorded one before registration. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  referralClickId?: string;
 }

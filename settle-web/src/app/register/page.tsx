@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { startRegistration } from '@simplewebauthn/browser';
@@ -28,6 +28,10 @@ const safeNextPath = (v: string | null): string | null =>
 // Versioned ToS clickwrap language — bump when the consent sentence changes so
 // consent-log rows stay attributable to the wording the user saw.
 const TOS_CONSENT_VERSION = 'register-v1';
+const REF_CODE_KEY = 'sip_consumer_referral_code';
+const REF_CLICK_KEY = 'sip_consumer_referral_click_id';
+const cleanReferralCode = (value: string | null): string =>
+  (value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16);
 const isValidPhoneInput = (value: string): boolean => {
   const trimmed = value.trim();
   const digits = trimmed.replace(/\D/g, '');
@@ -58,6 +62,20 @@ function RegisterContent() {
   const [loading, setLoading] = useState(false);
   const [info, setInfo] = useState('');
   const [tosConsent, setTosConsent] = useState(false);
+  const [referralCode, setReferralCode] = useState('');
+  const [referralClickId, setReferralClickId] = useState('');
+
+  useEffect(() => {
+    const urlCode = cleanReferralCode(searchParams.get('ref'));
+    const storedCode = cleanReferralCode(localStorage.getItem(REF_CODE_KEY));
+    const code = urlCode || storedCode;
+    if (code) {
+      setReferralCode(code);
+      localStorage.setItem(REF_CODE_KEY, code);
+    }
+    const clickId = localStorage.getItem(REF_CLICK_KEY);
+    if (clickId) setReferralClickId(clickId);
+  }, [searchParams]);
 
   const apiCall = createJsonApiClient({
     getBaseUrl: () => API_URL,
@@ -120,7 +138,7 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION }),
+        body: JSON.stringify({ email, password, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION, referralCode: referralCode || undefined, referralClickId: referralClickId || undefined }),
       });
 
       if (response.success && response.accessToken) {
@@ -184,7 +202,7 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password: tempPassword, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION }),
+        body: JSON.stringify({ email, password: tempPassword, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION, referralCode: referralCode || undefined, referralClickId: referralClickId || undefined }),
       });
 
       if (!regRes.success) {
