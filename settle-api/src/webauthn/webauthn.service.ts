@@ -158,13 +158,20 @@ export class WebAuthnService {
     const info = verification.registrationInfo;
     if (!verification.verified || !info) throw new BadRequestException('Passkey verification failed');
 
+    const rawTransports = info.credential.transports as unknown;
+    const transports = Array.isArray(rawTransports)
+      ? rawTransports.filter((transport): transport is string => typeof transport === 'string')
+      : typeof rawTransports === 'string'
+        ? rawTransports.split(',').map((transport) => transport.trim()).filter(Boolean)
+        : undefined;
+
     const saved = await this.credentials.save(
       this.credentials.create({
         userId,
         credentialId: info.credential.id,
         publicKey: Buffer.from(info.credential.publicKey).toString('base64url'),
         counter: String(info.credential.counter),
-        transports: info.credential.transports as string[] | undefined,
+        transports,
         deviceName: deviceName?.slice(0, 120),
         backedUp: info.credentialBackedUp ?? false,
       }),
