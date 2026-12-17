@@ -51,7 +51,7 @@ export default async function LenderPage({ params }: { params: Promise<{ lender:
           Before you apply, know what each bureau says about you. Settle In Peace analyzes your credit report free —
           per-bureau differences, negative items, and inquiry impact — so you can apply where your file looks best.
         </p>
-        <Link href="/signup" className="mt-3 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">
+        <Link href="/register" className="mt-3 inline-block rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700">
           Analyze my report free →
         </Link>
       </div>

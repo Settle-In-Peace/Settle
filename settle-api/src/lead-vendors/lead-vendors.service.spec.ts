@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { LeadVendorsService } from './lead-vendors.service';
@@ -210,7 +211,6 @@ describe('LeadVendorsService', () => {
 
     it('rejects unknown vendors with 404', async () => {
       const { service, registry } = makeService({ provider: undefined });
-      const { NotFoundException } = await import('@nestjs/common');
       registry.getProvider.mockRejectedValue(
         new NotFoundException('Unknown lead vendor: nobody'),
       );

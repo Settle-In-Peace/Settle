@@ -98,7 +98,31 @@ describe('ConsumerEnrollmentController', () => {
   });
 
   describe('GET /plans', () => {
-    it('normalizes the real vendor nested shape into consumer-safe terms', async () => {
+    const originalHostedDisabled = process.env.MFSN_HOSTED_DISABLED;
+
+    afterEach(() => {
+      if (originalHostedDisabled === undefined) {
+        delete process.env.MFSN_HOSTED_DISABLED;
+      } else {
+        process.env.MFSN_HOSTED_DISABLED = originalHostedDisabled;
+      }
+    });
+
+    it('serves the hosted no-trial catalog while vendor production access is pending', async () => {
+      delete process.env.MFSN_HOSTED_DISABLED;
+      const plans = (await controller.getPlans()) as unknown as any[];
+      expect(plans).toHaveLength(3);
+      expect(service.getPlanDetails).not.toHaveBeenCalled();
+      expect(plans.map((p) => p.planId)).toEqual(['B02C8932', 'B01C8932', 'B03C8932']);
+      expect(plans.every((p) => p.hostedOnly)).toBe(true);
+      expect(plans[0].hostedEnrollUrl).toContain('/enroll/B02C8932');
+      expect(plans[0].terms.monthly).toEqual({ amount: 29.9, trialDays: 0, initialAmount: 29.9 });
+      // consumer-safe: no raw nested vendor payload leaks
+      expect(JSON.stringify(plans)).not.toContain('dueDate');
+    });
+
+    it('normalizes the real vendor nested shape into consumer-safe terms when hosted checkout is disabled', async () => {
+      process.env.MFSN_HOSTED_DISABLED = 'true';
       (service.getPlanDetails as jest.Mock).mockImplementation(
         async (id: string) =>
           id === 'B02A0001'
@@ -115,11 +139,11 @@ describe('ConsumerEnrollmentController', () => {
       const standard = plans.find((p) => p.planId === 'B01A0001');
       expect(standard.terms.monthly.amount).toBe(39.9);
       expect(standard.terms.monthly.trialDays).toBe(0);
-      // consumer-safe: no raw nested vendor payload leaks
       expect(JSON.stringify(plans)).not.toContain('dueDate');
     });
 
     it('skips plans whose upstream call fails instead of failing the catalog', async () => {
+      process.env.MFSN_HOSTED_DISABLED = 'true';
       (service.getPlanDetails as jest.Mock).mockImplementation(
         async (id: string) => {
           if (id === 'B01A0001') throw new Error('upstream down');

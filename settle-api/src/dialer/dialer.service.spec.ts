@@ -66,11 +66,36 @@ function makeRepos(overrides: Record<string, any> = {}) {
     findOne: jest.fn(async () => null),
     ...overrides.debtorProfilesRepository,
   };
+  const skipTraceLookupsRepository = {
+    createQueryBuilder: jest.fn(() => ({
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      getExists: jest.fn(async () => false),
+    })),
+    ...overrides.skipTraceLookupsRepository,
+  };
+  const crmClientsRepository = {
+    findOne: jest.fn(async () => null),
+    save: jest.fn(async (row) => row),
+    ...overrides.crmClientsRepository,
+  };
+  const seatsRepository = {
+    findOne: jest.fn(async () => null),
+    ...overrides.seatsRepository,
+  };
+  const orgsRepository = {
+    findOne: jest.fn(async () => null),
+    ...overrides.orgsRepository,
+  };
   return {
     dialerCallsRepository,
     dncRepository,
     consentRepository,
     debtorProfilesRepository,
+    skipTraceLookupsRepository,
+    crmClientsRepository,
+    seatsRepository,
+    orgsRepository,
     savedCalls,
   };
 }
@@ -91,12 +116,17 @@ function makeService(opts: {
     repos.dncRepository as any,
     repos.consentRepository as any,
     repos.debtorProfilesRepository as any,
+    repos.seatsRepository as any,
+    repos.orgsRepository as any,
+    repos.skipTraceLookupsRepository as any,
+    repos.crmClientsRepository as any,
+    {} as any,
   );
   return { service, provider, repos };
 }
 
 const BASE_DTO: PlaceCallDto = {
-  to: '+15551234567',
+  to: '+14158675309',
   manualDial: true,
   consentConfirmed: false,
 };
@@ -202,12 +232,12 @@ describe('DialerService', () => {
     it('persists providerCallId and marks the call dialing on success', async () => {
       const { service } = makeService();
       const call = await service.placeCall(
-        { ...BASE_DTO, to: '415-555-1234', consentConfirmed: true },
+        { ...BASE_DTO, to: '415-867-5309', consentConfirmed: true },
         'agent-1',
       );
       expect(call.providerCallId).toBe('ccid-1');
       expect(call.status).toBe(DialerCallStatus.DIALING);
-      expect(call.phoneNumber).toBe('+14155551234');
+      expect(call.phoneNumber).toBe('+14158675309');
       expect(call.provider).toBe('telnyx');
       expect(call.agentId).toBe('agent-1');
     });

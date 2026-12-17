@@ -89,7 +89,7 @@ export default function SettingsScreen({ user, setUser }: { user: User | null; s
         <Text style={styles.sectionTitle}>Account</Text>
         <Text style={styles.value}>{user?.email || '—'}</Text>
         <View style={{ height: 8 }} />
-        <Button title="Edit profile" onPress={() => nav.navigate('Profile')} variant="outline" />
+        <Button title="Edit profile" onPress={() => nav.navigate('Tabs', { screen: 'Profile' })} variant="outline" />
       </Card>
 
       <Card>

@@ -7,6 +7,7 @@ import { AuthService } from './auth.service';
 import { User } from '../entities/user.entity';
 import { Provider } from '../entities/provider.entity';
 import { RefreshToken } from '../entities/refresh-token.entity';
+import { ConsentLog } from '../entities/consent-log.entity';
 import { ActivitiesService } from '../activities/activities.service';
 import { EmailService } from '../email/email.service';
 import { TelnyxService } from './telnyx.service';
@@ -38,6 +39,7 @@ describe('AuthService', () => {
   let usersRepository: any;
   let providersRepository: any;
   let refreshTokensRepository: any;
+  let consentLogsRepository: any;
   let jwtService: any;
   let activitiesService: any;
   let emailService: any;
@@ -62,6 +64,10 @@ describe('AuthService', () => {
       update: jest.fn(),
       create: jest.fn(),
       createQueryBuilder: jest.fn(),
+    };
+    consentLogsRepository = {
+      create: jest.fn((data) => data),
+      save: jest.fn(async (data) => data),
     };
     jwtService = {
       sign: jest.fn().mockReturnValue('mock-jwt-token'),
@@ -90,6 +96,7 @@ describe('AuthService', () => {
         { provide: getRepositoryToken(User), useValue: usersRepository },
         { provide: getRepositoryToken(Provider), useValue: providersRepository },
         { provide: getRepositoryToken(RefreshToken), useValue: refreshTokensRepository },
+        { provide: getRepositoryToken(ConsentLog), useValue: consentLogsRepository },
         { provide: JwtService, useValue: jwtService },
         { provide: ActivitiesService, useValue: activitiesService },
         { provide: EmailService, useValue: emailService },
