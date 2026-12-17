@@ -15,7 +15,7 @@
 
 set -uo pipefail
 JOB="$1"
-CLONE=/Users/obdulreid/settle-deploy
+CLONE=/Volumes/Os_Sites/deploy-clones/settle-deploy
 ENV="$CLONE/tools/social/.env"
 ENV_CACHE="$CLONE/.social-env.cache"
 LOG=/tmp/settle-crons.log
