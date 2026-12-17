@@ -29,13 +29,17 @@ export class SprintMailLetter {
   @Index()
   userId: string;
 
-  @Column({ type: 'uuid', name: 'round_id' })
+  @Column({ type: 'uuid', nullable: true, name: 'round_id' })
   @Index()
-  roundId: string;
+  roundId?: string;
 
-  @Column({ type: 'uuid', name: 'dispute_letter_id' })
+  @Column({ type: 'uuid', nullable: true, name: 'dispute_letter_id' })
   @Index()
-  disputeLetterId: string;
+  disputeLetterId?: string;
+
+  /** Snapshot of the letter content for standalone sends (no dispute-letter source exists). */
+  @Column({ type: 'text', nullable: true, name: 'letter_body' })
+  letterBody?: string;
 
   @Column({ type: 'uuid', nullable: true, name: 'item_id' })
   itemId?: string;

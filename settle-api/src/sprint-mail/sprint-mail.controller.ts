@@ -14,7 +14,7 @@ import { Request } from 'express';
 import Stripe from 'stripe';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { SprintMailService } from './sprint-mail.service';
-import type { SprintMailCheckoutBody } from './sprint-mail.service';
+import type { SprintMailCheckoutBody, SprintMailStandaloneBody } from './sprint-mail.service';
 import { SprintMailStripeService } from './sprint-mail-stripe.service';
 
 @Controller('sprint-mail')
@@ -40,6 +40,24 @@ export class SprintMailController {
     @Body() body: SprintMailCheckoutBody,
   ) {
     return this.sprintMail.checkout(req.user.sub, body);
+  }
+
+  @Post('standalone-quote')
+  @UseGuards(JwtAuthGuard)
+  standaloneQuote(
+    @Req() req: Request & { user: any },
+    @Body() body: SprintMailStandaloneBody,
+  ) {
+    return this.sprintMail.standaloneQuote(req.user.sub, body);
+  }
+
+  @Post('standalone-checkout')
+  @UseGuards(JwtAuthGuard)
+  standaloneCheckout(
+    @Req() req: Request & { user: any },
+    @Body() body: SprintMailStandaloneBody,
+  ) {
+    return this.sprintMail.standaloneCheckout(req.user.sub, body);
   }
 
   @Get('orders')

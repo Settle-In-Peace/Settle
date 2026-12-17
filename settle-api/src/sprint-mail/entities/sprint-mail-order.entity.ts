@@ -25,9 +25,9 @@ export class SprintMailOrder {
   @Index()
   userId: string;
 
-  @Column({ type: 'uuid', name: 'round_id' })
+  @Column({ type: 'uuid', nullable: true, name: 'round_id' })
   @Index()
-  roundId: string;
+  roundId?: string;
 
   @Column({ type: 'enum', enum: SprintMailOrderStatus, default: SprintMailOrderStatus.DRAFT })
   @Index()
@@ -46,6 +46,10 @@ export class SprintMailOrder {
 
   @Column({ type: 'varchar', length: 3, default: 'usd' })
   currency: string;
+
+  /** What this order carries: dispute-round packets or standalone letters (specialty bureaus, furnishers). */
+  @Column({ type: 'varchar', length: 40, default: 'dispute_round', name: 'source_type' })
+  sourceType: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true, unique: true, name: 'stripe_checkout_session_id' })
   stripeCheckoutSessionId?: string;

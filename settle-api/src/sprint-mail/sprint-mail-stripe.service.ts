@@ -29,9 +29,11 @@ export class SprintMailStripeService {
     customerEmail: string;
     userId: string;
     orderId: string;
-    roundId: string;
-    roundNumber: number;
+    roundId?: string;
+    roundNumber?: number;
     letterCount: number;
+    /** Frontend path the consumer returns to after checkout; defaults to the round print page. */
+    returnPath?: string;
     unitPriceCents: number;
     singleLineItem?: boolean;
   }): Promise<Stripe.Checkout.Session> {
@@ -58,11 +60,11 @@ export class SprintMailStripeService {
         type: 'sprint_mail',
         userId: input.userId,
         orderId: input.orderId,
-        roundId: input.roundId,
+        ...(input.roundId ? { roundId: input.roundId } : {}),
         letterCount: String(input.letterCount),
       },
-      success_url: `${frontendUrl}/dashboard/disputes/print/${input.roundId}?sprint_mail=success&order_id=${input.orderId}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${frontendUrl}/dashboard/disputes/print/${input.roundId}?sprint_mail=cancelled&order_id=${input.orderId}`,
+      success_url: `${frontendUrl}${input.returnPath || `/dashboard/disputes/print/${input.roundId}`}?sprint_mail=success&order_id=${input.orderId}&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${frontendUrl}${input.returnPath || `/dashboard/disputes/print/${input.roundId}`}?sprint_mail=cancelled&order_id=${input.orderId}`,
     });
   }
 

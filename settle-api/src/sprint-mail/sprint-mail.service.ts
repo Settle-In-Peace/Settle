@@ -43,6 +43,22 @@ export interface SprintMailCheckoutBody {
   recipientOverrides?: Record<string, SprintMailAddressInput>;
 }
 
+export interface StandaloneLetterInput {
+  /** Full letter text the consumer reviewed; stored as the mailing snapshot. */
+  body: string;
+  recipient: SprintMailAddressInput;
+  recipientLabel?: string;
+  /** Optional tagging for tracking/UX (e.g. bureau key, furnisher name). */
+  referenceLabel?: string;
+}
+
+export interface SprintMailStandaloneBody {
+  letters?: StandaloneLetterInput[];
+  sender?: SprintMailAddressInput;
+  /** Where the consumer returns after Stripe checkout. */
+  returnPath?: string;
+}
+
 interface PreparedLetter {
   letter: DisputeLetter;
   mailable: boolean;
@@ -272,6 +288,126 @@ export class SprintMailService {
     };
   }
 
+  /**
+   * Standalone letters — specialty-bureau disputes, disclosure requests,
+   * furnisher-directed mail. Same money-safety gate, pricing, review-first
+   * disclosure and Lob pipeline as round packets; the only difference is the
+   * content arrives with the request instead of being generated in a round.
+   */
+  private prepareStandalone(body: SprintMailStandaloneBody) {
+    if (!body?.letters?.length) throw new BadRequestException('At least one letter is required');
+    if (body.letters.length > 10) throw new BadRequestException('A maximum of 10 letters can be mailed in one order');
+    const sender = this.normalizeAddressInput(body.sender || {}, true);
+    const letters = body.letters.map((input, index) => {
+      const cleanBody = stripConsumerInstructions((input.body || '').trim());
+      if (cleanBody.length < 100) {
+        throw new BadRequestException(`Letter ${index + 1} is too short to mail — review the generated letter content first`);
+      }
+      if (cleanBody.length > 20000) {
+        throw new BadRequestException(`Letter ${index + 1} exceeds the maximum length for a mailed letter`);
+      }
+      const recipient = this.normalizeAddressInput(input.recipient || {}, false);
+      return {
+        body: cleanBody,
+        recipient,
+        recipientLabel: (input.recipientLabel || recipient.company || recipient.name || 'Recipient').slice(0, 255),
+      };
+    });
+    return { sender, letters };
+  }
+
+  async standaloneQuote(userId: string, body: SprintMailStandaloneBody) {
+    this.lob.assertConfigured();
+    void userId;
+    const prepared = this.prepareStandalone(body);
+    return {
+      environment: this.lob.environment,
+      acceptingOrders: this.lob.environment === 'live' || this.allowTestFulfill,
+      letterCount: prepared.letters.length,
+      firstLetterCents: this.firstLetterCents,
+      additionalLetterCents: this.additionalLetterCents,
+      totalCents: this.totalPriceCents(prepared.letters.length),
+      letters: prepared.letters.map((entry) => ({ recipientLabel: entry.recipientLabel })),
+      disclosure: 'Sprint Mail is a printing and mailing service only. You review every letter first. Paying for printing and USPS Certified Mail does not change, improve, or guarantee any dispute outcome. Free self-printing remains available.',
+    };
+  }
+
+  async standaloneCheckout(userId: string, body: SprintMailStandaloneBody) {
+    this.lob.assertConfigured();
+    if (this.lob.environment !== 'live' && !this.allowTestFulfill) {
+      throw new ServiceUnavailableException(
+        'Sprint Mail print-and-mail is not taking orders yet — the mailing provider is not activated, and we do not charge for a service we cannot deliver. Printing your letters yourself remains free: use the print button on this page and mail them USPS Certified from any post office.',
+      );
+    }
+    const prepared = this.prepareStandalone(body);
+
+    // Drop prior unpaid standalone drafts so repeated checkout attempts don't pile up.
+    const staleDrafts = await this.ordersRepo.find({
+      where: { userId, status: SprintMailOrderStatus.DRAFT, sourceType: 'standalone' },
+    });
+    for (const stale of staleDrafts) {
+      await this.lettersRepo.delete({ orderId: stale.id });
+      await this.ordersRepo.delete({ id: stale.id });
+    }
+
+    const order = await this.ordersRepo.save(this.ordersRepo.create({
+      userId,
+      roundId: undefined,
+      sourceType: 'standalone',
+      status: SprintMailOrderStatus.DRAFT,
+      letterCount: prepared.letters.length,
+      priceCents: this.totalPriceCents(prepared.letters.length),
+      costCents: prepared.letters.length * this.estimatedCostCents,
+      currency: 'usd',
+    }));
+
+    for (const [index, entry] of prepared.letters.entries()) {
+      await this.lettersRepo.save(this.lettersRepo.create({
+        orderId: order.id,
+        userId,
+        roundId: undefined,
+        disputeLetterId: undefined,
+        letterBody: entry.body,
+        status: SprintMailLetterStatus.DRAFT,
+        recipientLabel: entry.recipientLabel,
+        recipientAddress: entry.recipient as unknown as Record<string, string>,
+        senderAddress: prepared.sender as unknown as Record<string, string>,
+        costCents: this.estimatedCostCents,
+        priceCents: index === 0 ? this.firstLetterCents : this.additionalLetterCents,
+        trackingEvents: [],
+      }));
+    }
+
+    const user = await this.usersRepo.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('user not found');
+    let customerId = user.stripeCustomerId;
+    if (!customerId) {
+      customerId = await this.stripe.createCustomer(user.email);
+      await this.usersRepo.update(user.id, { stripeCustomerId: customerId });
+    }
+
+    const session = await this.stripe.createCheckoutSession({
+      customerId,
+      customerEmail: user.email,
+      userId,
+      orderId: order.id,
+      letterCount: prepared.letters.length,
+      unitPriceCents: this.totalPriceCents(prepared.letters.length),
+      singleLineItem: true,
+      returnPath: body.returnPath || '/dashboard/specialty-bureaus',
+    });
+    order.stripeCheckoutSessionId = session.id;
+    await this.ordersRepo.save(order);
+
+    return {
+      url: session.url,
+      sessionId: session.id,
+      orderId: order.id,
+      letterCount: prepared.letters.length,
+      totalCents: order.priceCents,
+    };
+  }
+
   async listOrders(userId: string) {
     const orders = (await this.ordersRepo.find({ where: { userId }, order: { createdAt: 'DESC' } }))
       .filter((order) => order.status !== SprintMailOrderStatus.DRAFT);
@@ -488,7 +624,7 @@ export class SprintMailService {
     ${row('Customer', customer?.email || order.userId)}
     ${row('Letters', `${order.letterCount}`)}
     ${row('Order', `<span style="font-family: ui-monospace, monospace; font-size: 12px;">${order.id}</span>`)}
-    ${row('Round', `<span style="font-family: ui-monospace, monospace; font-size: 12px;">${order.roundId}</span>`)}
+    ${order.roundId ? row('Round', `<span style="font-family: ui-monospace, monospace; font-size: 12px;">${order.roundId}</span>`) : row('Type', 'Standalone letters')}
     ${row('Paid at', order.paidAt ? order.paidAt.toUTCString() : '—')}
   </table>
   <p style="font-size: 11px; color: #a1a1aa; margin-top: 28px; border-top: 1px solid #e4e4e7; padding-top: 14px;">Sprint Mail owner alert · Settle In Peace operations</p>
@@ -513,8 +649,8 @@ export class SprintMailService {
     const order = await this.ordersRepo.findOne({ where: { id: orderId } });
     if (!order) throw new NotFoundException('Sprint Mail order not found');
     const letters = await this.lettersRepo.find({ where: { orderId }, order: { createdAt: 'ASC' } });
-    const disputeIds = letters.map((letter) => letter.disputeLetterId);
-    const disputeLetters = disputeIds.length
+    const needsRoundPacket = letters.some((letter) => letter.disputeLetterId);
+    const disputeLetters = needsRoundPacket && order.roundId
       ? await this.disputes.getRoundPacket(order.userId, order.roundId)
       : { letters: [] as DisputeLetter[] };
     const byId = new Map<string, DisputeLetter>();
@@ -527,20 +663,21 @@ export class SprintMailService {
         submitted += 1;
         continue;
       }
-      const source = byId.get(row.disputeLetterId);
-      if (!source) {
+      const source = row.disputeLetterId ? byId.get(row.disputeLetterId) : undefined;
+      const content = source?.body || row.letterBody;
+      if (!content) {
         row.status = SprintMailLetterStatus.FAILED;
-        row.failureReason = 'Source dispute letter no longer exists';
+        row.failureReason = 'Source letter content no longer exists';
         await this.lettersRepo.save(row);
         failed += 1;
         continue;
       }
       try {
         const lobLetter = await this.lob.createLetter({
-          description: `Sprint Mail dispute round letter ${row.id}`,
+          description: `Sprint Mail letter ${row.id}`,
           to: row.recipientAddress as unknown as LobAddress,
           from: row.senderAddress as unknown as LobAddress,
-          file: this.renderLetterHtml(source.body),
+          file: this.renderLetterHtml(content),
           idempotencyKey: `sprint-mail-${row.id}`,
         });
         row.lobLetterId = lobLetter.id;
@@ -634,7 +771,7 @@ export class SprintMailService {
     }
     await this.lettersRepo.save(row);
 
-    if (/mailed|in_transit|in_local_area|processed_for_delivery|delivered/.test(eventType)) {
+    if (row.roundId && /mailed|in_transit|in_local_area|processed_for_delivery|delivered/.test(eventType)) {
       await this.markRoundSentOnce(row.userId, row.roundId, eventTime);
     }
     await this.refreshOrderStatus(row.orderId);
