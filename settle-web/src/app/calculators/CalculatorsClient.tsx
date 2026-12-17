@@ -225,11 +225,13 @@ export default function CalculatorsClient() {
     [monthlyIncome, monthlyDebtPayments],
   );
   const dtiCategory = getDTICategory(dti);
+  const hasDtiInputs = Number(monthlyIncome) > 0 && monthlyDebtPayments.trim() !== '' && Number(monthlyDebtPayments) >= 0;
 
   const payoff = useMemo(
     () => calculatePayoff(Number(totalDebt) || 0, Number(apr) || 0, Number(monthlyPayment) || 0),
     [totalDebt, apr, monthlyPayment],
   );
+  const hasPayoffInputs = Number(totalDebt) > 0 && apr.trim() !== '' && Number(apr) >= 0 && Number(monthlyPayment) > 0;
 
   const scheduleToShow = showAllMonths ? payoff.schedule : payoff.schedule.slice(0, 12);
 
@@ -270,19 +272,29 @@ export default function CalculatorsClient() {
             <div className={`mt-6 p-5 rounded-xl border ${dtiCategory.bgClass}`}>
               <div className="flex items-baseline justify-between flex-wrap gap-2">
                 <span className="text-sm font-medium text-zinc-600 dark:text-zinc-400">Your DTI</span>
-                <span className={`text-3xl font-black ${dtiCategory.colorClass}`}>
-                  {percent.format(dti / 100)}
-                </span>
+                {hasDtiInputs && (
+                  <span className={`text-3xl font-black ${dtiCategory.colorClass}`}>
+                    {percent.format(dti / 100)}
+                  </span>
+                )}
               </div>
-              <div className="mt-3 flex items-center gap-2">
-                <span className="text-sm text-zinc-500 dark:text-zinc-400">Status:</span>
-                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-bold ${dtiCategory.bgClass} ${dtiCategory.colorClass}`}>
-                  {dtiCategory.label}
-                </span>
-              </div>
-              <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                {dtiCategory.recommendation}
-              </p>
+              {hasDtiInputs ? (
+                <>
+                  <div className="mt-3 flex items-center gap-2">
+                    <span className="text-sm text-zinc-500 dark:text-zinc-400">Status:</span>
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-bold ${dtiCategory.bgClass} ${dtiCategory.colorClass}`}>
+                      {dtiCategory.label}
+                    </span>
+                  </div>
+                  <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                    {dtiCategory.recommendation}
+                  </p>
+                </>
+              ) : (
+                <p className="mt-4 text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                  Enter your income and debt payments to calculate your DTI.
+                </p>
+              )}
             </div>
           </Card>
 
@@ -326,7 +338,11 @@ export default function CalculatorsClient() {
               />
             </div>
 
-            {payoff.error ? (
+            {!hasPayoffInputs ? (
+              <div className="mt-6 p-4 rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 text-sm">
+                Enter the debt, APR, and monthly payment to estimate your payoff timeline.
+              </div>
+            ) : payoff.error ? (
               <div className="mt-6 p-4 rounded-xl bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-sm font-medium">
                 {payoff.error}
               </div>
@@ -353,7 +369,7 @@ export default function CalculatorsClient() {
               </div>
             )}
 
-            {!payoff.error && payoff.schedule.length > 0 && (
+            {hasPayoffInputs && !payoff.error && payoff.schedule.length > 0 && (
               <div className="mt-6">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Payoff schedule</h3>

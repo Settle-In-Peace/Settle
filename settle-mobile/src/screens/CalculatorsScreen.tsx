@@ -83,11 +83,13 @@ export default function CalculatorsScreen() {
     [monthlyIncome, monthlyDebtPayments]
   );
   const dtiCategory = getDTICategory(dti);
+  const hasDtiInputs = Number(monthlyIncome) > 0 && monthlyDebtPayments.trim() !== '' && Number(monthlyDebtPayments) >= 0;
 
   const payoff = useMemo(
     () => calculatePayoff(Number(totalDebt) || 0, Number(apr) || 0, Number(monthlyPayment) || 0),
     [totalDebt, apr, monthlyPayment]
   );
+  const hasPayoffInputs = Number(totalDebt) > 0 && apr.trim() !== '' && Number(apr) >= 0 && Number(monthlyPayment) > 0;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -98,9 +100,15 @@ export default function CalculatorsScreen() {
 
         <View style={styles.resultBox}>
           <Text style={styles.resultLabel}>Your DTI</Text>
-          <Text style={[styles.resultValue, { color: dtiCategory.color }]}>{dti.toFixed(1)}%</Text>
-          <Text style={styles.categoryLabel}>{dtiCategory.label}</Text>
-          <Text style={styles.recommendation}>{dtiCategory.recommendation}</Text>
+          {hasDtiInputs ? (
+            <>
+              <Text style={[styles.resultValue, { color: dtiCategory.color }]}>{dti.toFixed(1)}%</Text>
+              <Text style={styles.categoryLabel}>{dtiCategory.label}</Text>
+              <Text style={styles.recommendation}>{dtiCategory.recommendation}</Text>
+            </>
+          ) : (
+            <Text style={styles.recommendation}>Enter your income and debt payments to calculate your DTI.</Text>
+          )}
         </View>
       </Card>
 
@@ -112,7 +120,9 @@ export default function CalculatorsScreen() {
 
         <View style={styles.resultBox}>
           <Text style={styles.resultLabel}>Payoff timeline</Text>
-          {payoff.error ? (
+          {!hasPayoffInputs ? (
+            <Text style={styles.recommendation}>Enter the debt, APR, and monthly payment to estimate your payoff timeline.</Text>
+          ) : payoff.error ? (
             <Text style={styles.error}>{payoff.error}</Text>
           ) : (
             <>
