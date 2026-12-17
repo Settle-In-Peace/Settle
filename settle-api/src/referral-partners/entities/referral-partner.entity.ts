@@ -58,6 +58,11 @@ export class ReferralPartner {
   @Index()
   referralCode: string;
 
+  /** Sales-rep attribution for the flat-rate partner SaaS subscription sale. */
+  @Column({ type: 'varchar', length: 24, name: 'recruiting_rep_code', nullable: true })
+  @Index()
+  recruitingRepCode?: string | null;
+
   @Column({ type: 'varchar', length: 30, default: 'active' })
   status: string;
 

@@ -13,6 +13,12 @@ import {
   ReferralMilestone,
   ReferralMilestoneType,
 } from './entities/referral-milestone.entity';
+import { SalesRep } from './entities/sales-rep.entity';
+import {
+  RepCommission,
+  RepCommissionStatus,
+  RepCommissionType,
+} from './entities/rep-commission.entity';
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no I/L/O/0/1 confusion
 
@@ -47,6 +53,10 @@ export class ReferralPartnersService {
     private readonly referralsRepo: Repository<Referral>,
     @InjectRepository(ReferralMilestone)
     private readonly milestonesRepo: Repository<ReferralMilestone>,
+    @InjectRepository(SalesRep)
+    private readonly salesRepsRepo: Repository<SalesRep>,
+    @InjectRepository(RepCommission)
+    private readonly commissionsRepo: Repository<RepCommission>,
   ) {}
 
   async signupPartner(
@@ -58,6 +68,7 @@ export class ReferralPartnersService {
       website?: string;
       city?: string;
       state?: string;
+      recruitingRepCode?: string;
     },
   ) {
     const existing = await this.partnersRepo.findOne({ where: { userId } });
@@ -67,6 +78,18 @@ export class ReferralPartnersService {
     if (!data.businessName || data.businessName.trim().length < 2) {
       throw new BadRequestException('Business name is required');
     }
+
+    const requestedRepCode = data.recruitingRepCode?.trim().toUpperCase();
+    let recruitingRep: SalesRep | null = null;
+    if (requestedRepCode) {
+      recruitingRep = await this.salesRepsRepo.findOne({
+        where: { repCode: requestedRepCode, active: true },
+      });
+      if (!recruitingRep) {
+        throw new BadRequestException('Rep code not recognized');
+      }
+    }
+
     let code = generateCode();
     for (let tries = 0; tries < 5; tries += 1) {
       // eslint-disable-next-line no-await-in-loop
@@ -84,8 +107,23 @@ export class ReferralPartnersService {
         city: data.city?.slice(0, 80),
         state: data.state?.slice(0, 40),
         referralCode: code,
+        recruitingRepCode: recruitingRep?.repCode || null,
       }),
     );
+
+    if (recruitingRep) {
+      await this.commissionsRepo.save(
+        this.commissionsRepo.create({
+          repId: recruitingRep.id,
+          partnerId: partner.id,
+          type: RepCommissionType.SIGNUP_BOUNTY,
+          amountCents: 0,
+          status: RepCommissionStatus.PENDING,
+          note: 'Partner signup attribution. Amount is determined only when flat-rate subscription billing is configured.',
+        }),
+      );
+    }
+
     return { ...partner, referralPath: `/r/${partner.referralCode}` };
   }
 
@@ -93,6 +131,92 @@ export class ReferralPartnersService {
     const partner = await this.partnersRepo.findOne({ where: { userId } });
     if (!partner) throw new NotFoundException('No partner profile for this account');
     return { ...partner, referralPath: `/r/${partner.referralCode}` };
+  }
+
+  async adminCreateRep(data: { email: string; repCode: string; name: string; userId?: string }) {
+    const email = data.email.trim().toLowerCase();
+    const repCode = data.repCode.trim().toUpperCase();
+    const name = data.name.trim();
+    if (!email || !repCode || !name) {
+      throw new BadRequestException('Email, rep code, and name are required');
+    }
+    const existing = await this.salesRepsRepo.findOne({ where: { repCode } });
+    if (existing) throw new ConflictException('Rep code already exists');
+    return this.salesRepsRepo.save(
+      this.salesRepsRepo.create({
+        email,
+        repCode,
+        name: name.slice(0, 120),
+        userId: data.userId || null,
+        active: true,
+      }),
+    );
+  }
+
+  async adminListReps() {
+    const reps = await this.salesRepsRepo.find({ order: { createdAt: 'DESC' } });
+    return Promise.all(
+      reps.map(async (rep) => ({
+        ...rep,
+        recruitedPartners: await this.partnersRepo.count({
+          where: { recruitingRepCode: rep.repCode },
+        }),
+      })),
+    );
+  }
+
+  /**
+   * Rep self-service attribution view. Access is keyed by the authenticated
+   * user's email matching a sales_reps row, so reps do not need admin role.
+   */
+  async getRepSelfService(email?: string) {
+    const normalized = email?.trim().toLowerCase();
+    if (!normalized) throw new NotFoundException('No sales rep profile for this account');
+    const rep = await this.salesRepsRepo.findOne({
+      where: { email: normalized, active: true },
+    });
+    if (!rep) throw new NotFoundException('No sales rep profile for this account');
+
+    const [partners, commissions] = await Promise.all([
+      this.partnersRepo.find({
+        where: { recruitingRepCode: rep.repCode },
+        order: { createdAt: 'DESC' },
+      }),
+      this.commissionsRepo.find({
+        where: { repId: rep.id },
+        order: { createdAt: 'DESC' },
+      }),
+    ]);
+
+    const centsByStatus = (status: RepCommissionStatus) =>
+      commissions
+        .filter((entry) => entry.status === status)
+        .reduce((sum, entry) => sum + entry.amountCents, 0);
+
+    return {
+      rep: {
+        id: rep.id,
+        name: rep.name,
+        repCode: rep.repCode,
+        active: rep.active,
+      },
+      partners: partners.map((partner) => ({
+        id: partner.id,
+        businessName: partner.businessName,
+        vertical: partner.vertical,
+        city: partner.city,
+        state: partner.state,
+        status: partner.status,
+        createdAt: partner.createdAt,
+      })),
+      commissions,
+      totals: {
+        partners: partners.length,
+        pendingCents: centsByStatus(RepCommissionStatus.PENDING),
+        approvedCents: centsByStatus(RepCommissionStatus.APPROVED),
+        paidCents: centsByStatus(RepCommissionStatus.PAID),
+      },
+    };
   }
 
   /** Public landing-page validation — business name + vertical only. */

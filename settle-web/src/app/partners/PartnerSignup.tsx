@@ -21,7 +21,7 @@ const VERTICAL_OPTIONS = [
 
 export default function PartnerSignup() {
   const [token, setToken] = useState<string | null>(null);
-  const [form, setForm] = useState({ businessName: '', vertical: 'auto_dealer', contactName: '', website: '', city: '', state: '' });
+  const [form, setForm] = useState({ businessName: '', vertical: 'auto_dealer', contactName: '', website: '', city: '', state: '', recruitingRepCode: '' });
   const [status, setStatus] = useState<'idle' | 'submitting' | 'done' | 'error'>('idle');
   const [error, setError] = useState('');
   const [partner, setPartner] = useState<{ referralCode: string; referralPath: string } | null>(null);
@@ -115,6 +115,12 @@ export default function PartnerSignup() {
             <input value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })}
               className="w-1/3 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100" placeholder="CA" maxLength={2} />
           </div>
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="text-sm text-slate-300">Sales rep code <span className="text-slate-500">(optional)</span></span>
+          <input value={form.recruitingRepCode} onChange={(e) => setForm({ ...form, recruitingRepCode: e.target.value.toUpperCase() })}
+            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100" placeholder="If a Settle In Peace representative gave you one" maxLength={24} />
+          <span className="mt-1 block text-xs text-slate-500">Used only to attribute your partner account to the representative who helped you sign up.</span>
         </label>
         {status === 'error' && <p className="sm:col-span-2 text-sm text-red-400">{error}</p>}
         <div className="sm:col-span-2">

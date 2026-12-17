@@ -4,9 +4,13 @@ import {
   IsOptional,
   IsEnum,
   IsBoolean,
+  IsEmail,
+  IsUUID,
   MaxLength,
+  Matches,
 } from 'class-validator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AdminGuard } from '../auth/guards/admin.guard';
 import { ReferralPartnersService } from './referral-partners.service';
 import { PartnerVertical } from './entities/referral-partner.entity';
 
@@ -37,6 +41,30 @@ class PartnerSignupDto {
   @IsString()
   @MaxLength(40)
   state?: string;
+
+  /** Optional sales-rep attribution code for flat-rate partner SaaS sales. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(24)
+  recruitingRepCode?: string;
+}
+
+class CreateSalesRepDto {
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  @MaxLength(24)
+  @Matches(/^[A-Za-z0-9-]{3,24}$/)
+  repCode!: string;
+
+  @IsString()
+  @MaxLength(120)
+  name!: string;
+
+  @IsOptional()
+  @IsUUID()
+  userId?: string;
 }
 
 class AttachDto {
@@ -78,6 +106,27 @@ export class ReferralPartnersController {
   @UseGuards(JwtAuthGuard)
   signup(@Request() req, @Body() dto: PartnerSignupDto) {
     return this.service.signupPartner(req.user.sub, dto);
+  }
+
+  /** Rep self-service: recruited partners + commission-attribution ledger. */
+  @Get('rep/me')
+  @UseGuards(JwtAuthGuard)
+  repMe(@Request() req) {
+    return this.service.getRepSelfService(req.user.email);
+  }
+
+  /** Admin: create a sales rep attribution code. */
+  @Post('admin/reps')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  createRep(@Body() dto: CreateSalesRepDto) {
+    return this.service.adminCreateRep(dto);
+  }
+
+  /** Admin: list sales reps and recruited-partner counts. */
+  @Get('admin/reps')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  listReps() {
+    return this.service.adminListReps();
   }
 
   @Get('me')

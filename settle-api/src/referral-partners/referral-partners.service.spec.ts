@@ -5,10 +5,13 @@ import { ReferralPartnersService } from './referral-partners.service';
 import { ReferralPartner, PartnerVertical } from './entities/referral-partner.entity';
 import { Referral, ReferralStatus } from './entities/referral.entity';
 import { ReferralMilestone } from './entities/referral-milestone.entity';
+import { SalesRep } from './entities/sales-rep.entity';
+import { RepCommission } from './entities/rep-commission.entity';
 
 const repo = () => ({
   find: jest.fn(),
   findOne: jest.fn(),
+  count: jest.fn(),
   create: jest.fn((x) => x),
   save: jest.fn(async (x) => x),
 });
@@ -18,17 +21,23 @@ describe('ReferralPartnersService', () => {
   let partnersRepo: ReturnType<typeof repo>;
   let referralsRepo: ReturnType<typeof repo>;
   let milestonesRepo: ReturnType<typeof repo>;
+  let salesRepsRepo: ReturnType<typeof repo>;
+  let commissionsRepo: ReturnType<typeof repo>;
 
   beforeEach(async () => {
     partnersRepo = repo();
     referralsRepo = repo();
     milestonesRepo = repo();
+    salesRepsRepo = repo();
+    commissionsRepo = repo();
     const moduleRef = await Test.createTestingModule({
       providers: [
         ReferralPartnersService,
         { provide: getRepositoryToken(ReferralPartner), useValue: partnersRepo },
         { provide: getRepositoryToken(Referral), useValue: referralsRepo },
         { provide: getRepositoryToken(ReferralMilestone), useValue: milestonesRepo },
+        { provide: getRepositoryToken(SalesRep), useValue: salesRepsRepo },
+        { provide: getRepositoryToken(RepCommission), useValue: commissionsRepo },
       ],
     }).compile();
     service = moduleRef.get(ReferralPartnersService);
@@ -49,6 +58,40 @@ describe('ReferralPartnersService', () => {
     await expect(
       service.signupPartner('u1', { businessName: 'X', vertical: PartnerVertical.OTHER }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('signup with a valid rep code stores attribution and a zero-cent pending ledger entry', async () => {
+    partnersRepo.findOne.mockResolvedValue(null);
+    partnersRepo.save.mockImplementation(async (x) => ({ ...x, id: 'p1' }));
+    salesRepsRepo.findOne.mockResolvedValue({ id: 'rep1', repCode: 'REID01', active: true });
+    const out = await service.signupPartner('u1', {
+      businessName: 'Metro Auto Sales',
+      vertical: PartnerVertical.AUTO_DEALER,
+      recruitingRepCode: 'reid01',
+    });
+    expect(out.recruitingRepCode).toBe('REID01');
+    expect(commissionsRepo.save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        repId: 'rep1',
+        partnerId: 'p1',
+        type: 'signup_bounty',
+        amountCents: 0,
+        status: 'pending',
+      }),
+    );
+  });
+
+  it('signup rejects an unknown rep code', async () => {
+    partnersRepo.findOne.mockResolvedValue(null);
+    salesRepsRepo.findOne.mockResolvedValue(null);
+    await expect(
+      service.signupPartner('u1', {
+        businessName: 'Metro Auto Sales',
+        vertical: PartnerVertical.AUTO_DEALER,
+        recruitingRepCode: 'NOPE01',
+      }),
+    ).rejects.toThrow('Rep code not recognized');
+    expect(partnersRepo.save).not.toHaveBeenCalled();
   });
 
   it('trackCode returns only business name + vertical', async () => {

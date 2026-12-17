@@ -79,6 +79,7 @@ import { AddUserBureauFreezes1700000000079 } from './1700000000079-AddUserBureau
 import { CreateCardOfferTables1700000000081 } from './1700000000081-CreateCardOfferTables';
 import { CreateSpecialtyBureauTables1700000000082 } from './1700000000082-CreateSpecialtyBureauTables';
 import { SprintMailStandalone1700000000083 } from './1700000000083-SprintMailStandalone';
+import { CreateSalesRepAttribution1700000000084 } from './1700000000084-CreateSalesRepAttribution';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -162,6 +163,7 @@ const migrations: MigrationConstructor[] = [
   CreateCardOfferTables1700000000081,
   CreateSpecialtyBureauTables1700000000082,
   SprintMailStandalone1700000000083,
+  CreateSalesRepAttribution1700000000084,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

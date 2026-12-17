@@ -96,6 +96,8 @@ import { ReportImport } from './report-import/entities/report-import.entity';
 import { ReferralPartner } from './referral-partners/entities/referral-partner.entity';
 import { Referral } from './referral-partners/entities/referral.entity';
 import { ReferralMilestone } from './referral-partners/entities/referral-milestone.entity';
+import { SalesRep } from './referral-partners/entities/sales-rep.entity';
+import { RepCommission } from './referral-partners/entities/rep-commission.entity';
 import { DialerModule } from './dialer/dialer.module';
 import { LeadVendorsModule } from './lead-vendors/lead-vendors.module';
 import { PaymentProcessorsModule } from './payment-processors/payment-processors.module';
@@ -225,6 +227,8 @@ import { getClientIp } from './utils/client-ip';
         ReferralPartner,
         Referral,
         ReferralMilestone,
+        SalesRep,
+        RepCommission,
         CreditMonitorSnapshot,
         CreditMonitorAlert,
         DisputeItem,
