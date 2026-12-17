@@ -165,6 +165,14 @@ export async function forgotPassword(email: string): Promise<{ success?: boolean
   return response.data;
 }
 
+export async function updateProfile(input: { firstName?: string; lastName?: string; phone?: string }): Promise<User> {
+  const response = await api.put<User>('/auth/profile', input);
+  if (response.data) {
+    await storeUser(response.data);
+  }
+  return response.data;
+}
+
 export async function getProfile(token: string): Promise<User> {
   const response = await api.get<User>('/auth/profile', {
     headers: {

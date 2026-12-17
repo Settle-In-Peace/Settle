@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
 import { Button } from '../components/Button';
+import { Input } from '../components/Input';
 import { Card } from '../components/Card';
-import { deleteAccount, logout, User } from '../services/auth';
+import { deleteAccount, logout, updateProfile, User } from '../services/auth';
 import { colors } from '../theme/colors';
 import { FEATURES } from '../config/features';
 
@@ -23,10 +24,52 @@ function getDisplayName(user: User | null): string {
 
 export default function ProfileScreen({ user, setUser, navigation }: ProfileScreenProps & { navigation?: any }) {
   const [deleting, setDeleting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [firstName, setFirstName] = useState(user?.firstName || '');
+  const [lastName, setLastName] = useState(user?.lastName || '');
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [profileNotice, setProfileNotice] = useState('');
+  const [profileError, setProfileError] = useState('');
   // Hooks must run unconditionally — call useNavigation every render and
   // prefer the prop only when a parent passes a navigator explicitly.
   const hookNav = useNavigation<any>();
   const nav = navigation ?? hookNav;
+
+  useEffect(() => {
+    setFirstName(user?.firstName || '');
+    setLastName(user?.lastName || '');
+    setPhone(user?.phone || '');
+  }, [user?.firstName, user?.lastName, user?.phone]);
+
+  function startEditing() {
+    setFirstName(user?.firstName || '');
+    setLastName(user?.lastName || '');
+    setPhone(user?.phone || '');
+    setProfileError('');
+    setProfileNotice('');
+    setEditing(true);
+  }
+
+  async function handleSaveProfile() {
+    setSaving(true);
+    setProfileError('');
+    setProfileNotice('');
+    try {
+      const updated = await updateProfile({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phone.trim(),
+      });
+      setUser(updated);
+      setEditing(false);
+      setProfileNotice('Profile updated.');
+    } catch (err: any) {
+      setProfileError(err?.response?.data?.message || 'Could not update profile. Check the phone number and try again.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleLogout() {
     try {
@@ -75,8 +118,29 @@ export default function ProfileScreen({ user, setUser, navigation }: ProfileScre
         <Text style={[styles.label, styles.labelSpacing]}>Email</Text>
         <Text style={styles.value}>{user?.email || 'Not signed in'}</Text>
 
+        <Text style={[styles.label, styles.labelSpacing]}>Phone</Text>
+        <Text style={styles.value}>{user?.phone || 'Not added'}</Text>
+
         <Text style={[styles.label, styles.labelSpacing]}>Role</Text>
         <Text style={styles.value}>{user?.role || 'customer'}</Text>
+
+        {profileNotice ? <Text style={styles.notice}>{profileNotice}</Text> : null}
+        {profileError ? <Text style={styles.error}>{profileError}</Text> : null}
+
+        {editing ? (
+          <View style={styles.editForm}>
+            <Input label="First name" value={firstName} onChangeText={setFirstName} placeholder="Jane" />
+            <Input label="Last name" value={lastName} onChangeText={setLastName} placeholder="Doe" />
+            <Input label="Phone" value={phone} onChangeText={setPhone} placeholder="+1 555 123 4567" keyboardType="phone-pad" />
+            <Button title={saving ? 'Saving...' : 'Save profile'} onPress={handleSaveProfile} disabled={saving} />
+            <View style={{ height: 8 }} />
+            <Button title="Cancel" onPress={() => setEditing(false)} variant="outline" disabled={saving} />
+          </View>
+        ) : (
+          <View style={styles.editButton}>
+            <Button title="Edit profile" onPress={startEditing} variant="outline" />
+          </View>
+        )}
       </Card>
 
       <Card>
@@ -133,6 +197,22 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '600',
     color: colors.text,
+  },
+  editButton: {
+    marginTop: 16,
+  },
+  editForm: {
+    marginTop: 16,
+  },
+  notice: {
+    color: colors.primary,
+    marginTop: 12,
+    fontSize: 13,
+  },
+  error: {
+    color: colors.danger,
+    marginTop: 12,
+    fontSize: 13,
   },
   deleteWrap: {
     marginTop: 12,

@@ -672,11 +672,14 @@ export class AuthService {
     }
 
     // Reset phone verification if phone number changed. Common formatting is
-    // normalized to E.164 before it is stored or sent to Telnyx.
+    // normalized to E.164 before it is stored or sent to Telnyx. An explicit
+    // blank clears the phone; omitting the field leaves it unchanged.
     const normalizedPhone = updateProfileDto.phone === undefined
       ? undefined
-      : this.normalizePhoneNumber(updateProfileDto.phone);
-    if (updateProfileDto.phone !== undefined && !normalizedPhone) {
+      : updateProfileDto.phone.trim() === ''
+        ? null
+        : this.normalizePhoneNumber(updateProfileDto.phone);
+    if (updateProfileDto.phone !== undefined && updateProfileDto.phone.trim() !== '' && !normalizedPhone) {
       throw new BadRequestException('Phone number must include a valid country code.');
     }
     const phoneChanged = normalizedPhone !== undefined && normalizedPhone !== user.phone;
@@ -694,21 +697,26 @@ export class AuthService {
       }
     }
 
-    await this.usersRepository.update(userId, {
-      firstName: updateProfileDto.firstName,
-      lastName: updateProfileDto.lastName,
-      phone: normalizedPhone,
-      dateOfBirth: dob,
-      emailNotifications: updateProfileDto.emailNotifications,
-      smsNotifications: updateProfileDto.smsNotifications,
-      ...(phoneChanged ? {
+    const updates: Record<string, unknown> = {};
+    if (updateProfileDto.firstName !== undefined) updates.firstName = updateProfileDto.firstName;
+    if (updateProfileDto.lastName !== undefined) updates.lastName = updateProfileDto.lastName;
+    if (normalizedPhone !== undefined) updates.phone = normalizedPhone;
+    if (dob !== undefined) updates.dateOfBirth = dob;
+    if (updateProfileDto.emailNotifications !== undefined) updates.emailNotifications = updateProfileDto.emailNotifications;
+    if (updateProfileDto.smsNotifications !== undefined) updates.smsNotifications = updateProfileDto.smsNotifications;
+    if (phoneChanged) {
+      Object.assign(updates, {
         phoneVerified: false,
         phoneVerifiedAt: null,
         phoneOtpCode: null,
         phoneOtpExpires: null,
         phoneOtpAttempts: 0,
-      } : {}),
-    });
+      });
+    }
+
+    if (Object.keys(updates).length > 0) {
+      await this.usersRepository.update(userId, updates);
+    }
 
     // Log profile update activity
     await this.activitiesService.createActivity(

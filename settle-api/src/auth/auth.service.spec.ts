@@ -728,6 +728,30 @@ describe('AuthService', () => {
       expect(refreshTokensRepository.update).not.toHaveBeenCalled();
     });
 
+    it('updates only submitted profile fields', async () => {
+      const user = await createMockUser({ firstName: 'Before', phone: '+15551234567' });
+      usersRepository.findOne.mockResolvedValue(user);
+      usersRepository.update.mockResolvedValue(true);
+
+      await service.updateProfile(user.id, { firstName: 'After' });
+
+      expect(usersRepository.update).toHaveBeenCalledWith(user.id, { firstName: 'After' });
+    });
+
+    it('allows a blank profile phone to clear the number and verification state', async () => {
+      const user = await createMockUser({ phone: '+15551234567', phoneVerified: true });
+      usersRepository.findOne.mockResolvedValue(user);
+      usersRepository.update.mockResolvedValue(true);
+
+      await service.updateProfile(user.id, { phone: '' });
+
+      expect(usersRepository.update).toHaveBeenCalledWith(user.id, expect.objectContaining({
+        phone: null,
+        phoneVerified: false,
+        phoneVerifiedAt: null,
+      }));
+    });
+
     it('revokes refresh sessions after a successful password reset', async () => {
       const user = await createMockUser({
         resetToken: 'reset-token',
