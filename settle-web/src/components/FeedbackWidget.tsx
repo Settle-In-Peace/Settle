@@ -74,13 +74,16 @@ export default function FeedbackWidget() {
 
   return (
     <>
+      {/* hidden below sm: on phone-width viewports the fixed tab overlies
+          body copy and CTAs (verified in mobile audit 2026-12-17) — the
+          conversion cost outweighs feedback volume from mobile. */}
       <button
         type="button"
         aria-label="Give feedback"
         aria-expanded={open}
         aria-controls="feedback-panel"
         onClick={() => setOpen((value) => !value)}
-        className="fixed bottom-24 left-0 z-40 rounded-r-lg bg-slate-800 px-2 py-3 text-xs font-semibold text-emerald-300 shadow-lg transition hover:bg-slate-700 [writing-mode:vertical-rl]"
+        className="fixed bottom-24 left-0 z-40 hidden rounded-r-lg bg-slate-800 px-2 py-3 text-xs font-semibold text-emerald-300 shadow-lg transition hover:bg-slate-700 [writing-mode:vertical-rl] sm:block"
       >
         Feedback
       </button>

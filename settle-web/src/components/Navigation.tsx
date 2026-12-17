@@ -15,6 +15,7 @@ export default function Navigation() {
   const authenticated = mounted && isAuthenticated();
   const user = mounted ? getStoredUser() : null;
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -32,7 +33,7 @@ export default function Navigation() {
   useEffect(() => { setMounted(true); }, []);
 
   // Close menu on route change
-  useEffect(() => { setMenuOpen(false); }, [pathname]);
+  useEffect(() => { setMenuOpen(false); setMobileOpen(false); }, [pathname]);
 
   // Internal workspaces (sales/admin/crm) render their own chrome — hide the
   // public site nav so logged-in staff aren't navigating two nav bars at once.
@@ -150,6 +151,23 @@ export default function Navigation() {
 
           {/* Right side: auth controls */}
           <div className="flex flex-shrink-0 items-center gap-4">
+            {/* Mobile menu toggle — below the sm breakpoint the horizontal
+                menu and auth buttons are hidden, so without this a phone
+                visitor had no way to navigate, log in, or sign up at all. */}
+            <button
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="p-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors sm:hidden"
+              aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={mobileOpen}
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
+                {mobileOpen ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                )}
+              </svg>
+            </button>
             {mounted && (
               <button
                 onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
@@ -283,6 +301,48 @@ export default function Navigation() {
           </div>
         </div>
       </div>
+
+      {/* Mobile menu panel — nav items for both auth states (members lose the
+          sidebar on public surfaces, so this is their only mobile navigation
+          there), plus the auth actions anonymous visitors otherwise cannot
+          reach on a phone. */}
+      {mobileOpen && (
+        <div className="sm:hidden border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+          <div className="px-4 py-3 space-y-1">
+            {navItems.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`block rounded-lg px-3 py-2.5 text-base font-medium transition-colors ${
+                  isActive(item.href)
+                    ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
+                    : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+            {!authenticated && (
+              <div className="pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
+                <Link
+                  href="/assessment"
+                  className="block rounded-lg bg-blue-600 px-4 py-3 text-center text-base font-semibold text-white hover:bg-blue-700 transition-colors"
+                >
+                  Get Free Help →
+                </Link>
+                <div className="flex gap-2">
+                  <Link href="/login" className="flex-1 rounded-lg border border-zinc-300 dark:border-zinc-700 px-4 py-2.5 text-center text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    Login
+                  </Link>
+                  <Link href="/register" className="flex-1 rounded-lg border border-zinc-300 dark:border-zinc-700 px-4 py-2.5 text-center text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    Register
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </nav>
   );
 }
