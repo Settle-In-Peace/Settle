@@ -287,17 +287,27 @@ export class ConsumerEnrollmentController {
     if (process.env.MFSN_HOSTED_DISABLED === 'true' && process.env.IDIQ_HOSTED_ONLY !== 'true') {
       throw new BadRequestException('Hosted enrollment is not enabled.');
     }
+    const planId = body?.planId ?? '';
     const mfsnCodes = ['B01C8932', 'B02C8932', 'B03C8932'];
-    const isMfsn = mfsnCodes.includes(body?.planId ?? '');
+    const idiqCodes = ['idiq-securepreferred', 'idiq-securemax'];
+    if (!mfsnCodes.includes(planId) && !idiqCodes.includes(planId)) {
+      throw new BadRequestException('A valid hosted enrollment planId is required.');
+    }
+    const isMfsn = mfsnCodes.includes(planId);
     const baseUrl = isMfsn
-      ? (this.hostedLinks[body!.planId!] as string) ||
-        `https://app.myfreescorenow.com/enroll/${body!.planId}`
-      : body?.planId === 'idiq-securepreferred'
+      ? (this.hostedLinks[planId] as string) ||
+        `https://app.myfreescorenow.com/enroll/${planId}`
+      : planId === 'idiq-securepreferred'
         ? process.env.IDIQ_SECUREPREFERRED_URL ||
           'https://www.identityiq.com/sc-securepreferred.aspx?offercode=431287J1'
         : process.env.IDIQ_SECUREMAX_URL ||
           'https://www.identityiq.com/securemax.aspx?offercode=4312955Z';
     row.provider = isMfsn ? 'mfsn' : 'idiq';
+    await this.saveState(row, {
+      planId,
+      step: 'hosted-started',
+      error: undefined,
+    });
     // IDIQ links accept a subid for conversion attribution; MFSN links are
     // contractually verbatim — reconciliation there keys on member email.
     const subidParam = process.env.IDIQ_SUBID_PARAM || 'subid';
@@ -315,7 +325,7 @@ export class ConsumerEnrollmentController {
   @Post('hosted-confirm')
   async hostedConfirm(@Req() req: { user: JwtUser }) {
     const row = await this.getEnrollment(req.user);
-    if (!row || row.provider !== 'idiq') {
+    if (!row || !['idiq', 'mfsn'].includes(row.provider ?? '') || row.enrollmentState?.step !== 'hosted-started') {
       throw new BadRequestException('No hosted enrollment in progress.');
     }
     await this.saveState(row, {

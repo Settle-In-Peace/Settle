@@ -257,6 +257,35 @@ describe('ConsumerEnrollmentController', () => {
     });
   });
 
+  describe('hosted enrollment handoff', () => {
+    it('persists the hosted provider and lifecycle step before returning the vendor URL', async () => {
+      const out = (await controller.hostedStart({ user: USER } as any, {
+        planId: 'B02C8932',
+      })) as any;
+      expect(out.hostedEnrollUrl).toContain('/enroll/B02C8932');
+      expect(repo.save).toHaveBeenCalled();
+      const saved = repo.save.mock.calls[repo.save.mock.calls.length - 1]?.[0] as CreditMonitorEnrollment;
+      expect(saved.provider).toBe('mfsn');
+      expect(saved.enrollmentState?.planId).toBe('B02C8932');
+      expect(saved.enrollmentState?.step).toBe('hosted-started');
+    });
+
+    it('accepts the MFSN self-attestation after a hosted start', async () => {
+      await controller.hostedStart({ user: USER } as any, { planId: 'B02C8932' });
+      const out = (await controller.hostedConfirm({ user: USER } as any)) as any;
+      expect(out.status).toBe('pending-verification');
+      const saved = repo.save.mock.calls[repo.save.mock.calls.length - 1]?.[0] as CreditMonitorEnrollment;
+      expect(saved.enrollmentState?.step).toBe('pending-verification');
+      expect(saved.enrollmentState?.attestedAt).toBeTruthy();
+    });
+
+    it('rejects unknown hosted plan ids instead of silently falling back to a different offer', async () => {
+      await expect(
+        controller.hostedStart({ user: USER } as any, { planId: 'bogus-plan' }),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
   describe('GET /status', () => {
     it('reports consent + step for mid-flow reloads', async () => {
       rows[0].enrollmentState = {

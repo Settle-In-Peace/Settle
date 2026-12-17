@@ -75,6 +75,7 @@ export class CreditMonitorEnrollment {
       | 'payment-submitted'
       | 'failed'
       | 'hosted-redirect'
+      | 'hosted-started'
       | 'pending-verification';
     decision?: string;
     error?: string;
