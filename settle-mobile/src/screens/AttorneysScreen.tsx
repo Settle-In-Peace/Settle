@@ -65,7 +65,9 @@ export default function AttorneysScreen() {
   }, []);
 
   async function tap(listing: AttorneyListing, kind: 'site' | 'call') {
-    api.post(`/providers/attorneys/${listing.slug}/click`).catch(() => {});
+    api.post(`/providers/attorneys/${listing.slug}/click`, {
+      target: kind === 'site' ? 'website' : 'phone',
+    }).catch(() => {});
     if (kind === 'site' && listing.website) {
       // openURL rejects on malformed URLs — never surface an unhandled
       // rejection for a directory row.

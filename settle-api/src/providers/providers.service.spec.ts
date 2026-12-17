@@ -13,7 +13,13 @@ describe('attorney directory claims', () => {
   let query: any;
   beforeEach(() => {
     listing = { id: 'firm', email: 'unclaimed+firm@settleinpeace.com', website: 'https://www.firm.test/contact', serviceTypes: ['bankruptcy'], listingActive: true, status: 'directory' };
-    query = { where: jest.fn().mockReturnThis(), andWhere: jest.fn().mockReturnThis(), getMany: jest.fn().mockResolvedValue([listing]) };
+    query = {
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      getMany: jest.fn().mockResolvedValue([listing]),
+    };
     repo = {
       findOne: jest.fn().mockResolvedValue(null), createQueryBuilder: jest.fn().mockReturnValue(query),
       update: jest.fn().mockResolvedValue({ affected: 1 }), save: jest.fn().mockImplementation(async (p) => p),
@@ -104,5 +110,32 @@ describe('attorney directory claims', () => {
     await service.trackDirectoryClick('firm');
     expect(repo.increment).toHaveBeenCalledTimes(1);
     expect(repo.increment).toHaveBeenCalledWith({ id: 'firm' }, 'directoryClicks', 1);
+  });
+  it('does not expose private or operational provider fields in public directory results', async () => {
+    Object.assign(listing, {
+      companyName: 'Firm',
+      slug: 'firm',
+      status: 'directory',
+      isAcceptingLeads: false,
+      featuredRegions: ['CA'],
+      featuredUntil: new Date(),
+      directoryViews: 10,
+      directoryClicks: 4,
+      directoryWebsiteClicks: 3,
+      directoryPhoneClicks: 1,
+    });
+    const result = await service.getDirectory({ type: 'attorney' });
+    expect(result.items[0]).toMatchObject({ id: 'firm', companyName: 'Firm', slug: 'firm' });
+    for (const key of [
+      'email', 'status', 'isAcceptingLeads', 'listingActive', 'featuredRegions', 'featuredUntil',
+      'directoryViews', 'directoryClicks', 'directoryWebsiteClicks', 'directoryPhoneClicks',
+    ]) {
+      expect(result.items[0]).not.toHaveProperty(key);
+    }
+  });
+  it('rejects malformed provider ids before querying the uuid column', async () => {
+    repo.findOne.mockClear();
+    await expect(service.getPublicProviderById('attorneys')).rejects.toThrow('Provider not found');
+    expect(repo.findOne).not.toHaveBeenCalled();
   });
 });

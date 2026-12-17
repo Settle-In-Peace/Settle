@@ -12,6 +12,7 @@ export class ProvidersService {
   private readonly logger = new Logger(ProvidersService.name);
   /** Password-setup links issued on approval expire after 72 hours. */
   private static readonly SETUP_TOKEN_TTL_MS = 72 * 60 * 60 * 1000;
+  private static readonly UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
   constructor(
     @InjectRepository(Provider)
@@ -81,6 +82,16 @@ export class ProvidersService {
       passwordSetupToken: _pst,
       passwordSetupExpires: _pse,
       planInterest: _pi,
+      email: _email,
+      status: _status,
+      isAcceptingLeads: _isAcceptingLeads,
+      listingActive: _listingActive,
+      featuredRegions: _featuredRegions,
+      featuredUntil: _featuredUntil,
+      directoryViews: _directoryViews,
+      directoryClicks: _directoryClicks,
+      directoryWebsiteClicks: _directoryWebsiteClicks,
+      directoryPhoneClicks: _directoryPhoneClicks,
       ...publicFields
     } = provider;
     return publicFields;
@@ -290,6 +301,7 @@ export class ProvidersService {
 
   /** Public-safe single provider lookup (internal/billing fields stripped). */
   async getPublicProviderById(id: string) {
+    if (!ProvidersService.UUID_RE.test(id)) throw new NotFoundException('Provider not found');
     const provider = await this.getProviderById(id);
     return this.toPublicProvider(provider);
   }

@@ -41,6 +41,12 @@ export class ProvidersController {
     return this.providersService.getDirectory(query);
   }
 
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @Get('attorneys')
+  async getAttorneyDirectory(@Query() query: { state?: string; city?: string }) {
+    return this.providersService.getDirectory({ ...query, type: 'attorney' });
+  }
+
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Get('attorneys/:slug')
   async getAttorney(@Param('slug') slug: string) {
