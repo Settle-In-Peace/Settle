@@ -10,7 +10,16 @@ interface InputProps extends TextInputProps {
   keyboardType?: 'default' | 'email-address' | 'numeric' | 'decimal-pad' | 'phone-pad';
 }
 
-export function Input({ label, placeholder, value, onChangeText, secureTextEntry, keyboardType = 'default' }: InputProps) {
+export function Input({
+  label,
+  placeholder,
+  value,
+  onChangeText,
+  secureTextEntry,
+  keyboardType = 'default',
+  autoCapitalize = 'none',
+  ...rest
+}: InputProps) {
   return (
     <View style={styles.container}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
@@ -22,7 +31,8 @@ export function Input({ label, placeholder, value, onChangeText, secureTextEntry
         onChangeText={onChangeText}
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
-        autoCapitalize="none"
+        autoCapitalize={autoCapitalize}
+        {...rest}
       />
     </View>
   );
