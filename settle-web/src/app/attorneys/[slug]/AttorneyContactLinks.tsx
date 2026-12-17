@@ -2,6 +2,11 @@
 
 import { API_URL } from '../../../lib/apiUrl';
 
+function safeWebsiteHref(website: string): string {
+  if (/^https?:\/\//i.test(website)) return website;
+  return `https://${website}`;
+}
+
 /**
  * Public attorney-profile contact links. Clicks are instrumented via the
  * directory click endpoint with a `target` so listing-stats can separate
@@ -34,7 +39,7 @@ export default function AttorneyContactLinks({
     <div className="mt-8 flex flex-wrap gap-3">
       {website && (
         <a
-          href={website}
+          href={safeWebsiteHref(website)}
           target="_blank"
           rel="noopener noreferrer sponsored"
           onClick={() => trackClick('website')}

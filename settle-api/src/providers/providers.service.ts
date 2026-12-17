@@ -49,6 +49,19 @@ export class ProvidersService {
     'isAcceptingLeads',
   ];
 
+  private static normalizePublicWebsite(website?: string): string | undefined {
+    if (typeof website !== 'string' || !website.trim()) return undefined;
+    const trimmed = website.trim();
+    const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    try {
+      const url = new URL(withScheme);
+      if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) return undefined;
+      return url.toString();
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Pick only self-service profile fields from an arbitrary payload. */
   private pickSelfServiceFields(data: Partial<Provider>): Partial<Provider> {
     const picked: Partial<Provider> = {};
@@ -94,6 +107,7 @@ export class ProvidersService {
       directoryPhoneClicks: _directoryPhoneClicks,
       ...publicFields
     } = provider;
+    publicFields.website = ProvidersService.normalizePublicWebsite(provider.website);
     return publicFields;
   }
 

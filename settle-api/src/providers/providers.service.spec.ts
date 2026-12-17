@@ -133,6 +133,21 @@ describe('attorney directory claims', () => {
       expect(result.items[0]).not.toHaveProperty(key);
     }
   });
+  it.each([
+    ['www.firm.test/contact', 'https://www.firm.test/contact'],
+    ['https://www.firm.test/contact', 'https://www.firm.test/contact'],
+    ['javascript:alert(1)', undefined],
+    ['data:text/html,attack', undefined],
+  ])('normalizes or suppresses public website value %s', async (input, expected) => {
+    listing.website = input;
+    const result = await service.getDirectory({ type: 'attorney' });
+    if (expected) {
+      expect(result.items[0].website).toBe(expected);
+    } else {
+      expect(result.items[0].website).toBeUndefined();
+    }
+  });
+
   it('rejects malformed provider ids before querying the uuid column', async () => {
     repo.findOne.mockClear();
     await expect(service.getPublicProviderById('attorneys')).rejects.toThrow('Provider not found');
