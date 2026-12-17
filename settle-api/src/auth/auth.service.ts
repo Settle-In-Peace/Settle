@@ -399,6 +399,16 @@ export class AuthService {
       }
     }
 
+    // Every account is a referral source from minute one: issue the member's
+    // personal refer-a-friend code eagerly at signup rather than waiting for a
+    // /referrals visit. Non-blocking — a code-issuance hiccup must never fail
+    // registration, and first /referrals access retries idempotently.
+    try {
+      await this.consumerReferralsService.ensureCode(user.id);
+    } catch (err) {
+      this.logger.warn(`consumer referral code issuance failed for ${user.id}: ${err instanceof Error ? err.message : err}`);
+    }
+
     // Record ToS clickwrap assent for enforceability/audit (versioned language).
     if (registerDto.tosAccepted) {
       await this.consentLogsRepository.save(

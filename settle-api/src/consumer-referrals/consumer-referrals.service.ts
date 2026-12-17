@@ -33,7 +33,8 @@ export class ConsumerReferralsService {
     return randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase();
   }
 
-  private async ensureCode(userId: string): Promise<ConsumerReferralCode> {
+  /** Idempotent + race-safe: returns the existing row or mints a new unique code. */
+  async ensureCode(userId: string): Promise<ConsumerReferralCode> {
     const existing = await this.codesRepo.findOne({ where: { userId } });
     if (existing) return existing;
 
