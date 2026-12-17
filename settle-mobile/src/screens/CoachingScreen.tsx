@@ -37,6 +37,7 @@ export default function CoachingScreen({ navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [bName, setBName] = useState('');
+  const [bIncome, setBIncome] = useState('');
   const [bAmt, setBAmt] = useState('');
   const [gTitle, setGTitle] = useState('');
   const [gAmt, GAmt] = useState('');
@@ -65,16 +66,19 @@ export default function CoachingScreen({ navigation }: any) {
 
   const addBudget = async () => {
     const amt = parseFloat(bAmt.replace(/[^0-9.]/g, ''));
-    if (busy || !bName.trim() || !amt) return;
+    const income = parseFloat(bIncome.replace(/[^0-9.]/g, ''));
+    if (busy || !bName.trim() || !amt || !Number.isFinite(income) || income < 0) return;
     setBusy(true);
     try {
-      // API model: a budget = monthlyIncome + expense line items. The app's
-      // "named monthly cap" maps to a single expense carrying the name+amount.
+      // API/web model: monthlyIncome plus itemized expenses. Mobile starts
+      // with one expense line but must not corrupt that model by storing the
+      // expense amount as income.
       await createBudget({
-        monthlyIncome: amt,
+        monthlyIncome: income,
         expenses: [{ name: bName.trim(), amount: amt, category: 'other' }],
       });
       setBName('');
+      setBIncome('');
       setBAmt('');
       load();
     } catch (e: any) {
@@ -163,15 +167,18 @@ export default function CoachingScreen({ navigation }: any) {
       {budgets.map((b) => {
         const line = b.expenses?.[0];
         const itemCount = b.expenses?.length ?? 0;
+        const expenses = (b.expenses || []).reduce((total, item) => total + (Number(item.amount) || 0), 0);
+        const income = Number(b.monthlyIncome) || 0;
+        const remaining = income - expenses;
         return (
           <View key={b.id} style={styles.row}>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>{line?.name ?? 'Monthly budget'}</Text>
-              {itemCount > 1 && (
-                <Text style={styles.rowSub}>{itemCount} expense items</Text>
-              )}
+              <Text style={styles.rowSub}>
+                {money(income)} income · {money(expenses)} expenses{itemCount > 1 ? ` · ${itemCount} items` : ''}
+              </Text>
             </View>
-            <Text style={styles.rowAmt}>{money(line?.amount ?? b.monthlyIncome)}</Text>
+            <Text style={styles.rowAmt}>{money(remaining)} left</Text>
             <Pressable onPress={() => remove('budget', b.id)} hitSlop={10}>
               <Text style={styles.remove}>×</Text>
             </Pressable>
@@ -179,17 +186,25 @@ export default function CoachingScreen({ navigation }: any) {
         );
       })}
       <View style={styles.addCard}>
-        <TextInput value={bName} onChangeText={setBName} placeholder="Budget name — e.g. Groceries" placeholderTextColor={colors.textMuted} style={styles.input} />
+        <TextInput value={bName} onChangeText={setBName} placeholder="First expense — e.g. Groceries" placeholderTextColor={colors.textMuted} style={styles.input} />
+        <TextInput
+          value={bIncome}
+          onChangeText={setBIncome}
+          placeholder="Monthly income ($)"
+          placeholderTextColor={colors.textMuted}
+          keyboardType="numeric"
+          style={styles.input}
+        />
         <View style={styles.inline}>
           <TextInput
             value={bAmt}
             onChangeText={setBAmt}
-            placeholder="Monthly amount ($)"
+            placeholder="Expense amount ($)"
             placeholderTextColor={colors.textMuted}
             keyboardType="numeric"
             style={[styles.input, { flex: 1 }]}
           />
-          <Pressable onPress={addBudget} disabled={busy || !bName.trim() || !bAmt.trim()} style={[styles.smallBtn, (!bName.trim() || !bAmt.trim()) && { opacity: 0.5 }]}>
+          <Pressable onPress={addBudget} disabled={busy || !bName.trim() || !bIncome.trim() || !bAmt.trim()} style={[styles.smallBtn, (!bName.trim() || !bIncome.trim() || !bAmt.trim()) && { opacity: 0.5 }]}>
             <Text style={styles.smallBtnText}>Add</Text>
           </Pressable>
         </View>
