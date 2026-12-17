@@ -59,6 +59,7 @@ export default function SettingsPage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [sessions, setSessions] = useState<{ id: string; userAgent?: string; ipAddress?: string; createdAt: string; isCurrent: boolean }[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionsError, setSessionsError] = useState(false);
   const [sharingPrefs, setSharingPrefs] = useState<ReferralSharingPreference[]>([]);
   const [ackRecord, setAckRecord] = useState<AcknowledgmentStatus | null>(null);
   const [ackTextOpen, setAckTextOpen] = useState(false);
@@ -86,8 +87,10 @@ export default function SettingsPage() {
       const apiCall = getApiCall();
       const res = await apiCall<{ id: string; userAgent?: string; ipAddress?: string; createdAt: string; isCurrent?: boolean }[]>('/auth/sessions', { method: 'GET' });
       setSessions(Array.isArray(res) ? res.map((s) => ({ ...s, isCurrent: Boolean(s.isCurrent) })) : []);
+      setSessionsError(false);
     } catch {
       setSessions([]);
+      setSessionsError(true);
     } finally {
       setSessionsLoading(false);
     }
@@ -763,12 +766,14 @@ export default function SettingsPage() {
                     onClick={handleLogoutAllDevices}
                     className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 text-sm"
                   >
-                    Logout All Devices
+                    Log out other devices
                   </button>
                 </div>
 
                 {sessionsLoading ? (
                   <p className="text-sm text-zinc-500 dark:text-zinc-400">Loading sessions...</p>
+                ) : sessionsError ? (
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400">Sessions could not be loaded right now.</p>
                 ) : sessions.length === 0 ? (
                   <p className="text-sm text-zinc-500 dark:text-zinc-400">No active sessions found.</p>
                 ) : (
@@ -1000,7 +1005,7 @@ export default function SettingsPage() {
               </div>
               <div className="flex items-center justify-between p-4 bg-red-50 dark:bg-red-900/20 rounded-md">
                 <div>
-                  <p className="font-medium text-black dark:text-white">Logout All Devices</p>
+                  <p className="font-medium text-black dark:text-white">Log out other devices</p>
                   <p className="text-sm text-zinc-600 dark:text-zinc-400">
                     Sign out from all devices and sessions
                   </p>
