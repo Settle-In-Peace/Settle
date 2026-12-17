@@ -23,6 +23,9 @@ describe('LettersService', () => {
     expect(l.body).toContain(input.senderName);
     expect(l.version).toBe(LETTER_TEXT_VERSION);
     expect(l.instructions.length).toBeGreaterThan(2);
+    // The 30-day clock is the consumer's dispute window after the collector's
+    // initial notice — not a response deadline imposed on the collector.
+    expect(l.body).not.toContain('Within thirty (30) days of your receipt');
   });
 
   it('falls back to creditorName when no collector given', () => {
@@ -35,6 +38,7 @@ describe('LettersService', () => {
     const l = svc.generate('cease-communication', input);
     expect(l.body).toContain('1692c');
     expect(l.body).toContain('Rosenthal');
+    expect(l.body).not.toContain('refuse to pay');
     expect(l.instructions.join(' ')).toContain('lawsuit');
   });
 
@@ -76,6 +80,7 @@ describe('Relief paths catalog', () => {
     expect(all).not.toContain('guaranteed');
     expect(all).not.toContain('we verify');
     expect(all).not.toContain('guarantee');
+    expect(all).not.toContain('each one can carry statutory damages');
   });
 
   it('bankruptcy path points at the attorney directory', () => {

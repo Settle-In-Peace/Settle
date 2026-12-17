@@ -94,19 +94,22 @@ To whom it may concern:
 
 I am writing in response to your communication claiming that I owe a debt${amt} on the above-referenced account.
 
-Under the Fair Debt Collection Practices Act, 15 U.S.C. § 1692g(b), I hereby dispute this debt and demand validation. Within thirty (30) days of your receipt of this letter, please provide:
+Under the Fair Debt Collection Practices Act, 15 U.S.C. § 1692g(b), I hereby dispute this debt and demand validation. Please provide:
 
-1. Verification of the debt, including the amount owed and how it was calculated;
-2. The name and address of the original creditor;
+1. Verification of the debt, including the amount owed and how it was calculated; and
+2. The name and address of the original creditor.
+
+To help me evaluate the claim, I also request:
+
 3. A copy of any judgment, if applicable;
-4. Documentation establishing that you are licensed or otherwise authorized to collect this debt in my state; and
-5. The chain of assignment showing your authority to collect this specific account.
+4. Documentation establishing that you are licensed or otherwise authorized to collect this debt in my state, where applicable; and
+5. Documentation showing your authority to collect this specific account.
 
-Until you provide this validation, you must cease all collection activity as required by 15 U.S.C. § 1692g(b). If you report this debt to any consumer reporting agency, you must report it as disputed.
+Until you provide verification of the debt, you must cease collection of the debt as required by 15 U.S.C. § 1692g(b). If you report this debt to any consumer reporting agency, you must report it as disputed.
 
-This letter is not a refusal to pay. It is a demand that you prove the debt is valid, that the amount is correct, and that you have the legal right to collect it — as federal law entitles me to require.
+This letter is not a refusal to pay. It is a demand for the validation federal law entitles me to require before collection continues.
 
-All future communication must be in writing to the address above. Do not contact me by telephone.
+I request that all future communication be in writing to the address above. Please do not contact me by telephone.
 
 Sincerely,
 
@@ -134,7 +137,7 @@ Re: Cease communication demand — ${acct}
 
 To whom it may concern:
 
-Under the Fair Debt Collection Practices Act, 15 U.S.C. § 1692c(c), I hereby notify you in writing that I refuse to pay the alleged debt referenced above and/or that I wish you to cease further communication with me regarding it.
+Under the Fair Debt Collection Practices Act, 15 U.S.C. § 1692c(c), I hereby notify you in writing that I wish you to cease further communication with me regarding the alleged debt referenced above.
 
 You may contact me one further time only, and only to advise me that:
 1. Your collection efforts are being terminated; or

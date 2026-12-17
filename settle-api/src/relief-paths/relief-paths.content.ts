@@ -5,7 +5,7 @@
  * LETTER_TEXT_VERSION stamps enforce re-consent/audit per legal-advisory skill.
  */
 
-export const LETTER_TEXT_VERSION = '2026-12';
+export const LETTER_TEXT_VERSION = '2026-12-17';
 
 export interface ReliefPath {
   key: string;
@@ -27,7 +27,7 @@ export const RELIEF_PATHS: ReliefPath[] = [
     key: 'nonprofit-counseling-dmp',
     name: 'Nonprofit Credit Counseling / Debt Management Plan',
     summary:
-      'A nonprofit counseling agency (NFCC-member, e.g. GreenPath, Money Management International) reviews your budget free of charge and can enroll you in a Debt Management Plan that typically reduces credit-card interest rates substantially — often to single digits — with one consolidated monthly payment over 3–5 years.',
+      'A nonprofit counseling agency (NFCC-member, e.g. GreenPath, Money Management International) reviews your budget free of charge and may be able to enroll you in a Debt Management Plan that reduces credit-card interest rates with one consolidated monthly payment over several years. Terms depend on the agency and each creditor.',
     bestFor: [
       'High-interest credit card debt you genuinely cannot repay at current APRs',
       'Steady income that covers a consolidated payment',
@@ -41,7 +41,7 @@ export const RELIEF_PATHS: ReliefPath[] = [
       'Completion in 3–5 years with substantially lower interest',
     ],
     pros: [
-      'Interest rates often cut to roughly 0–8% depending on the creditor',
+      'Participating creditors may reduce interest rates or waive some fees',
       'One payment replaces many',
       'No new loan, no settlement charge-offs, far milder credit impact than settlement or bankruptcy',
       'Nonprofit — initial consultation is free',
@@ -52,7 +52,7 @@ export const RELIEF_PATHS: ReliefPath[] = [
       'Usually consumer debt only — business cards often excluded',
       'Missing payments can eject you from the plan',
     ],
-    typicalCost: 'Free consultation; DMP monthly fee commonly ~$25–$75 depending on state and agency',
+    typicalCost: 'Free consultation; DMP monthly fees vary by state, agency, and plan',
     creditImpact: 'Mild compared to settlement or bankruptcy; closed cards can reduce available credit, but consistent payment history is positive over time',
     timeFrame: '3–5 years to completion',
     cautions: [
@@ -68,7 +68,7 @@ export const RELIEF_PATHS: ReliefPath[] = [
     key: 'creditor-hardship',
     name: 'Creditor Hardship Programs',
     summary:
-      'Most major card issuers run internal hardship programs: temporarily reduced APR, waived late fees, or fixed-payment arrangements. You ask directly — no middleman, no fee.',
+      'Many card issuers offer internal hardship assistance, such as temporarily reduced APR, waived late fees, or fixed-payment arrangements. You ask directly — no middleman, no fee. Availability and terms are controlled by each issuer.',
     bestFor: [
       'Temporary hardship (income disruption) rather than permanent insolvency',
       'Accounts not yet charged off',
@@ -100,7 +100,7 @@ export const RELIEF_PATHS: ReliefPath[] = [
     key: 'debt-validation',
     name: 'Debt Validation Demand (FDCPA §809)',
     summary:
-      'Within 30 days of a collector\'s first written notice, you can demand they validate the debt in writing. Collection must pause until they do. Many buyers of old debt cannot produce adequate documentation.',
+      'Within 30 days of a collector\'s first written notice, you can dispute the debt and demand validation in writing. If you do, collection must pause until the collector mails verification. Buyers of old debt do not always have complete documentation.',
     bestFor: [
       'Third-party collectors (not original creditors)',
       'Old debts, debts you don\'t recognize, or amounts that look wrong',
@@ -109,13 +109,13 @@ export const RELIEF_PATHS: ReliefPath[] = [
     howItWorks: [
       'Send the validation letter by certified mail, return receipt',
       'Collector must pause collection until they mail verification',
-      'If they cannot validate, they must stop collecting',
+      'If collection continues without verification, document it — it may violate federal law',
       'Check your credit report for the same account — dispute mismatches separately',
     ],
     pros: [
       'Free and legally powerful',
-      'Shifts the burden of proof to the collector',
-      'Often ends collection on poorly documented old debt',
+      'Requires the collector to pause collection until verification is mailed',
+      'Can expose missing or inconsistent documentation',
     ],
     cons: [
       'Does not erase a legitimate debt — collection can resume once validated',
@@ -134,7 +134,7 @@ export const RELIEF_PATHS: ReliefPath[] = [
     key: 'cease-communication',
     name: 'Cease-Communication Letter (FDCPA §805(c))',
     summary:
-      'You can legally order a debt collector to stop contacting you. They may only contact you once more — to confirm they will stop or to notify you of specific legal action. Harassment after that violates federal law; California\'s Rosenthal Act extends this to original creditors.',
+      'You can notify a debt collector in writing to stop contacting you. After receipt, further covered contact is prohibited except for limited notices about ending collection or invoking a specific legal remedy. California\'s Rosenthal Act extends core rules to many original creditors.',
     bestFor: [
       'Collection contact that has become harassment',
       'When you need space to organize your response',
@@ -142,11 +142,11 @@ export const RELIEF_PATHS: ReliefPath[] = [
     ],
     howItWorks: [
       'Send the cease-communication letter by certified mail',
-      'Collection contact must stop except the single permitted final notice',
-      'Document every violation after that — each one can carry statutory damages up to $1,000 plus actual damages',
+      'Collection contact must stop except limited legally permitted notices',
+      'Document every contact after that — statutory damages in an individual FDCPA lawsuit are capped at $1,000 total, plus any proven actual damages',
     ],
     pros: [
-      'The harassment stops — enforceable in court',
+      'Further covered contact is prohibited — enforceable in court',
       'Violations after the letter can entitle you to damages',
     ],
     cons: [
@@ -166,7 +166,7 @@ export const RELIEF_PATHS: ReliefPath[] = [
     key: 'diy-settlement',
     name: 'Do-It-Yourself Settlement',
     summary:
-      'After an account charges off (typically ~180 days delinquent), creditors and collectors often accept a lump sum for less than the balance — historically often 40–60%, though every case differs and outcomes vary widely. You can negotiate this yourself and keep the 15–25% a settlement company would charge.',
+      'After an account becomes seriously delinquent or charges off, some creditors and collectors accept a lump sum for less than the balance. Every case differs and outcomes vary widely. You can negotiate directly yourself instead of paying a settlement company fee.',
     bestFor: [
       'Debts already charged off or close to it',
       'Access to a lump sum (even a partial one — payment plans exist)',
@@ -180,8 +180,8 @@ export const RELIEF_PATHS: ReliefPath[] = [
       'Save the letter and proof of payment permanently',
     ],
     pros: [
-      'No 15–25% settlement-company fee',
-      'Debts resolve completely once settled',
+      'No settlement-company fee on accounts you negotiate yourself',
+      'A properly documented settlement can resolve the covered account in full',
       'Collection contact ends per-account as each settles',
     ],
     cons: [
@@ -210,15 +210,15 @@ export const RELIEF_PATHS: ReliefPath[] = [
       'When the math of every other option does not work',
     ],
     howItWorks: [
-      'Consultations with bankruptcy attorneys are almost always free',
-      'Chapter 7: means-test qualification, most unsecured debt discharged in roughly 3–6 months',
+      'Many bankruptcy attorneys offer free initial consultations',
+      'Chapter 7: means-test qualification, with many no-asset cases discharged in roughly 3–6 months',
       'Chapter 13: court-approved repayment plan based on disposable income',
-      'The automatic stay stops collection, lawsuits, and garnishments immediately upon filing',
+      'The automatic stay generally stops most consumer collection, lawsuits, and garnishments when a case is filed, subject to legal exceptions',
     ],
     pros: [
-      'The only option that is legally binding on ALL creditors at once',
-      'Automatic stay stops everything on filing day',
-      'Credit recovery often begins immediately after discharge — many filers rebuild faster than people in multi-year delinquency',
+      'Can be legally binding on covered creditors at once',
+      'Automatic stay can stop covered collection activity on filing day',
+      'Provides a defined legal path out of otherwise unpayable debt',
     ],
     cons: [
       'Public record; remains on credit reports up to 10 years (Chapter 7)',

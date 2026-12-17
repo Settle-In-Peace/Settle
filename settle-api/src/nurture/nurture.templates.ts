@@ -87,11 +87,11 @@ function day1(s: NurtureSubscriber): NurtureEmail {
       ${p(`${hi(s)}, the Fair Debt Collection Practices Act limits what third-party collectors can do. Violations can mean statutory damages — and leverage.`)}
       <ul style="padding-left:20px;">
         ${li('<strong>They can\'t harass you.</strong> No calls before 8am or after 9pm, no threats, no obscene language.')}
-        ${li('<strong>You can demand written validation.</strong> Within 30 days of first contact, send a debt-validation letter. They must prove the debt is yours and the amount is right — collection must pause until they do.')}
-        ${li('<strong>You can stop the calls.</strong> A written cease-communication letter legally ends phone contact (though the debt itself remains).')}
+        ${li('<strong>You can demand written validation.</strong> Within 30 days of the collector\'s first written notice, send a debt-validation letter. Collection must pause until the collector mails verification.')}
+        ${li('<strong>You can limit collection contact.</strong> A written cease-communication letter requires a collector to stop further covered contact, with narrow exceptions — though the debt itself and lawsuit risk remain.')}
         ${li('<strong>They can\'t lie.</strong> Misrepresenting the amount, claiming to be attorneys, or threatening arrest are all violations.')}
       </ul>
-      ${p(`<strong>Action step:</strong> next collector call — don\'t confirm or pay anything. Say "send me written validation" and hang up. That one sentence changes the power dynamic.`)}
+      ${p(`<strong>Action step:</strong> next collector call — don\'t confirm or pay anything. Ask for their written notice, then send a written validation letter by certified mail. The written dispute is what triggers the federal pause.`)}
     `,
       unsubUrl(s), s,
     ),

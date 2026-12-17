@@ -21,8 +21,8 @@ import {
 } from '../services/relief';
 
 const LETTER_TYPES: { key: LetterType; label: string; hint: string }[] = [
-  { key: 'debt-validation', label: 'Debt validation', hint: 'Force a collector to prove the debt' },
-  { key: 'cease-communication', label: 'Cease communication', hint: 'Stop collector contact' },
+  { key: 'debt-validation', label: 'Debt validation', hint: 'Request verification and pause collection while it is provided' },
+  { key: 'cease-communication', label: 'Cease communication', hint: 'Demand that most collector contact stop' },
   { key: 'hardship-request', label: 'Hardship request', hint: 'Ask a creditor for relief terms' },
   { key: 'cfpb-complaint', label: 'CFPB complaint', hint: 'Draft a regulator complaint' },
 ];
