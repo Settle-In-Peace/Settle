@@ -72,8 +72,7 @@ The project uses **Cloudflare Workers** for the frontend and a **Cloudflare tunn
 - **API service** — `api.settleinpeace.com` → cloudflared (tunnel `a202a286-ecde-43a3-89d3-64f481763d43`) → `localhost:4025` on the oracle host → PM2 `settle-api`
 - **Host** — `ssh oracle-arm-opc` (SSH alias, opc user on the ARM box — **canonical prod since 2026-12-04**; the older `oracle` x86 alias is a stale legacy copy, do NOT deploy there); app dir `/home/opc/apps/Settle/settle-api`; env in `.env` there (NOT local repo `.env`)
 - **Deploy** — `cd settle-api && pnpm build`, then `rsync -az --delete dist/ oracle-arm-opc:/home/opc/apps/Settle/settle-api/dist/` and `ssh oracle-arm-opc 'export PATH=/home/opc/runtime/node/bin:/usr/bin:/bin:/usr/sbin:/sbin && pm2 restart settle-api'` (never `pm2 restart --update-env` — it clobbers PATH). Verify by grepping deployed content (md5/grep on-box), never by trusting rsync exit codes. **Migrations do NOT auto-run at boot** — apply with `migration:run` or manual SQL + migrations-ledger insert.
-- **Health check** — `/health` on `:4025` returns 200 with `db: connected` (NOT `/api/health` — that 404s); verify via `ssh oracle 'curl -s localhost:4025/health'` or `https://api.settleinpeace.com/health`
-- **Migrations auto-run at boot** — a `pnpm build` + restart applies pending migrations
+- **Health check** — `/health` on `:4025` returns 200 with `db: connected` (NOT `/api/health` — that 404s); verify via `ssh oracle-arm-opc 'curl -s localhost:4025/health'` or `https://api.settleinpeace.com/health`
 - **Database** — external PostgreSQL via `DATABASE_URL` in the oracle `.env`
 - **Oracle Cloud** — **LIVE since 2026-11-04** (deployed commit `df06f7b`); oracle is prod — opsbox is RETIRED as the API host
 - **Render / Railway — RETIRED.** `render.yaml`/`railway.toml` removed; do not deploy or configure them
