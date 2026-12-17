@@ -45,23 +45,6 @@ export const PROVIDER_SUBSCRIPTION_TIERS: ProviderSubscriptionTier[] = [
   { id: 'scale', label: 'Scale', priceMonthly: 2500, seats: 50, priceEnvVar: 'STRIPE_PRICE_PROVIDER_SCALE' },
 ];
 
-export const COACHING_SUBSCRIPTION_PRICE_MONTHLY = 49;
-const COACHING_PRICE_ENV_VAR = 'STRIPE_COACHING_PRICE_ID'; // legacy env var — backs the 'pro' tier
-
-/**
- * Consumer coaching subscription tiers — both are live Stripe recurring
- * prices on product prod_V8SgkDZB1Nxcau ("Settle Coaching Subscription"):
- *   basic $19/mo → STRIPE_COACHING_PRICE_ID_BASIC
- *   pro   $49/mo → STRIPE_COACHING_PRICE_ID (original env var, kept so
- *                  existing deployments/envs keep working)
- * Both tiers unlock the same coaching entitlement today.
- */
-export const COACHING_SUBSCRIPTION_TIERS = [
-  { id: 'basic', priceMonthly: 19, priceEnvVar: 'STRIPE_COACHING_PRICE_ID_BASIC' },
-  { id: 'pro', priceMonthly: 49, priceEnvVar: COACHING_PRICE_ENV_VAR },
-] as const;
-export type CoachingTierId = (typeof COACHING_SUBSCRIPTION_TIERS)[number]['id'];
-
 // Attorney directory flat-rate placements (advertising only — never per-lead).
 const DIRECTORY_TIERS = [
   { id: 'featured', label: 'Featured', priceMonthly: 149, priceEnvVar: 'STRIPE_PRICE_DIRECTORY_FEATURED' },
@@ -360,69 +343,6 @@ export class StripeService {
     return session;
   }
 
-
-  // ---------------------------------------------------------------------------
-  // Coaching subscription — $19/$49 per-month consumer coaching tiers
-  // ---------------------------------------------------------------------------
-
-  async createCoachingCheckoutSession(
-    user: User,
-    returnUrl: string,
-    tierId?: string,
-  ): Promise<Stripe.Checkout.Session> {
-    const tier = tierId
-      ? COACHING_SUBSCRIPTION_TIERS.find((t) => t.id === tierId)
-      : COACHING_SUBSCRIPTION_TIERS.find((t) => t.id === 'pro');
-    if (!tier) {
-      throw new BadRequestException(
-        `Invalid coaching tier "${tierId}". Available: ${COACHING_SUBSCRIPTION_TIERS.map((t) => t.id).join(', ')}`,
-      );
-    }
-
-    const priceId = this.configService.get<string>(tier.priceEnvVar);
-    if (!priceId) {
-      throw new BadRequestException(
-        `Stripe price ID not configured for coaching tier "${tier.id}" (env var ${tier.priceEnvVar}).`,
-      );
-    }
-
-    const userId = user.id;
-    if (!userId) throw new BadRequestException('Authenticated user ID is required');
-
-    // Attach a real Stripe customer (persisted on the user row) instead of
-    // customer_email — otherwise the billing-portal session can never find a
-    // customer and subscribers could not manage/cancel their subscription.
-    const dbUser =
-      (await this.usersRepository.findOne({ where: { id: userId } })) ?? user;
-    const customerId = await this.ensureUserCustomer(dbUser);
-
-    return this.stripe.checkout.sessions.create({
-      mode: 'subscription',
-      customer: customerId,
-      line_items: [{ price: priceId, quantity: 1 }],
-      success_url: `${returnUrl}/portal/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${returnUrl}/portal/billing/cancel`,
-      metadata: {
-        userId,
-        type: 'coaching_subscription',
-      },
-      subscription_data: {
-        trial_period_days: 30,
-        metadata: {
-          userId,
-          type: 'coaching_subscription',
-        },
-      },
-    });
-  }
-
-  // Kept for callers that use the original server-derived return URL flow.
-  async createCoachingSubscriptionSession(userId: string): Promise<Stripe.Checkout.Session> {
-    const user = await this.usersRepository.findOne({ where: { id: userId } });
-    if (!user) throw new NotFoundException('User not found');
-    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3025';
-    return this.createCoachingCheckoutSession(user, frontendUrl);
-  }
 
   // ---------------------------------------------------------------------------
   // SMS dispute alerts — flat monthly consumer add-on. The Stripe Price object

@@ -196,15 +196,6 @@ export function createCheckoutSession(token: string, packageType: number) {
   });
 }
 
-export type CoachingTierId = 'basic' | 'pro';
-
-export async function createCoachingCheckoutSession(token: string, returnUrl: string, tier?: CoachingTierId) {
-  return authenticatedApi(token)<{ url: string; sessionId: string }>('/stripe/coaching/checkout', {
-    method: 'POST',
-    body: JSON.stringify({ returnUrl, ...(tier ? { tier } : {}) }),
-  });
-}
-
 export function createLeadCheckoutSession(token: string, leadId: string) {
   return authenticatedApi(token)<{ url: string; sessionId: string }>('/stripe/lead-checkout', {
     method: 'POST',
