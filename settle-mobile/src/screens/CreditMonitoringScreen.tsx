@@ -45,7 +45,7 @@ export default function CreditMonitoringScreen() {
       setSnapshots(snaps);
       setAlerts(al);
       setError('');
-    } catch (e: any) {
+    } catch {
       setError('Could not load monitoring status.');
     } finally {
       setLoading(false);

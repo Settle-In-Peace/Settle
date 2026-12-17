@@ -18,7 +18,6 @@ import { Input } from '../components/Input';
 import { colors } from '../theme/colors';
 import {
   DisputeItem,
-  DisputeItemStatus,
   DisputeRound,
   DisputeSummary,
   STATUS_LABELS,
@@ -203,7 +202,7 @@ export default function DisputesScreen() {
           <Text style={styles.wallTitle}>One step before your attack board</Text>
           <Text style={styles.wallBody}>
             Disputes work from real report data. Import a credit report — or enroll in credit
-            monitoring — and the analyzer builds your dispute board from what's actually reporting.
+            monitoring — and the analyzer builds your dispute board from what’s actually reporting.
           </Text>
           <Button
             title="Import a credit report"
@@ -385,7 +384,7 @@ export default function DisputesScreen() {
             <Input placeholder="Account last 4 (optional)" value={last4} onChangeText={setLast4} keyboardType="numeric" />
             <Input placeholder="Balance (optional)" value={balance} onChangeText={setBalance} keyboardType="decimal-pad" />
             <Input placeholder="Notes (optional)" value={itemNotes} onChangeText={setItemNotes} />
-            <Text style={styles.modalLabel}>What's wrong with this item?</Text>
+            <Text style={styles.modalLabel}>What’s wrong with this item?</Text>
             <View style={styles.chipRow}>
               {ASSERTIONS.map((a) => (
                 <Pressable

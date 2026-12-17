@@ -186,7 +186,7 @@ export default function DisputeRoundScreen() {
             <Text style={styles.sectionTitle}>Your identity for the letters</Text>
             <Text style={styles.helpText}>
               Every bureau letter needs the same identification block. This is stored with your
-              letters only — it's what makes them legally effective.
+              letters only — it’s what makes them legally effective.
             </Text>
             <Input placeholder="Full legal name" value={fullName} onChangeText={setFullName} autoCapitalize="words" />
             <Input placeholder="Street address" value={addr1} onChangeText={setAddr1} />
@@ -206,7 +206,7 @@ export default function DisputeRoundScreen() {
               {letters.length} letter{letters.length === 1 ? '' : 's'}
             </Text>
             <Text style={styles.helpText}>
-              Review each letter — you decide it's accurate before mailing. Send certified mail,
+              Review each letter — you decide it’s accurate before mailing. Send certified mail,
               keep receipts.
             </Text>
             {letters.map((letter) => (

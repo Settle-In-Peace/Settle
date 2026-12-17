@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -94,7 +94,7 @@ export default function ReliefPathsScreen() {
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <Text style={styles.title}>Your letter</Text>
         <Text style={styles.helpText}>
-          Read it — you confirm it's accurate before sending. Certified mail with return receipt
+          Read it — you confirm it’s accurate before sending. Certified mail with return receipt
           is the standard for dispute-class letters.
         </Text>
         {letter.subject ? <Text style={styles.subject}>{letter.subject}</Text> : null}
