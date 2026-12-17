@@ -129,17 +129,21 @@ import { AcknowledgmentsModule } from './acknowledgments/acknowledgments.module'
 import { SmsAlertsModule } from './sms-alerts/sms-alerts.module';
 import { SmsAlertSubscription } from './sms-alerts/entities/sms-alert-subscription.entity';
 import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
+import { getClientIp } from './utils/client-ip';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60000,
-        limit: 30,
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      getTracker: (req) => getClientIp(req),
+      throttlers: [
+        {
+          ttl: 60000,
+          limit: 30,
+        },
+      ],
+    }),
     TypeOrmModule.forRoot({
       type: 'postgres',
       url: process.env.DATABASE_URL,

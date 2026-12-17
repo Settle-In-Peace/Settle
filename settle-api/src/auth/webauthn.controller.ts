@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Delete, Body, UseGuards, Request } from '@nestjs/common';
 import { WebAuthnService } from '../webauthn/webauthn.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { getClientIp } from '../utils/client-ip';
 
 /**
  * Legacy /auth/passkey routes — kept for the existing frontend (login,
@@ -37,7 +38,7 @@ export class WebAuthnController {
   ) {
     const userId = await this.webauthnService.verifyAuthentication(body.credential);
     return this.webauthnService.issueTokens(userId, {
-      ipAddress: req.ip,
+      ipAddress: getClientIp(req),
       userAgent: req.headers['user-agent'],
     });
   }

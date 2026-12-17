@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../entities/user.entity';
 import { GoalsService } from './goals.service';
+import { getClientIp } from '../utils/client-ip';
 
 @Controller('goals')
 @UseGuards(JwtAuthGuard)
@@ -27,7 +28,7 @@ export class GoalsController {
       return await this.goals.upsert(userId, { goal: body.goal!, timeline: body.timeline, state: body.state, partnerContactConsent: body.partnerContactConsent }, {
         email: user?.email,
         phone: user?.phone,
-        ipAddress: req.ip,
+        ipAddress: getClientIp(req),
         userAgent: req.headers['user-agent'],
       });
     } catch (err) {

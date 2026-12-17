@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { WebAuthnService } from './webauthn.service';
+import { getClientIp } from '../utils/client-ip';
 
 interface AuthenticatedRequest {
   user?: { sub?: string; id?: string; email?: string };
@@ -57,7 +58,7 @@ export class WebAuthnController {
   ) {
     const userId = await this.webauthn.verifyAuthentication(body.response);
     return this.webauthn.issueTokens(userId, {
-      ipAddress: req.ip,
+      ipAddress: getClientIp(req),
       userAgent: req.headers?.['user-agent'],
     });
   }

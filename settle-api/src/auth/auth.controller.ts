@@ -9,6 +9,7 @@ import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { VerifyEmailDto } from './dtos/verify-email.dto';
 import { UpdateProfileDto } from './dtos/update-profile.dto';
+import { getClientIp } from '../utils/client-ip';
 
 @Controller('auth')
 export class AuthController {
@@ -19,7 +20,7 @@ export class AuthController {
   @Post('login')
   async login(@Request() req) {
     return this.authService.login(req.user, {
-      ipAddress: req.ip,
+      ipAddress: getClientIp(req),
       userAgent: req.headers['user-agent'],
     });
   }
@@ -28,7 +29,7 @@ export class AuthController {
   @Post('refresh')
   async refreshToken(@Request() req, @Body() body: { refreshToken: string }) {
     return this.authService.refreshToken(body.refreshToken, {
-      ipAddress: req.ip,
+      ipAddress: getClientIp(req),
       userAgent: req.headers['user-agent'],
     });
   }
@@ -44,7 +45,7 @@ export class AuthController {
   @Post('register')
   async register(@Request() req, @Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto, {
-      ipAddress: req.ip,
+      ipAddress: getClientIp(req),
       userAgent: req.headers['user-agent'],
     });
   }
