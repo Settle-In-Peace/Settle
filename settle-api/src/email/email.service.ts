@@ -676,19 +676,18 @@ export class EmailService {
     const name = firstName?.trim() || 'there';
     return `Hi ${name},
 
-I'm Obdul, the founder of Settle In Peace. You just created your account — welcome.
-Everything consumer-side is free: the report scan, the dispute letters, all of it.
+Welcome to Settle In Peace — your account is ready. Everything consumer-side is
+free: the report scan, the dispute letters, all of it.
 
-One question: have you had a chance to import your credit report yet?
+One question from the team: have you had a chance to import your credit report yet?
 
-If yes — I'd honestly like to know how it went, good or bad. If not — is anything
+If yes — we'd honestly like to know how it went, good or bad. If not — is anything
 standing in the way? Sometimes it's confusion about where to get a report, and
-that's a two-minute fix I can walk you through.
+that's a two-minute fix we can walk you through.
 
-Reply to this email — it comes straight to me, not a support queue.
+Just reply to this email — a real person reads it.
 
-Obdul Reid
-Settle In Peace`;
+The Settle In Peace Team`;
   }
 
   private renderWelcomeTemplate(firstName?: string): string {
