@@ -83,6 +83,7 @@ import { CreateSalesRepAttribution1700000000084 } from './1700000000084-CreateSa
 import { CreateConsumerReferrals1700000000085 } from './1700000000085-CreateConsumerReferrals';
 import { AddPartnerMilestoneEmailThrottle1700000000086 } from './1700000000086-AddPartnerMilestoneEmailThrottle';
 import { BackfillConsumerReferralCodes1700000000087 } from './1700000000087-BackfillConsumerReferralCodes';
+import { CreateSettlementToolkitTables1700000000088 } from './1700000000088-CreateSettlementToolkitTables';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -170,6 +171,7 @@ const migrations: MigrationConstructor[] = [
   CreateConsumerReferrals1700000000085,
   AddPartnerMilestoneEmailThrottle1700000000086,
   BackfillConsumerReferralCodes1700000000087,
+  CreateSettlementToolkitTables1700000000088,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

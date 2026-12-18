@@ -116,6 +116,7 @@ import { WebAuthnModule } from './webauthn/webauthn.module';
 import { GoalsModule } from './goals/goals.module';
 import { SeatsModule } from './seats/seats.module';
 import { DisputesModule } from './disputes/disputes.module';
+import { SettlementModule } from './settlement/settlement.module';
 import { CfpbModule } from './cfpb/cfpb.module';
 import { SuggestionsModule } from './suggestions/suggestions.module';
 import { DisputeProModule } from './dispute-pro/dispute-pro.module';
@@ -355,6 +356,7 @@ import { getClientIp } from './utils/client-ip';
     GoalsModule,
     SeatsModule,
     DisputesModule,
+    SettlementModule,
     LenderPullsModule,
     SprintMailModule,
     SmsAlertsModule,
