@@ -1,4 +1,4 @@
-import { IsEmail, IsNotEmpty, MinLength, IsOptional, IsBoolean, IsString, MaxLength, Matches } from 'class-validator';
+import { IsEmail, IsNotEmpty, MinLength, IsOptional, IsBoolean, IsString, MaxLength, Matches, ValidateIf } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -21,7 +21,10 @@ export class RegisterDto {
   // Phone is OPTIONAL at signup (progressive collection — required later only
   // for phone-relevant actions like SMS alerts). When present it must be valid;
   // TCPA/verification copy stays attached wherever the field is collected.
-  @IsOptional()
+  // ValidateIf (not IsOptional): class-validator >=0.14 only skips null/
+  // undefined — the web form submits '' for a blank phone, which must also
+  // skip validation. Verified live: empty-string phone was rejected 400.
+  @ValidateIf((o, v) => v !== undefined && v !== null && v !== '')
   @Matches(/^\+?[0-9][0-9\s().-]{6,19}$/, {
     message: 'Phone number must include a country code and contain only valid phone characters',
   })
