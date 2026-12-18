@@ -12,8 +12,12 @@ export class CardClick {
   id: string;
 
   @Index()
-  @Column()
-  offerId: string;
+  @Column({ nullable: true })
+  offerId: string | null;
+
+  @Index()
+  @Column({ nullable: true })
+  lenderId: string | null;
 
   @Index()
   @Column({ nullable: true })

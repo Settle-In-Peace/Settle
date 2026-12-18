@@ -116,6 +116,10 @@ export class User {
   @Column({ name: 'reset_token_expires', type: 'timestamp', nullable: true })
   resetTokenExpires?: Date;
 
+  // VIP membership tier — hand-granted by admin in Phase 1; billing is decoupled.
+  @Column({ name: 'vip_tier', type: 'varchar', length: 20, nullable: true })
+  vipTier?: string | null;
+
   // Coaching subscription billing ($49/month)
   @Column({ name: 'stripe_customer_id', length: 255, nullable: true })
   stripeCustomerId?: string;

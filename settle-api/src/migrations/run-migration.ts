@@ -87,6 +87,7 @@ import { CreateSettlementToolkitTables1700000000088 } from './1700000000088-Crea
 import { SeedSmartCreditMonitoringOffer1700000000089 } from './1700000000089-SeedSmartCreditMonitoringOffer';
 import { AddOutreachLeadFields1700000000090 } from './1700000000090-AddOutreachLeadFields';
 import { CreateBehavioralEmailLogs1700000000091 } from './1700000000091-CreateBehavioralEmailLogs';
+import { CreateVipFundingMatchTables1700000000092 } from './1700000000092-CreateVipFundingMatchTables';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -178,6 +179,7 @@ const migrations: MigrationConstructor[] = [
   SeedSmartCreditMonitoringOffer1700000000089,
   AddOutreachLeadFields1700000000090,
   CreateBehavioralEmailLogs1700000000091,
+  CreateVipFundingMatchTables1700000000092,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

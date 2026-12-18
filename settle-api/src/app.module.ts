@@ -110,6 +110,7 @@ import { AffiliatesModule } from './affiliates/affiliates.module';
 import { NurtureModule } from './nurture/nurture.module';
 import { BehavioralTriggersModule } from './behavioral-triggers/behavioral-triggers.module';
 import { CardOffersModule } from './card-offers/card-offers.module';
+import { FundingModule } from './funding/funding.module';
 import { SpecialtyBureausModule } from './specialty-bureaus/specialty-bureaus.module';
 import { EsignModule } from './esign/esign.module';
 import { SkiptraceModule } from './skiptrace/skiptrace.module';
@@ -353,6 +354,7 @@ import { getClientIp } from './utils/client-ip';
     NurtureModule,
     BehavioralTriggersModule,
     CardOffersModule,
+    FundingModule,
     SpecialtyBureausModule,
     EsignModule,
     SkiptraceModule,
