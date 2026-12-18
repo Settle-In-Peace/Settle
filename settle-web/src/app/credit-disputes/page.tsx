@@ -107,6 +107,21 @@ export default function CreditDisputesPage() {
           </p>
         </section>
 
+        <section>
+          <h2 className="text-xl font-bold text-black dark:text-white">Dealing with a specific collector?</h2>
+          <p className="mt-3 text-sm leading-7 text-zinc-600 dark:text-zinc-400">
+            Read our plain-English guides to the largest national debt collectors and debt buyers — who
+            they are, what they collect, and the accuracy questions that apply to each — or check the{' '}
+            <Link href="/statute-of-limitations" className="text-blue-600 dark:text-blue-400 underline">
+              statute of limitations on debt in your state
+            </Link>
+            .
+          </p>
+          <Link href="/collectors" className="mt-3 inline-block rounded-lg border border-blue-600 px-4 py-2 text-sm font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950">
+            Browse collector dispute guides →
+          </Link>
+        </section>
+
         <section className="rounded-2xl bg-gradient-to-br from-blue-600 to-blue-900 p-8 text-white">
           <h2 className="text-2xl font-black">Ready to organize your dispute inventory?</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-blue-50">

@@ -206,6 +206,15 @@ export default async function StateDebtReliefPage({ params }: Props) {
           or a licensed attorney.
         </p>
 
+        <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed mb-6">
+          For the full breakdown — revival traps, what expiration does and doesn&apos;t change, and{' '}
+          {s.name}-specific FAQs — read the{' '}
+          <Link href={`/statute-of-limitations/${s.slug}`} className="text-blue-600 dark:text-blue-400 underline">
+            {s.name} statute of limitations guide
+          </Link>
+          .
+        </p>
+
         {s.communityProperty && (
           <div className="my-6 bg-blue-50 dark:bg-blue-950/40 border-l-4 border-blue-500 rounded-r-xl p-5">
             <p className="text-blue-900 dark:text-blue-200 leading-relaxed font-medium">

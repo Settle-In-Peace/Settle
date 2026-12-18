@@ -4,6 +4,7 @@ import { STATES } from '../content/states';
 import { getAllCitySlugs } from '../content/cities';
 import { getAllVideos } from '../content/videos';
 import { getCfpbGeneratedAt } from '../content/cfpb-stats';
+import { COLLECTORS } from '../content/collectors';
 import { API_URL } from '../lib/apiUrl';
 
 const BASE = 'https://settleinpeace.com';
@@ -24,6 +25,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/debt-playbook', priority: 0.8 },
     { path: '/credit-disputes', priority: 0.8 },
     { path: '/credit-pulls', priority: 0.8 },
+    { path: '/statute-of-limitations', priority: 0.8 },
+    { path: '/collectors', priority: 0.8 },
     { path: '/relief-options', priority: 0.8 },
     { path: '/tools/eligibility-checker', priority: 0.8 },
     { path: '/providers', priority: 0.7 },
@@ -117,5 +120,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
 
-  return [...staticRoutes, ...articleRoutes, ...videoRoutes, ...stateRoutes, ...cityRoutes, ...attorneyRoutes, ...creditPullRoutes];
+  const solRoutes: MetadataRoute.Sitemap = STATES.map((st) => ({
+    url: `${BASE}/statute-of-limitations/${st.slug}`,
+    changeFrequency: 'monthly' as const,
+    priority: 0.7,
+  }));
+
+  const collectorRoutes: MetadataRoute.Sitemap = COLLECTORS.map((c) => ({
+    url: `${BASE}/collectors/${c.slug}`,
+    changeFrequency: 'monthly' as const,
+    priority: 0.7,
+  }));
+
+  return [...staticRoutes, ...articleRoutes, ...videoRoutes, ...stateRoutes, ...cityRoutes, ...attorneyRoutes, ...creditPullRoutes, ...solRoutes, ...collectorRoutes];
 }
