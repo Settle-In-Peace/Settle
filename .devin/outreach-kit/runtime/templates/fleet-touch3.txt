@@ -3,3 +3,6 @@ subject:
 One more try — genuine question, not a pitch: how is the office handling IFTA filings for {fleet_size} trucks right now? Spreadsheet and a long weekend, or is it actually painless?
 
 If it's painful, that's exactly what we automate. If it's painless, I'd honestly love to know how — either reply teaches me something.
+
+{mailing_address}
+Not interested? Reply "no thanks" and you won't hear from us again.
