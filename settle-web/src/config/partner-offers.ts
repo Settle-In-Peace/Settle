@@ -9,7 +9,7 @@
 export interface PartnerOffer {
   id: string;
   name: string;
-  vertical: 'debt' | 'tax' | 'credit';
+  vertical: 'debt' | 'tax' | 'credit' | 'business';
   tag: string;
   blurb: string;
   cta: string;

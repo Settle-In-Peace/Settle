@@ -31,6 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/tools/eligibility-checker', priority: 0.8 },
     { path: '/providers', priority: 0.7 },
     { path: '/marketplace', priority: 0.7 },
+    { path: '/business-credit', priority: 0.7 },
     { path: '/attorneys', priority: 0.7 },
     { path: '/coaching', priority: 0.7 },
     { path: '/daas', priority: 0.7 },
