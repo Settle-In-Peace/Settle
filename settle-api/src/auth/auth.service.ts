@@ -388,6 +388,20 @@ export class AuthService {
 
     await this.usersRepository.save(user);
 
+    // Founder welcome is part of account creation but independent of email
+    // verification. Fire-and-forget: a mail-provider failure must never stall,
+    // fail, or roll back registration. Because users are created exactly once,
+    // invoking it only at this creation point also keeps it once-per-user.
+    this.emailService.sendWelcomeEmail(user.email, user.firstName)
+      .then((sent) => {
+        if (!sent) {
+          this.logger.warn(`Welcome email was not sent for ${user.email}`);
+        }
+      })
+      .catch((err) =>
+        this.logger.warn(`Welcome email send failed for ${user.email}: ${err instanceof Error ? err.message : err}`),
+      );
+
     // Consumer refer-a-friend attribution is additive and must never block or
     // leak into account creation. The exact click row is linked when present;
     // otherwise the signup itself is recorded so verification friction cannot

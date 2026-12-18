@@ -153,7 +153,8 @@ export class EmailService {
   }
 
   async sendWelcomeEmail(toEmail: string, firstName?: string): Promise<boolean> {
-    const subject = 'Welcome to Settle In Peace';
+    const subject = 'Welcome to Settle In Peace — one question';
+    const text = this.renderWelcomeText(firstName);
     const html = this.renderWelcomeTemplate(firstName);
 
     if (!this.resend) {
@@ -166,6 +167,7 @@ export class EmailService {
         from: this.fromEmail,
         to: toEmail,
         subject,
+        text,
         html,
       });
 
@@ -174,6 +176,7 @@ export class EmailService {
         return false;
       }
 
+      this.logger.log(`Welcome email sent to ${toEmail}`);
       return true;
     } catch (err) {
       this.logger.error(`Email send error: ${err instanceof Error ? err.message : String(err)}`);
@@ -657,29 +660,40 @@ export class EmailService {
     `);
   }
 
+  private escapeHtml(value: string): string {
+    return value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  private renderWelcomeText(firstName?: string): string {
+    const name = firstName?.trim() || 'there';
+    return `Hi ${name},
+
+I'm Obdul, the founder of Settle In Peace. You just created your account — welcome.
+Everything consumer-side is free: the report scan, the dispute letters, all of it.
+
+One question: have you had a chance to import your credit report yet?
+
+If yes — I'd honestly like to know how it went, good or bad. If not — is anything
+standing in the way? Sometimes it's confusion about where to get a report, and
+that's a two-minute fix I can walk you through.
+
+Reply to this email — it comes straight to me, not a support queue.
+
+Obdul Reid
+Settle In Peace`;
+  }
+
   private renderWelcomeTemplate(firstName?: string): string {
-    return this.branded(`
-      <!DOCTYPE html>
-      <html>
-      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px;">
-        <div style="text-align: center; margin-bottom: 32px;">
-          <h1 style="color: #2563eb; font-size: 24px; margin: 0;">Settle<span style="color: #60a5fa;">InPeace</span></h1>
-        </div>
-        <h2 style="color: #18181b; font-size: 20px;">Welcome${firstName ? `, ${firstName}` : ''}!</h2>
-        <p style="color: #71717a; font-size: 16px; line-height: 1.6;">
-          Thanks for joining Settle In Peace. We're building the first marketplace for debt relief — compare providers side-by-side with transparent fees, real timelines, and no pressure.
-        </p>
-        <p style="color: #71717a; font-size: 16px; line-height: 1.6;">
-          Take the free assessment to see your options, or browse our marketplace to learn how it works.
-        </p>
-        <div style="text-align: center; margin: 32px 0;">
-          <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://settleinpeace.com'}/assessment" style="display: inline-block; background: #2563eb; color: white; text-decoration: none; font-weight: 700; padding: 12px 32px; border-radius: 8px;">Take the Free Assessment</a>
-        </div>
-        <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 32px 0;">
-        <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
-      </body>
-      </html>
-    `);
+    const text = this.escapeHtml(this.renderWelcomeText(firstName));
+    return `<!DOCTYPE html>
+<html><body style="margin:0;padding:0;background-color:#ffffff;">
+<div style="max-width:560px;margin:0 auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.55;color:#111827;white-space:pre-line;">${text}</div>
+</body></html>`;
   }
 
   private renderProviderEnrollmentTemplate(companyName: string, contactName?: string): string {

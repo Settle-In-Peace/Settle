@@ -24,6 +24,7 @@ jest.mock('../email/email.service', () => ({
     sendPasswordResetEmail: jest.fn().mockResolvedValue(true),
     sendPasswordResetConfirmation: jest.fn().mockResolvedValue(true),
     sendOtpEmail: jest.fn().mockResolvedValue(true),
+    sendWelcomeEmail: jest.fn().mockResolvedValue(true),
   })),
 }));
 
@@ -90,6 +91,7 @@ describe('AuthService', () => {
       sendPasswordResetEmail: jest.fn().mockResolvedValue(true),
       sendPasswordResetConfirmation: jest.fn().mockResolvedValue(true),
       sendOtpEmail: jest.fn().mockResolvedValue(true),
+      sendWelcomeEmail: jest.fn().mockResolvedValue(true),
     };
     consumerReferralsService = {
       attachReferredUser: jest.fn().mockResolvedValue({ attached: true }),
@@ -165,6 +167,26 @@ describe('AuthService', () => {
         expect(result.refreshToken).toBeDefined();
         expect((result.user as any).emailVerified).toBe(false);
         expect(result.message).toBeDefined();
+        expect(emailService.sendWelcomeEmail).toHaveBeenCalledWith('new@test.com', 'New');
+      });
+
+      it('does not fail registration when the welcome email sender rejects', async () => {
+        usersRepository.findOne.mockResolvedValue(null);
+        const createdUser = { id: 'new-user-id', email: 'maildown@test.com', role: 'customer', firstName: 'Mail' };
+        usersRepository.create.mockReturnValue(createdUser);
+        usersRepository.save.mockResolvedValue(createdUser);
+        emailService.sendWelcomeEmail.mockRejectedValueOnce(new Error('resend down'));
+
+        const result = await service.register({
+          email: 'maildown@test.com',
+          password: 'StrongP@ss1',
+          firstName: 'Mail',
+          tosAccepted: true,
+          tosConsentVersion: 'register-v1',
+        });
+
+        expect(result.success).toBe(true);
+        expect(emailService.sendWelcomeEmail).toHaveBeenCalledWith('maildown@test.com', 'Mail');
       });
 
       it('rejects duplicate email registration', async () => {
