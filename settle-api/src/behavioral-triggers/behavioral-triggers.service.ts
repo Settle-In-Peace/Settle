@@ -20,6 +20,21 @@ export const REENGAGEMENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export const MILESTONE_RECENT_PARSE_MS = 12 * 60 * 60 * 1000;
 
 /**
+ * Test/probe accounts created by agent verification runs must never receive
+ * behavioral email — dead domains hard-bounce and damage sender reputation
+ * on the shared Resend rails. Covers example.com, any .invalid TLD,
+ * disposable mailinator inboxes, and internal @settleinpeace.com probes
+ * (real consumers never register with our own domain).
+ */
+export const TEST_ACCOUNT_EXCLUSION_SQL = `
+  AND lower(u.email) NOT LIKE '%@example.com'
+  AND lower(u.email) NOT LIKE '%.invalid'
+  AND lower(u.email) NOT LIKE '%@mailinator.com'
+  AND lower(u.email) NOT LIKE '%@settleinpeace.com'
+  AND lower(u.email) NOT LIKE '%probe%@%'
+`;
+
+/**
  * Pure eligibility input — mirrors what the sweep SQL computes per user.
  * Kept separate so the rules are unit-testable without a database.
  */
@@ -135,6 +150,7 @@ export class BehavioralTriggersService implements OnModuleInit, OnModuleDestroy 
          AND u.deleted_at IS NULL
          AND coalesce(u.email_notifications, true) = true
          AND (u.role IS NULL OR u.role = 'customer')
+         ${TEST_ACCOUNT_EXCLUSION_SQL}
          AND NOT EXISTS (SELECT 1 FROM report_imports ri WHERE ri.user_id = u.id)
          AND NOT EXISTS (
            SELECT 1 FROM behavioral_email_logs l
@@ -161,6 +177,7 @@ export class BehavioralTriggersService implements OnModuleInit, OnModuleDestroy 
        WHERE u.deleted_at IS NULL
          AND coalesce(u.email_notifications, true) = true
          AND (u.role IS NULL OR u.role = 'customer')
+         ${TEST_ACCOUNT_EXCLUSION_SQL}
          AND EXISTS (
            SELECT 1 FROM report_imports ri
            WHERE ri.user_id = u.id AND ri.status IN ('parsed', 'confirmed')
@@ -195,6 +212,7 @@ export class BehavioralTriggersService implements OnModuleInit, OnModuleDestroy 
        WHERE u.deleted_at IS NULL
          AND coalesce(u.email_notifications, true) = true
          AND (u.role IS NULL OR u.role = 'customer')
+         ${TEST_ACCOUNT_EXCLUSION_SQL}
          AND EXISTS (
            SELECT 1 FROM report_imports ri
            WHERE ri.user_id = u.id AND ri.status IN ('parsed', 'confirmed')
