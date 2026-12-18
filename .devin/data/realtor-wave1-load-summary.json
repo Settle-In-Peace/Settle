@@ -1,0 +1,35 @@
+{
+  "rows": 150,
+  "by_state": {
+    "FL": 50,
+    "TX": 50,
+    "GA": 50
+  },
+  "by_metro": {
+    "FL/jacksonville": 16,
+    "FL/orlando": 17,
+    "FL/tampa": 17,
+    "GA/atlanta": 25,
+    "GA/macon": 15,
+    "GA/savannah": 10,
+    "TX/dallas": 14,
+    "TX/houston": 18,
+    "TX/san-antonio": 18
+  },
+  "with_email": 150,
+  "with_phone": 150,
+  "unique_emails": 150,
+  "unique_phones": 150,
+  "email_quality": {
+    "verified-published-email": 150
+  },
+  "email_methods": {
+    "mailto-published": 112,
+    "cf-obfuscated-published": 31,
+    "visible-published": 7
+  },
+  "license_number_rows": 28,
+  "sql": "/Volumes/Os_Sites/Settle/.devin/data/realtor-wave1-crm-load.sql",
+  "outreach_sheet": "/Volumes/Os_Sites/Settle/.devin/drafts/realtor-outreach-wave1.md",
+  "coverage_report": "/Volumes/Os_Sites/Settle/.devin/data/realtor-wave1-coverage-report.md"
+}
