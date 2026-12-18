@@ -108,6 +108,7 @@ import { FeedbackModule } from './feedback/feedback.module';
 import { QuestionsModule } from './questions/questions.module';
 import { AffiliatesModule } from './affiliates/affiliates.module';
 import { NurtureModule } from './nurture/nurture.module';
+import { BehavioralTriggersModule } from './behavioral-triggers/behavioral-triggers.module';
 import { CardOffersModule } from './card-offers/card-offers.module';
 import { SpecialtyBureausModule } from './specialty-bureaus/specialty-bureaus.module';
 import { EsignModule } from './esign/esign.module';
@@ -135,6 +136,7 @@ import { AcknowledgmentsModule } from './acknowledgments/acknowledgments.module'
 import { SmsAlertsModule } from './sms-alerts/sms-alerts.module';
 import { SmsAlertSubscription } from './sms-alerts/entities/sms-alert-subscription.entity';
 import { SmsAlertLog } from './sms-alerts/entities/sms-alert-log.entity';
+import { BehavioralEmailLog } from './entities/behavioral-email-log.entity';
 import { getClientIp } from './utils/client-ip';
 
 @Module({
@@ -244,6 +246,7 @@ import { getClientIp } from './utils/client-ip';
         SprintMailLetter,
         SmsAlertSubscription,
         SmsAlertLog,
+        BehavioralEmailLog,
       ],
       synchronize: false,
       logging: process.env.NODE_ENV === 'development',
@@ -348,6 +351,7 @@ import { getClientIp } from './utils/client-ip';
     QuestionsModule,
     AffiliatesModule,
     NurtureModule,
+    BehavioralTriggersModule,
     CardOffersModule,
     SpecialtyBureausModule,
     EsignModule,

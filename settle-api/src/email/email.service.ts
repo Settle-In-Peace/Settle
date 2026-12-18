@@ -187,6 +187,48 @@ export class EmailService {
     }
   }
 
+  /**
+   * Plain-text team-voice sender — exact same style as the registration
+   * welcome email: real text part plus a minimal white-space:pre-line HTML
+   * wrapper, reply-to routed to the team inbox. Used by behavioral trigger
+   * emails (stall nudge, re-engagement, milestone congrats).
+   */
+  async sendPlainTextEmail(toEmail: string, subject: string, text: string): Promise<boolean> {
+    const html = `<!DOCTYPE html>
+<html><body style="margin:0;padding:0;background-color:#ffffff;">
+<div style="max-width:560px;margin:0 auto;padding:24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.55;color:#111827;white-space:pre-line;">${this.escapeHtml(text)}</div>
+</body></html>`;
+    const replyTo =
+      process.env.WELCOME_REPLY_TO || process.env.OWNER_ALERT_EMAIL || process.env.SUPPORT_EMAIL;
+
+    if (!this.resend) {
+      this.logger.log(`[DEV EMAIL] To: ${toEmail} | Subject: ${subject}`);
+      return true;
+    }
+
+    try {
+      const { error } = await this.resend.emails.send({
+        from: this.fromEmail,
+        to: toEmail,
+        subject,
+        text,
+        html,
+        replyTo,
+      });
+
+      if (error) {
+        this.logger.error(`Failed to send plain-text email to ${toEmail}: ${error.message}`);
+        return false;
+      }
+
+      this.logger.log(`Plain-text email sent to ${toEmail}: ${subject}`);
+      return true;
+    } catch (err) {
+      this.logger.error(`Email send error: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    }
+  }
+
   async sendProviderEnrollmentReceived(
     toEmail: string,
     companyName: string,

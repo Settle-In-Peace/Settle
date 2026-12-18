@@ -31,6 +31,7 @@ import { QaQuestion } from './questions/qa-question.entity';
 import { QaAnswer } from './questions/qa-answer.entity';
 import { AffiliateConversion } from './affiliates/affiliate-conversion.entity';
 import { NurtureSubscriber } from './entities/nurture-subscriber.entity';
+import { BehavioralEmailLog } from './entities/behavioral-email-log.entity';
 import { ReviewAsk } from './entities/review-ask.entity';
 import { EsignSignature } from './entities/esign-signature.entity';
 import { Org } from './seats/org.entity';
@@ -97,6 +98,7 @@ export const dataSource = new DataSource({
     QaAnswer,
     AffiliateConversion,
     NurtureSubscriber,
+    BehavioralEmailLog,
     ReviewAsk,
     EsignSignature,
     Org,
