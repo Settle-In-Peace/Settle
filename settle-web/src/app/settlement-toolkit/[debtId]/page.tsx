@@ -274,7 +274,7 @@ export default function SettlementWorkspacePage() {
         recipient: { company: creditorName.trim(), addressLine1: streetLines, cityStateZip: cityStateZipLine },
       }],
       sender: { name: fullName.trim(), addressLine1: addr2.trim() ? `${addr1.trim()}\n${addr2.trim()}` : addr1.trim(), cityStateZip: cityStateZip.trim() },
-      returnPath: `/settlement/${debtId}`,
+      returnPath: `/settlement-toolkit/${debtId}`,
     };
   }
 
@@ -371,7 +371,7 @@ export default function SettlementWorkspacePage() {
     return (
       <div className="p-8 text-center text-zinc-600 dark:text-zinc-400">
         {error || 'Debt not found.'}{' '}
-        <Link href="/settlement" className="text-blue-600 hover:underline">Back to settlement toolkit</Link>
+        <Link href="/settlement-toolkit" className="text-blue-600 hover:underline">Back to settlement toolkit</Link>
       </div>
     );
   }
@@ -385,7 +385,7 @@ export default function SettlementWorkspacePage() {
         <DashboardSidebar />
         <div className="min-w-0 flex-1 space-y-8">
           <div>
-            <Link href="/settlement" className="text-sm font-medium text-blue-600 hover:underline">← All settlement workspaces</Link>
+            <Link href="/settlement-toolkit" className="text-sm font-medium text-blue-600 hover:underline">← All settlement workspaces</Link>
             <div className="mt-2 flex flex-wrap items-center gap-3">
               <h1 className="text-2xl font-bold text-black dark:text-white">{debt.creditor}</h1>
               <StatusChip status={currentStatus} />
