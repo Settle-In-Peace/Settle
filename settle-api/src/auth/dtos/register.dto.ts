@@ -18,11 +18,14 @@ export class RegisterDto {
   @IsOptional()
   lastName?: string;
 
-  @IsNotEmpty({ message: 'Phone number is required' })
+  // Phone is OPTIONAL at signup (progressive collection — required later only
+  // for phone-relevant actions like SMS alerts). When present it must be valid;
+  // TCPA/verification copy stays attached wherever the field is collected.
+  @IsOptional()
   @Matches(/^\+?[0-9][0-9\s().-]{6,19}$/, {
     message: 'Phone number must include a country code and contain only valid phone characters',
   })
-  phone: string;
+  phone?: string;
 
   @IsOptional()
   @IsBoolean()

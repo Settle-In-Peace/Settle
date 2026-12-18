@@ -354,8 +354,12 @@ export class AuthService {
       );
     }
 
+    // Phone is optional at signup — collected progressively when the user
+    // takes a phone-relevant action (SMS alerts, Sprint Mail, phone login).
+    // When it IS provided it must normalize to a valid E.164-capable number.
+    const phoneProvided = typeof registerDto.phone === 'string' && registerDto.phone.trim() !== '';
     const normalizedPhone = this.normalizePhoneNumber(registerDto.phone);
-    if (!normalizedPhone) {
+    if (phoneProvided && !normalizedPhone) {
       throw new BadRequestException('A valid phone number with country code is required.');
     }
 

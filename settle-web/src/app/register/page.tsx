@@ -54,7 +54,6 @@ function RegisterContent() {
   const postSignupPath = next ?? '/dashboard';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -97,13 +96,8 @@ function RegisterContent() {
       return;
     }
 
-    if (!isValidPhoneInput(phone)) {
+    if (phone.trim() && !isValidPhoneInput(phone)) {
       setError('Please enter a valid phone number. Use your country code (for example +1 555 123 4567).');
-      return;
-    }
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
       return;
     }
 
@@ -175,7 +169,7 @@ function RegisterContent() {
       return;
     }
 
-    if (!isValidPhoneInput(phone)) {
+    if (phone.trim() && !isValidPhoneInput(phone)) {
       setError('Please enter a valid phone number. Use your country code (for example +1 555 123 4567).');
       return;
     }
@@ -299,6 +293,7 @@ function RegisterContent() {
               <label className="block mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">First Name</label>
               <input
                 type="text"
+                autoComplete="given-name"
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
@@ -308,6 +303,7 @@ function RegisterContent() {
               <label className="block mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Last Name</label>
               <input
                 type="text"
+                autoComplete="family-name"
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
@@ -319,6 +315,8 @@ function RegisterContent() {
             <label className="block mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Email</label>
             <input
               type="email"
+              autoComplete="email"
+              inputMode="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -327,18 +325,20 @@ function RegisterContent() {
           </div>
 
           <div>
-            <label className="block mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Phone Number</label>
+            <label className="block mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">
+              Phone Number <span className="text-zinc-400 font-normal">(optional)</span>
+            </label>
             <input
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              required
               placeholder="+1 555 123 4567"
               autoComplete="tel"
+              inputMode="tel"
               className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
             />
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              Required for account security. We&apos;ll text you a verification code after email verification.
+              Optional — you can also add it later in Settings. By entering your number you consent to receive account-related texts from Settle In Peace, including verification codes and progress alerts (msg &amp; data rates may apply; reply STOP to opt out).
             </p>
           </div>
 
@@ -348,20 +348,13 @@ function RegisterContent() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              minLength={6}
+              minLength={8}
+              autoComplete="new-password"
               className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
             />
-          </div>
-
-          <div>
-            <label className="block mb-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">Confirm Password</label>
-            <PasswordInput
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              minLength={6}
-              className="w-full px-3 py-2.5 border border-zinc-300 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-zinc-800 dark:text-white"
-            />
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+              8+ characters with upper &amp; lowercase letters, a number, and a special character.
+            </p>
           </div>
 
           <label className="flex items-start gap-2.5 cursor-pointer">
