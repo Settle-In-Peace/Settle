@@ -182,7 +182,7 @@ export class NurtureService implements OnModuleInit, OnModuleDestroy {
           <p style="font-size:14px;color:#fff;line-height:1.7;">
             And if anything fell short, reply and tell us that too — we'd rather hear it.
           </p>
-          <p style="font-size:13px;color:#64748b;margin-top:24px;">— Obdul Reid, Settle In Peace</p>
+          <p style="font-size:13px;color:#64748b;margin-top:24px;">— The Settle In Peace Team</p>
         </div>
       </body></html>`;
 
