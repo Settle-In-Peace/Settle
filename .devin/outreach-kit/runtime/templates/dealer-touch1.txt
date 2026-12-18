@@ -1,0 +1,14 @@
+subject: the buyers you have to turn away
+
+Hi,
+
+Honest question — when a buyer walks onto the {company} lot ready to buy and their credit kills the deal, what happens to them?
+
+Most stores hand them a goodbye. We built something free you can hand them instead: they fix their credit themselves, and some of them come back buyable — and when they do, they remember who pointed them at it.
+
+It costs the dealership nothing. Can I show you in two minutes?
+
+{sender_first_name}
+Settle In Peace
+{mailing_address}
+Not interested? Reply "no thanks" and that's the end of it.

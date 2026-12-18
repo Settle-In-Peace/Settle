@@ -1,0 +1,97 @@
+{
+ "smtp_user": "FAVESTATE_GMAIL_HERE",
+ "smtp_pass": "APP_PASSWORD_HERE",
+ "messages": [
+  {
+   "to": "alejandro@arodpartnersrealty.com",
+   "subject": "your buyers in Orlando",
+   "body": "Hi Alejandro,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Orlando use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Alejandro Rodriguez",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "rociogandica@gmail.com",
+   "subject": "your buyers in Orlando",
+   "body": "Hi Rocio,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Orlando use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Rocio Gandica",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "abrielleneal@gmail.com",
+   "subject": "your buyers in Tampa",
+   "body": "Hi Abi,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Tampa use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Abi Neal",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "adrialiststampabay@gmail.com",
+   "subject": "your buyers in Tampa",
+   "body": "Hi Adria,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Tampa use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Adria Owen",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "jessie.jtrealty@gmail.com",
+   "subject": "your buyers in Tampa Bay",
+   "body": "Hi Jessie,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Tampa Bay use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Jessie Morris",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "jennifer.jtrealty@gmail.com",
+   "subject": "your buyers in Tampa Bay",
+   "body": "Hi Jennifer,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Tampa Bay use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Jennifer Vazquez",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "alex.novikov@crossviewrealty.com",
+   "subject": "your buyers in Jacksonville",
+   "body": "Hi Oleg,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Jacksonville use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Oleg 'Alex' Novikov",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "amelia.sabater@crossviewrealty.com",
+   "subject": "your buyers in Jacksonville",
+   "body": "Hi Amelia,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Jacksonville use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Amelia Sabater",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "airiealle@gmail.com",
+   "subject": "your buyers in Houston",
+   "body": "Hi Airiealle,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Houston use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Airiealle Pecore",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  },
+  {
+   "to": "realtor.rosshtx@gmail.com",
+   "subject": "your buyers in Houston",
+   "body": "Hi Anthony,\n\nQuick question \u2014 how often do you lose a buyer because their credit can't clear?\n\nWe built a free platform buyers use to fix their credit profile themselves, and agents in Houston use it to keep those buyers in the pipeline instead of losing them \u2014 plus tools on the agent side built for exactly this workflow.\n\nWorth 10 minutes to see if it fits how you work?\n\nThe Favestate Team\n[MAILING ADDRESS]\nNot relevant? Reply \"no thanks\" and I'll close the file.",
+   "segment": "realtor",
+   "touch": 1,
+   "lead_name": "Anthony Ross",
+   "from_addr": "FAVESTATE_GMAIL_HERE"
+  }
+ ],
+ "note": "batch-001 realtor touch-1"
+}

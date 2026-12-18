@@ -1,0 +1,157 @@
+{
+ "smtp_user": "rideprimetransit@gmail.com",
+ "smtp_pass": "APP_PASSWORD_HERE",
+ "messages": [
+  {
+   "to": "operations@delgadologistics.net",
+   "subject": "fleet ops at Delgado Logistics Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Delgado Logistics Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (48 trucks out of Rockwall, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Delgado Logistics Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "safety@corporatetrans.com",
+   "subject": "fleet ops at Corporate Transportation Inc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Corporate Transportation Inc? Dispatch and scheduling side.\n\nWe built software for fleets your size (44 trucks out of Jacksonville, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Corporate Transportation Inc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "safety@trucking2000.com",
+   "subject": "fleet ops at Trucking 2000 Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Trucking 2000 Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (43 trucks out of Deer Park, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Trucking 2000 Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "admin@toltecafoods.com",
+   "subject": "fleet ops at Tolteca Foods",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Tolteca Foods? Dispatch and scheduling side.\n\nWe built software for fleets your size (39 trucks out of Norcross, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Tolteca Foods",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "office@aquallc.com",
+   "subject": "fleet ops at Aqua Transfer & Energy Services Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Aqua Transfer & Energy Services Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (36 trucks out of Corsicana, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Aqua Transfer & Energy Services Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "admin@dotusvetprocessagents.com",
+   "subject": "fleet ops at Apollo Delivery Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Apollo Delivery Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (30 trucks out of Orlando, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Apollo Delivery Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "dispatch@centralflcarriers.com",
+   "subject": "fleet ops at Central Fl Carriers Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Central Fl Carriers Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (28 trucks out of Largo, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Central Fl Carriers Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "ops@yourtrucktransport.com",
+   "subject": "fleet ops at Your Truck Transport Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Your Truck Transport Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (28 trucks out of Houston, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Your Truck Transport Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "dispatch@fergotruckingllc.com",
+   "subject": "fleet ops at Fergo Trucking Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Fergo Trucking Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (26 trucks out of Dallas, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Fergo Trucking Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "fleet@arkoveal.com",
+   "subject": "fleet ops at Arko Veal Company Inc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Arko Veal Company Inc? Dispatch and scheduling side.\n\nWe built software for fleets your size (26 trucks out of Forest Park, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Arko Veal Company Inc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "dispatch@hareyatransportation.com",
+   "subject": "fleet ops at Hareya Transportation Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Hareya Transportation Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (23 trucks out of Tucker, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Hareya Transportation Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "info@prestigeautocarriers.com",
+   "subject": "fleet ops at Prestige Auto Carriers Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Prestige Auto Carriers Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (22 trucks out of Kissimmee, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Prestige Auto Carriers Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "admin@golddrives.com",
+   "subject": "fleet ops at Gold Drive Inc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Gold Drive Inc? Dispatch and scheduling side.\n\nWe built software for fleets your size (21 trucks out of Orlando, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Gold Drive Inc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "management@nationwidexpress.com",
+   "subject": "fleet ops at Nationwide Express Llc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Nationwide Express Llc? Dispatch and scheduling side.\n\nWe built software for fleets your size (21 trucks out of Altamonte Springs, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Nationwide Express Llc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  },
+  {
+   "to": "support@sonictransport.net",
+   "subject": "fleet ops at Sonic Transport Inc",
+   "body": "Hi,\n\nQuick question \u2014 who handles fleet operations at Sonic Transport Inc? Dispatch and scheduling side.\n\nWe built software for fleets your size (20 trucks out of Carrollton, if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.\n\nIf that's you \u2014 is it worth 10 minutes to see it? If it's someone else, a name is all I need.\n\nThe Prime Transit Team\n[MAILING ADDRESS]\nNot interested? Reply \"no thanks\" and you won't hear from us again.",
+   "segment": "fleet",
+   "touch": 1,
+   "lead_company": "Sonic Transport Inc",
+   "from_addr": "rideprimetransit@gmail.com",
+   "reply_to": "rideprimetransit@gmail.com"
+  }
+ ],
+ "note": "batch-001 fleet touch-1"
+}

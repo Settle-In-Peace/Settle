@@ -1,0 +1,25 @@
+{
+  "mailing_addresses": {
+    "fleet": "Prime Transit, 172 W Verdugo Ave, Burbank, CA 91502",
+    "realtor": "Favestate, 172 W Verdugo Ave, Burbank, CA 91502",
+    "dealer": "Settle In Peace, 172 W Verdugo Ave, Burbank, CA 91502"
+  },
+  "brands": {
+    "fleet": "Prime Transit",
+    "realtor": "Favestate",
+    "dealer": "Settle In Peace"
+  },
+  "sender_first_names": {
+    "fleet": "The Prime Transit Team",
+    "realtor": "The Favestate Team",
+    "dealer": "The Settle In Peace Team"
+  },
+  "touch_interval_days": {
+    "2": 3,
+    "3": 7,
+    "4": 14
+  },
+  "smtp_host": "smtp.gmail.com",
+  "imap_host": "imap.gmail.com",
+  "pace_seconds": 45
+}

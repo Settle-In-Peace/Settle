@@ -1,0 +1,36 @@
+=== engine.py plan ===
+Outreach plan for 2026-12-18 (intervals after previous touch: +3d/+7d/+14d)
+
+Sender myfavestate@gmail.com: UNARMED — contacts queue until add-mailbox registers this sender
+  queue: 0 due follow-up, 150 new touch-1, 0 future follow-up
+  selected today: none
+
+Sender rideprimetransit@gmail.com: cap 25/day, sent today 40, remaining 0
+  queue: 0 due follow-up, 110 new touch-1, 40 future follow-up
+  upcoming follow-up dates: 2026-12-21: 40
+  selected today: none
+
+Total selected: 0
+
+=== engine.py integrity ===
+integrity_check: ok
+mailboxes: 1
+contacts: 300
+sends: 40
+templates: 12
+suppressions: 0
+replies: 0
+
+=== db breakdown ===
+segment  status     n  
+-------  ---------  ---
+fleet    contacted  40 
+fleet    new        110
+realtor  new        150
+batch                       n   first_send           last_send          
+--------------------------  --  -------------------  -------------------
+batch-001-fleet.armed.json  15  2026-12-18 01:07:30  2026-12-18 01:18:19
+batch-002-fleet.armed.json  25  2026-12-18 09:07:01  2026-12-18 09:25:31
+
+=== copy verification ===
+all non-placeholder sequence copy lines found in templates (fleet/realtor/dealer): yes

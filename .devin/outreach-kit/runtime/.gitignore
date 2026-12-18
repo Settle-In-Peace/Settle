@@ -1,0 +1,7 @@
+# Local operational state and credential-bearing legacy artifacts — never commit.
+__pycache__/
+*.pyc
+engine.db
+engine.db-shm
+engine.db-wal
+batch-*.armed.json

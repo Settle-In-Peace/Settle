@@ -1,0 +1,14 @@
+subject: your buyers in {city}
+
+Hi {first_name},
+
+Quick question — how often do you lose a buyer because their credit can't clear?
+
+We built a free platform buyers use to fix their credit profile themselves, and agents use it to keep those buyers in the pipeline instead of losing them — plus tools on the agent side built for exactly this workflow.
+
+Worth 10 minutes to see if it fits how you work?
+
+{sender_first_name}
+Favestate
+{mailing_address}
+Not relevant? Reply "no thanks" and I'll close the file.
