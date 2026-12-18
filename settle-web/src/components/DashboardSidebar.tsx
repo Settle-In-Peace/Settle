@@ -36,6 +36,14 @@ const ITEMS: SidebarItem[] = [
     icon: <svg {...stroke} className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-3.866 0-7 1.567-7 3.5v3c0 1.933 3.134 3.5 7 3.5s7-1.567 7-3.5v-3c0-1.933-3.134-3.5-7-3.5zM5 11.5c0 1.933 3.134 3.5 7 3.5s7-1.567 7-3.5M12 18v3m-4-2h8" /></svg>,
   },
   {
+    href: '/dashboard/card-stack', label: 'Card Stack',
+    icon: <svg {...stroke} className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M6 6.878V6a2.25 2.25 0 012.25-2.25h7.5A2.25 2.25 0 0118 6v.878m-12 0c.235-.083.487-.128.75-.128h10.5c.263 0 .515.045.75.128m-12 0A2.25 2.25 0 004.5 9v.878m13.5-3A2.25 2.25 0 0119.5 9v.878m0 0a2.246 2.246 0 00-.75-.128H5.25c-.263 0-.515.045-.75.128m15 0A2.25 2.25 0 0121 12v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6c0-.98.626-1.813 1.5-2.122" /></svg>,
+  },
+  {
+    href: '/dashboard/specialty-bureaus', label: 'Specialty Bureaus',
+    icon: <svg {...stroke} className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 10.5c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z" /></svg>,
+  },
+  {
     href: '/dashboard/report', label: 'My Report',
     icon: <svg {...stroke} className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" /></svg>,
   },

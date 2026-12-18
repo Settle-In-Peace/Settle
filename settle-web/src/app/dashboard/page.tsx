@@ -419,6 +419,11 @@ export default function DashboardPage() {
       description: 'Retake the assessment when your income, debts, or goals change.',
     },
     {
+      href: '/dashboard/funding',
+      title: 'Business Funding',
+      description: 'VIP lender matches built on real criteria — unlocks as your score and intake progress.',
+    },
+    {
       href: '/dashboard/card-stack',
       title: 'Card Stack',
       description: 'Pick up to 10 cards — applications sequenced over time so hard inquiries never fire in a burst.',

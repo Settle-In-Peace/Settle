@@ -322,6 +322,34 @@ export default function Navigation() {
                 {item.label}
               </Link>
             ))}
+            {authenticated && (
+              <div className="pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-1">
+                {[
+                  { href: '/dashboard/funding', label: 'Business Funding' },
+                  { href: '/dashboard/card-stack', label: 'Card Stack' },
+                  { href: '/dashboard/specialty-bureaus', label: 'Specialty Bureaus' },
+                  { href: '/settings', label: 'Settings' },
+                ].map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`block rounded-lg px-3 py-2.5 text-base font-medium transition-colors ${
+                      isActive(item.href)
+                        ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400'
+                        : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+                <button
+                  onClick={handleLogout}
+                  className="block w-full rounded-lg px-3 py-2.5 text-left text-base font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 transition-colors"
+                >
+                  Logout
+                </button>
+              </div>
+            )}
             {!authenticated && (
               <div className="pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
                 <Link
