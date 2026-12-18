@@ -62,6 +62,24 @@ interface MonitorStatus {
   guidance?: string;
 }
 
+interface ShelfOffer {
+  id: string;
+  issuer: string;
+  productName: string;
+  type: 'monitoring' | 'personal' | 'business';
+  network: string;
+  bureauPull: string;
+  secured: boolean;
+  annualFeeText: string | null;
+  creditTier: string;
+  descriptor: string | null;
+}
+
+interface OfferShelf {
+  monitoring: ShelfOffer[];
+  builders: ShelfOffer[];
+}
+
 const CONSENT_TEXT =
   'I authorize Settle In Peace to obtain my consumer credit report and score through its credit bureau partner for the purpose of ongoing credit monitoring. I understand these are soft inquiries that do not affect my credit score, and that I may cancel monitoring at any time.';
 
@@ -86,6 +104,9 @@ export default function CreditMonitoringPage() {
   const [status, setStatus] = useState<MonitorStatus | null>(null);
   const [alerts, setAlerts] = useState<CreditAlert[]>([]);
   const [snapshots, setSnapshots] = useState<Snapshot[]>([]);
+  const [offerShelf, setOfferShelf] = useState<OfferShelf | null>(null);
+  const [offerError, setOfferError] = useState('');
+  const [offerBusy, setOfferBusy] = useState('');
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState('');
@@ -125,6 +146,14 @@ export default function CreditMonitoringPage() {
       }
       const s: MonitorStatus = await statusRes.json();
       setStatus(s);
+
+      // The partner shelf is secondary content: a shelf/API failure must never
+      // break the primary monitoring enrollment or report workspace.
+      const shelfRes = await fetch(`${API_URL}/card-offers/shelf`, { headers }).catch(() => null);
+      if (shelfRes?.ok) {
+        setOfferShelf(await shelfRes.json());
+      }
+
       if (s.enrolled) {
         const [alertsRes, snapsRes] = await Promise.all([
           fetch(`${API_URL}/credit-monitoring/alerts`, { headers }),
@@ -150,6 +179,36 @@ export default function CreditMonitoringPage() {
     setUser(stored);
     loadAll();
   }, [router, loadAll]);
+
+  const handleOfferClick = async (offerId: string, kind: 'apply' | 'visit') => {
+    setOfferBusy(offerId);
+    setOfferError('');
+
+    // Open the tab synchronously so popup blockers do not swallow the click;
+    // the tracked API call then supplies the only approved destination.
+    const outbound = window.open('', '_blank');
+    if (outbound) outbound.opener = null;
+
+    try {
+      const res = await fetch(`${API_URL}/card-offers/${offerId}/click`, {
+        method: 'POST',
+        headers: await authHeaders(),
+        body: JSON.stringify({ kind }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'This partner link is not available yet');
+      if (outbound) {
+        outbound.location.href = data.url;
+      } else {
+        window.open(data.url, '_blank', 'noopener,noreferrer');
+      }
+    } catch (err) {
+      outbound?.close();
+      setOfferError(err instanceof Error ? err.message : 'Could not open the partner offer. Please try again.');
+    } finally {
+      setOfferBusy('');
+    }
+  };
 
   const handleEnroll = async () => {
     if (!consentChecked) return;
@@ -262,6 +321,41 @@ export default function CreditMonitoringPage() {
       // non-fatal
     }
   };
+
+  const renderShelfOffer = (offer: ShelfOffer, kind: 'monitoring' | 'builder') => (
+    <article key={offer.id} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="text-sm font-bold text-black dark:text-white">{offer.productName}</h4>
+        <span className="rounded-full bg-blue-100 dark:bg-blue-950 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+          {kind === 'monitoring' ? 'monitoring' : 'credit builder'}
+        </span>
+      </div>
+      <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+        {offer.issuer}{offer.annualFeeText ? ` · ${offer.annualFeeText}` : ''}
+      </p>
+      {offer.descriptor ? (
+        <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{offer.descriptor}</p>
+      ) : null}
+      <div className="mt-3 flex flex-col items-start gap-2">
+        <button
+          onClick={() => handleOfferClick(offer.id, kind === 'monitoring' ? 'visit' : 'apply')}
+          disabled={offerBusy === offer.id}
+          className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50"
+        >
+          {offerBusy === offer.id
+            ? 'Opening…'
+            : kind === 'monitoring'
+              ? `Visit ${offer.issuer} →`
+              : 'View provider offer →'}
+        </button>
+        <p className="max-w-xl text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+          <strong className="font-bold text-zinc-700 dark:text-zinc-300">Paid partner disclosure:</strong>{' '}
+          Settle In Peace may earn a commission if you {kind === 'monitoring' ? 'click or enroll' : 'click, sign up, or apply'}.
+          {' '}Pricing, approval, rates, fees, cancellation, and any credit outcome are controlled by {offer.issuer}; approval and results are never guaranteed.
+        </p>
+      </div>
+    </article>
+  );
 
   if (loading) {
     return (
@@ -621,6 +715,50 @@ export default function CreditMonitoringPage() {
               come from your bureau report and may differ from scores used by lenders.
             </p>
           </>
+        )}
+
+        {/* ── Secondary data-driven partner shelf ── */}
+        {((offerShelf?.monitoring.length ?? 0) + (offerShelf?.builders.length ?? 0)) > 0 && (
+          <section className="mt-10 border-t border-zinc-200 dark:border-zinc-800 pt-8">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold uppercase tracking-wide text-blue-600 dark:text-blue-400">Optional partner offers</p>
+              <h2 className="mt-1 text-xl font-bold text-black dark:text-white">Additional credit tools</h2>
+              <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">
+                These third-party offers are separate from the Settle In Peace monitoring enrollment above:
+                clicking one does not activate report pulls here, replace your monitoring membership, or change
+                any provider pricing or terms. They are optional shelf items, not recommendations or promises of results.
+              </p>
+            </div>
+
+            {offerError && (
+              <div className="mt-4 rounded-lg border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950 p-3 text-sm text-red-700 dark:text-red-300">
+                {offerError}
+              </div>
+            )}
+
+            {(offerShelf?.monitoring.length ?? 0) > 0 && (
+              <div className="mt-6">
+                <h3 className="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Credit monitoring</h3>
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {offerShelf?.monitoring.map((offer) => renderShelfOffer(offer, 'monitoring'))}
+                </div>
+              </div>
+            )}
+
+            {(offerShelf?.builders.length ?? 0) > 0 && (
+              <div className="mt-6">
+                <div className="flex items-center justify-between gap-4 flex-wrap">
+                  <h3 className="text-sm font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Credit-builder offers</h3>
+                  <Link href="/dashboard/card-stack" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                    Sequencing guide in Card Stack →
+                  </Link>
+                </div>
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {offerShelf?.builders.map((offer) => renderShelfOffer(offer, 'builder'))}
+                </div>
+              </div>
+            )}
+          </section>
         )}
       </div>
     </div>

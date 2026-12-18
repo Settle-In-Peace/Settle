@@ -19,7 +19,7 @@ export class CardClick {
   @Column({ nullable: true })
   userId: string | null;
 
-  /** 'apply' = issuer application link, 'prequal' = soft-pull prequalification. */
+  /** 'apply' = issuer/provider application link, 'prequal' = soft-pull prequalification, 'visit' = non-application partner offer. */
   @Column({ type: 'varchar', default: 'apply' })
   kind: string;
 

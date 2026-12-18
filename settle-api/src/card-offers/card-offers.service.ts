@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
-import { CardOffer } from './entities/card-offer.entity';
+import { CardOffer, CardOfferType } from './entities/card-offer.entity';
 import { CardStackItem, StackItemStatus } from './entities/card-stack-item.entity';
 import { CardClick } from './entities/card-click.entity';
 
@@ -33,21 +33,47 @@ export class CardOffersService {
     private readonly clicks: Repository<CardClick>,
   ) {}
 
+  /** Public shape — payout economics and raw destinations stay server-side; clicks resolve through the tracked endpoint. */
+  private presentOffer(o: CardOffer) {
+    const { payoutText: _payoutText, affiliateUrl: _affiliateUrl, ...offer } = o;
+    return offer;
+  }
+
   async catalog(userId: string) {
     const offers = await this.offers.find({
-      where: { active: true },
+      where: { active: true, type: In([CardOfferType.PERSONAL, CardOfferType.BUSINESS]) },
       order: { sortOrder: 'ASC', productName: 'ASC' },
     });
     const items = await this.stack.find({ where: { userId } });
     const byOffer = new Map(items.map((i) => [i.offerId, i]));
     return {
       offers: offers.map((o) => ({
-        ...o,
+        ...this.presentOffer(o),
         inStack: byOffer.has(o.id),
         stackStatus: byOffer.get(o.id)?.status ?? null,
       })),
       stackCount: items.filter((i) => i.status === StackItemStatus.QUEUED).length,
       stackLimit: STACK_LIMIT,
+    };
+  }
+
+  /**
+   * Secondary offer shelf for the credit-monitoring dashboard. Monitoring
+   * offers are deliberately separate from the card-stack catalog so a
+   * non-card partner product can never occupy a card-application slot.
+   */
+  async shelf() {
+    const offers = await this.offers.find({
+      where: { active: true, type: In([CardOfferType.MONITORING, CardOfferType.PERSONAL]) },
+      order: { sortOrder: 'ASC', productName: 'ASC' },
+    });
+    return {
+      monitoring: offers
+        .filter((o) => o.type === CardOfferType.MONITORING)
+        .map((o) => this.presentOffer(o)),
+      builders: offers
+        .filter((o) => o.type === CardOfferType.PERSONAL)
+        .map((o) => this.presentOffer(o)),
     };
   }
 
@@ -133,7 +159,7 @@ export class CardOffersService {
   }
 
   /** Record a click-out and hand back the destination URL. */
-  async click(userId: string | null, offerId: string, kind: 'apply' | 'prequal') {
+  async click(userId: string | null, offerId: string, kind: 'apply' | 'prequal' | 'visit') {
     const offer = await this.offers.findOne({ where: { id: offerId, active: true } });
     if (!offer) throw new NotFoundException('Offer not found');
     const url = kind === 'prequal' ? offer.prequalUrl : offer.affiliateUrl;

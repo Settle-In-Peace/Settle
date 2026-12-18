@@ -9,6 +9,7 @@ import {
 export enum CardOfferType {
   PERSONAL = 'personal',
   BUSINESS = 'business',
+  MONITORING = 'monitoring',
 }
 
 export enum BureauPull {

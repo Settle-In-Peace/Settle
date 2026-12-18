@@ -23,8 +23,8 @@ class StatusDto {
 }
 
 class ClickDto {
-  @IsIn(['apply', 'prequal'])
-  kind: 'apply' | 'prequal';
+  @IsIn(['apply', 'prequal', 'visit'])
+  kind: 'apply' | 'prequal' | 'visit';
 }
 
 @Controller('card-offers')
@@ -39,6 +39,12 @@ export class CardOffersController {
   @Get('catalog')
   catalog(@Request() req: any) {
     return this.cardOffers.catalog(req.user.sub);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('shelf')
+  shelf() {
+    return this.cardOffers.shelf();
   }
 
   @UseGuards(JwtAuthGuard)

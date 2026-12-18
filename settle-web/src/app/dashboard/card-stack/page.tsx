@@ -163,6 +163,11 @@ export default function CardStackPage() {
                         </>
                       ) : null}
                     </div>
+                    {o.inStack ? (
+                      <p className="mt-2 max-w-xl text-[11px] leading-4 text-zinc-500">
+                        <strong className="font-bold text-zinc-700">Paid partner disclosure:</strong> Settle may earn a commission if you click, sign up, or apply. Approval, rates, fees, and credit outcomes are controlled by {o.issuer} and are never guaranteed.
+                      </p>
+                    ) : null}
                   </div>
                   <button
                     onClick={() => toggle(o)}
