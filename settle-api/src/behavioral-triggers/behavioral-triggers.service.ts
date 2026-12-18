@@ -35,6 +35,23 @@ export const TEST_ACCOUNT_EXCLUSION_SQL = `
 `;
 
 /**
+ * Additional exact-email exclusions from BEHAVIORAL_EMAIL_EXCLUSIONS
+ * (comma-separated, oracle .env) — internal/owner accounts that are real
+ * registrations but must never receive behavioral marketing triggers.
+ * Kept out of the committed constant so personal emails never enter git.
+ */
+export function internalAccountExclusionSql(): string {
+  const raw = process.env.BEHAVIORAL_EMAIL_EXCLUSIONS || '';
+  const emails = raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => /^[^\s@']+@[^\s@']+\.[^\s@']+$/.test(e));
+  if (!emails.length) return '';
+  const list = emails.map((e) => `'${e}'`).join(',');
+  return `AND lower(u.email) NOT IN (${list})`;
+}
+
+/**
  * Pure eligibility input — mirrors what the sweep SQL computes per user.
  * Kept separate so the rules are unit-testable without a database.
  */
@@ -151,6 +168,7 @@ export class BehavioralTriggersService implements OnModuleInit, OnModuleDestroy 
          AND coalesce(u.email_notifications, true) = true
          AND (u.role IS NULL OR u.role = 'customer')
          ${TEST_ACCOUNT_EXCLUSION_SQL}
+         ${internalAccountExclusionSql()}
          AND NOT EXISTS (SELECT 1 FROM report_imports ri WHERE ri.user_id = u.id)
          AND NOT EXISTS (
            SELECT 1 FROM behavioral_email_logs l
@@ -178,6 +196,7 @@ export class BehavioralTriggersService implements OnModuleInit, OnModuleDestroy 
          AND coalesce(u.email_notifications, true) = true
          AND (u.role IS NULL OR u.role = 'customer')
          ${TEST_ACCOUNT_EXCLUSION_SQL}
+         ${internalAccountExclusionSql()}
          AND EXISTS (
            SELECT 1 FROM report_imports ri
            WHERE ri.user_id = u.id AND ri.status IN ('parsed', 'confirmed')
@@ -213,6 +232,7 @@ export class BehavioralTriggersService implements OnModuleInit, OnModuleDestroy 
          AND coalesce(u.email_notifications, true) = true
          AND (u.role IS NULL OR u.role = 'customer')
          ${TEST_ACCOUNT_EXCLUSION_SQL}
+         ${internalAccountExclusionSql()}
          AND EXISTS (
            SELECT 1 FROM report_imports ri
            WHERE ri.user_id = u.id AND ri.status IN ('parsed', 'confirmed')
