@@ -17,6 +17,15 @@ and secured-adjacent offers outrank premium travel cards.
 | **Bluevine** | ~$200 CPA est. | Direct: bluevine.com/partner | Business checking + line of credit bundle — publisher track open to affiliate/comparison sites. |
 | **Lendio** | Per funded-lead rev share | PartnerStack marketplace: market.partnerstack.com/page/lendio | Business financing marketplace (75+ lenders incl. card-adjacent products). Good fit for SIP visitors who need capital, not just cards. |
 
+## Tier 1.5 — startup/founder card products (the "Ramp-class" asks)
+
+| Program | Pays | Signup path | Reality check |
+|---|---|---|---|
+| **BILL Spend & Expense** (ex-Divvy card) | $75–600 per S&E customer + $250 per AP/AR customer | PartnerStack: market.partnerstack.com/program/bill — or bill.com/partnerships "Affiliates" + "Corporate card referral partners" tracks | The real Divvy card — closest open-program equivalent to Ramp. Explicit affiliate track, not just firm partners. |
+| **Founderscard** | $100/sale, 90-day cookie | AWIN (exclusive since Aug 2025; moved off ShareASale) | Not a charge card — a 30k-member founder community w/ travel+biz perks. Fits founder-audience content. |
+| **Ramp** | $500–750/referral (published tier table) | ramp.com/partnerships — Referral track under Technology Partner Program | No open affiliate program: partner tracks are accounting firms, PE/VC, franchise, tech. SIP could apply via "technology partner — refer and earn" but they want platforms with real client relationships. High payout, low acceptance odds as a pure publisher. |
+| **Brex** | $500–1000/qualified referral | Customer referral only — requires an active Brex account (brex.com/brex-referrals); partner ecosystem is accounting/VC/tech firms | Not a publisher program. If Reid Technology ever opens a Brex account, the referral link is free money — otherwise skip. |
+
 ## Tier 2 — issuer offers through networks (harder approval)
 
 | Program | Path | Notes |
@@ -51,8 +60,10 @@ PartnerStack adds Lendio. All publisher accounts are free.
 1. Impact publisher account → apply to Nav + Revenued
 2. FlexOffers publisher account → apply to Revenued (+recheck Capital One Spark)
 3. Credit Suite Lendavo affiliate — direct free signup
-4. Bluevine partner application — direct
-5. Capital on Tap partner enquiry — direct (UK Awin as fallback)
-6. PartnerStack account → Lendio
-7. CJ publisher account → Chase Ink / Amex Business (apply once SIP has
+4. PartnerStack account → Lendio + BILL Spend & Expense (one account, two programs)
+5. AWIN publisher account → Founderscard + Capital on Tap UK (one account, two programs)
+6. Bluevine partner application — direct
+7. Capital on Tap partner enquiry — direct
+8. Ramp technology-partner referral track — apply, expect scrutiny (firm-oriented)
+9. CJ publisher account → Chase Ink / Amex Business (apply once SIP has
    live finance content — they check for it)
