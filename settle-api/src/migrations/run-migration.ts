@@ -85,6 +85,7 @@ import { AddPartnerMilestoneEmailThrottle1700000000086 } from './1700000000086-A
 import { BackfillConsumerReferralCodes1700000000087 } from './1700000000087-BackfillConsumerReferralCodes';
 import { CreateSettlementToolkitTables1700000000088 } from './1700000000088-CreateSettlementToolkitTables';
 import { SeedSmartCreditMonitoringOffer1700000000089 } from './1700000000089-SeedSmartCreditMonitoringOffer';
+import { AddOutreachLeadFields1700000000090 } from './1700000000090-AddOutreachLeadFields';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -174,6 +175,7 @@ const migrations: MigrationConstructor[] = [
   BackfillConsumerReferralCodes1700000000087,
   CreateSettlementToolkitTables1700000000088,
   SeedSmartCreditMonitoringOffer1700000000089,
+  AddOutreachLeadFields1700000000090,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

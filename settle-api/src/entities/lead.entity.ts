@@ -15,8 +15,8 @@ export class Lead {
   @Column({ type: 'varchar', length: 100 })
   lastName!: string;
 
-  @Column({ type: 'varchar', length: 100 })
-  email!: string;
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  email?: string;
 
   @Column({ type: 'varchar', length: 20 })
   phone!: string;
@@ -29,8 +29,8 @@ export class Lead {
 
 
   // Debt situation
-  @Column({ type: 'decimal', precision: 10, scale: 2 })
-  totalDebt!: number;
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  totalDebt?: number;
 
   @Column({ type: 'simple-array', nullable: true })
   debtTypes?: string[]; // credit_card, medical, personal_loan, etc.
@@ -128,6 +128,25 @@ export class Lead {
   // Sales / CRM
   @Column({ type: 'uuid', name: 'sales_agent_id', nullable: true })
   salesAgentId?: string;
+
+  /** B2B outreach prospects: real organization identity when the lead is a business. */
+  @Column({ type: 'varchar', length: 180, name: 'company_name', nullable: true })
+  companyName?: string;
+
+  /** Publicly visible owner/GM/decision-maker name; null when not published. */
+  @Column({ type: 'varchar', length: 160, name: 'contact_name', nullable: true })
+  contactName?: string;
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  website?: string;
+
+  /** Partner-recruitment vertical such as auto_dealer; null for consumer debt leads. */
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  vertical?: string;
+
+  /** Rep-code attribution for externally recruited B2B prospects (for example REID01). */
+  @Column({ type: 'varchar', length: 24, name: 'recruiting_rep_code', nullable: true })
+  recruitingRepCode?: string;
 
   @Column({ type: 'text', name: 'sales_notes', nullable: true })
   salesNotes?: string;

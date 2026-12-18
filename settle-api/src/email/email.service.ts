@@ -287,7 +287,7 @@ export class EmailService {
 
   async sendLeadMatchNotification(
     provider: { companyName: string; email: string },
-    lead: { totalDebt: number; state: string; debtTypes?: string[] },
+    lead: { totalDebt?: number | null; state: string; debtTypes?: string[] },
     match: { id: string; matchScore: number },
   ): Promise<boolean> {
     const subject = 'New lead match on Settle In Peace';
@@ -777,7 +777,7 @@ The Settle In Peace Team`;
 
   private renderLeadMatchTemplate(
     provider: { companyName: string; email: string },
-    lead: { totalDebt: number; state: string; debtTypes?: string[] },
+    lead: { totalDebt?: number | null; state: string; debtTypes?: string[] },
     match: { id: string; matchScore: number },
     leadUrl: string,
   ): string {
