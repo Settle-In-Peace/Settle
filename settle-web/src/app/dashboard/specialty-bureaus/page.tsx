@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getAuthenticatedApi } from '@/lib/api';
+import { EmailVerificationPrompt } from '@/components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequired } from '@/lib/emailVerification';
 
 interface BureauDef {
   key: string;
@@ -31,6 +33,7 @@ export default function SpecialtyBureausPage() {
   const [catalog, setCatalog] = useState<BureauDef[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [open, setOpen] = useState<string>('');
   const [letterFor, setLetterFor] = useState<{ bureau: string; kind: 'dispute' | 'disclosure' } | null>(null);
   const [letter, setLetter] = useState<LetterResult | null>(null);
@@ -59,6 +62,17 @@ export default function SpecialtyBureausPage() {
     }
   }, []);
 
+
+  function handleActionError(err: unknown, fallback: string) {
+    if (isEmailVerificationRequired(err)) {
+      announceEmailVerificationRequired();
+      setVerificationRequired(true);
+      setError('');
+      return;
+    }
+    setError(err instanceof Error ? err.message : fallback);
+  }
+
   async function updateStatus(bureau: string, patch: Record<string, unknown>) {
     const api = getAuthenticatedApi();
     await api(`/specialty-bureaus/${bureau}/status`, { method: 'PUT', body: JSON.stringify(patch) });
@@ -68,6 +82,7 @@ export default function SpecialtyBureausPage() {
   async function generateLetter() {
     if (!letterFor) return;
     setBusy(true);
+    setVerificationRequired(false);
     try {
       const api = getAuthenticatedApi();
       const payload: Record<string, unknown> = {
@@ -90,7 +105,7 @@ export default function SpecialtyBureausPage() {
       }
       setLetter(res);
     } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
+      handleActionError(err, String(err));
     } finally {
       setBusy(false);
     }
@@ -122,6 +137,7 @@ export default function SpecialtyBureausPage() {
     const payload = mailPayload();
     if (!payload) return;
     setMailBusy(true);
+    setVerificationRequired(false);
     try {
       const api = getAuthenticatedApi();
       const res = await api<{ totalCents: number; disclosure: string; acceptingOrders: boolean }>('/sprint-mail/standalone-quote', {
@@ -130,7 +146,7 @@ export default function SpecialtyBureausPage() {
       });
       setMailQuote(res);
     } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
+      handleActionError(err, String(err));
     } finally {
       setMailBusy(false);
     }
@@ -140,6 +156,7 @@ export default function SpecialtyBureausPage() {
     const payload = mailPayload();
     if (!payload) return;
     setMailBusy(true);
+    setVerificationRequired(false);
     try {
       const api = getAuthenticatedApi();
       const res = await api<{ url: string }>('/sprint-mail/standalone-checkout', {
@@ -148,7 +165,7 @@ export default function SpecialtyBureausPage() {
       });
       window.location.href = res.url;
     } catch (err) {
-      alert(err instanceof Error ? err.message : String(err));
+      handleActionError(err, String(err));
       setMailBusy(false);
     }
   }
@@ -165,6 +182,7 @@ export default function SpecialtyBureausPage() {
         Settle generates letter drafts for you to review — print and mail them yourself free, or have Sprint Mail print and send them USPS Certified at your direction. Either way you review every word first, and no correction or deletion is ever promised.
       </p>
 
+      {verificationRequired ? <div className="mt-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div> : null}
       {mailDone ? <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{mailDone}</p> : null}
       {loading ? <p className="mt-8 text-sm text-zinc-500">Loading…</p> : null}
       {error ? <p className="mt-6 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}

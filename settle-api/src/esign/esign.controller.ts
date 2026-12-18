@@ -21,6 +21,7 @@ import {
 } from 'class-validator';
 import { EsignService } from './esign.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 
 class SignDto {
   @IsString()
@@ -103,6 +104,7 @@ function extractClientIp(req: ExpressRequest): string {
 export class EsignController {
   constructor(private readonly esign: EsignService) {}
 
+  @RequiresVerifiedEmail()
   @Post('sign')
   sign(@Request() req: AuthedRequest, @Body() dto: SignDto) {
     return this.esign.sign(req.user.id, dto, {

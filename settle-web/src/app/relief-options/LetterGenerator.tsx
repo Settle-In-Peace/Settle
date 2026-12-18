@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
+import { EmailVerificationPrompt } from '@/components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequiredPayload } from '@/lib/emailVerification';
 
 const LETTER_TYPES = [
   { key: 'debt-validation', label: 'Debt validation demand (FDCPA §809)' },
@@ -28,6 +30,7 @@ export default function LetterGenerator() {
   });
   const [result, setResult] = useState<{ type: string; subject: string; body: string; instructions: string[] } | null>(null);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -46,6 +49,7 @@ export default function LetterGenerator() {
   async function generate() {
     setBusy(true);
     setError('');
+    setVerificationRequired(false);
     setResult(null);
     try {
       const api = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
@@ -56,6 +60,11 @@ export default function LetterGenerator() {
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
+        if (isEmailVerificationRequiredPayload(err)) {
+          announceEmailVerificationRequired();
+          setVerificationRequired(true);
+          return;
+        }
         throw new Error(err.message || `Request failed (${res.status})`);
       }
       setResult(await res.json());
@@ -158,6 +167,7 @@ export default function LetterGenerator() {
         {busy ? 'Generating…' : type === 'cfpb-complaint' ? 'Build complaint packet' : 'Generate letter'}
       </button>
 
+      {verificationRequired && <div className="mt-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div>}
       {error && <p className="mt-4 text-red-600 dark:text-red-400 text-sm">{error}</p>}
 
       {result && (

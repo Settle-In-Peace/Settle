@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
+import { EmailVerificationPrompt } from '@/components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequiredPayload } from '@/lib/emailVerification';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
 
@@ -26,9 +28,10 @@ const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
 export default function EnrolledRedirectPage() {
   const [state, setState] = useState<'idle' | 'busy' | 'confirmed'>('idle');
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
 
   async function attest() {
-    setState('busy'); setError('');
+    setState('busy'); setError(''); setVerificationRequired(false);
     try {
       const t = getToken();
       const res = await fetch(`${API}/credit-enrollment/hosted-confirm`, {
@@ -38,6 +41,12 @@ export default function EnrolledRedirectPage() {
       });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
+        if (isEmailVerificationRequiredPayload(d)) {
+          announceEmailVerificationRequired();
+          setVerificationRequired(true);
+          setState('idle');
+          return;
+        }
         throw new Error(d.message || `Confirmation failed (${res.status})`);
       }
       setState('confirmed');
@@ -87,6 +96,7 @@ export default function EnrolledRedirectPage() {
           </div>
         ) : (
           <div className="mb-4">
+            {verificationRequired && <div className="mb-3"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div>}
             {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
             <button
               onClick={attest}

@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { SmsAlertsService } from './sms-alerts.service';
 
 @Controller('sms-alerts')
@@ -16,6 +17,7 @@ export class SmsAlertsController {
    * Body: { phone: string, consent: true }. The unchecked checkbox on the web
    * signup must be affirmatively checked before this endpoint is called.
    */
+  @RequiresVerifiedEmail()
   @Post('checkout')
   checkout(@Request() req, @Body() body: { phone?: string; consent?: boolean }) {
     const forwarded = req.headers?.['x-forwarded-for'];
@@ -34,6 +36,7 @@ export class SmsAlertsController {
   }
 
   /** Re-consent and resume an existing paid subscription without duplicate checkout. */
+  @RequiresVerifiedEmail()
   @Post('resume')
   resume(@Request() req, @Body() body: { consent?: boolean }) {
     const forwarded = req.headers?.['x-forwarded-for'];

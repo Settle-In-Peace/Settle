@@ -204,7 +204,7 @@ function RegisterContent() {
         return;
       }
 
-      if (regRes.requiresVerification && regRes.email) {
+      if (!regRes.accessToken && regRes.requiresVerification && regRes.email) {
         const query = new URLSearchParams({ mode: 'otp', email: regRes.email, sent: '1', registered: '1' });
         if (regRes.devCode) query.set('devCode', regRes.devCode);
         if (next) query.set('next', next);

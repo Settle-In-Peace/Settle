@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
 import ConsumerAcknowledgment, { fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
+import { EmailVerificationPrompt } from '../../../components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequired } from '../../../lib/emailVerification';
 
 export interface SprintMailQuoteLetter {
   letterId: string;
@@ -146,6 +148,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
   const [recipientOverrides, setRecipientOverrides] = useState<Record<string, RecipientOverrideForm>>({});
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showAckGate, setShowAckGate] = useState(false);
   const [showMailConfirm, setShowMailConfirm] = useState(false);
@@ -156,7 +159,10 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
     api<SprintMailQuote>(`/sprint-mail/quote?roundId=${encodeURIComponent(roundId)}`, { method: 'GET' })
       .then(setQuote)
       .catch((err) => {
-        if (errorStatus(err) === 503) {
+        if (isEmailVerificationRequired(err)) {
+          announceEmailVerificationRequired();
+          setVerificationRequired(true);
+        } else if (errorStatus(err) === 503) {
           setUnavailable(true);
         } else {
           setError(err instanceof Error ? err.message : 'Sprint Mail quote is unavailable');
@@ -180,6 +186,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
   const runCheckout = async () => {
     setBusy(true);
     setError('');
+    setVerificationRequired(false);
     try {
       const api = getAuthenticatedApi();
       const sender = senderFromSavedIdentity();
@@ -205,7 +212,12 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
       if (!result.url) throw new Error('Stripe did not return a checkout URL');
       window.location.href = result.url;
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not start Sprint Mail checkout');
+      if (isEmailVerificationRequired(err)) {
+        announceEmailVerificationRequired();
+        setVerificationRequired(true);
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not start Sprint Mail checkout');
+      }
       setBusy(false);
     }
   };
@@ -310,6 +322,7 @@ export function SprintMailCheckoutCard({ roundId }: { roundId: string }) {
         </p>
       ) : null}
       {quote?.senderIssue ? <p className="mt-3 text-xs text-amber-700">{quote.senderIssue}</p> : null}
+      {verificationRequired ? <div className="mt-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div> : null}
       {error ? <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
 
       {quote && quote.acceptingOrders === false ? (

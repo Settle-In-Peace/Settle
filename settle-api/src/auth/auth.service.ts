@@ -147,16 +147,15 @@ export class AuthService {
   }
 
   async login(user: any, reqInfo?: { ipAddress?: string; userAgent?: string }) {
-    // Customers must verify their email with an OTP before receiving tokens
+    // Email verification is progressive rather than a login wall: customers
+    // receive tokens immediately, while sensitive/regulated routes enforce
+    // verification through JwtAuthGuard + @RequiresVerifiedEmail(). Keep the
+    // OTP email flowing so a returning unverified user has a fresh code, but
+    // never make authentication wait on the mail provider.
     if (user.role !== 'provider' && !user.emailVerified) {
-      const otpResult = await this.sendEmailOtp(user.email);
-      return {
-        success: true,
-        requiresVerification: true,
-        email: user.email,
-        message: otpResult.message || 'Please verify your email with the code we sent.',
-        ...(otpResult.devCode && process.env.NODE_ENV === 'development' ? { devCode: otpResult.devCode } : {}),
-      };
+      this.sendEmailOtp(user.email).catch((err) =>
+        this.logger.warn(`Login OTP send failed for ${user.email}: ${err instanceof Error ? err.message : err}`),
+      );
     }
 
     const tokens = await this.generateTokens(user, reqInfo);
@@ -187,6 +186,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: user.phone,
+        emailVerified: user.emailVerified ?? false,
         phoneVerified: user.phoneVerified ?? false,
         phoneVerifiedAt: user.phoneVerifiedAt,
         createdAt: user.createdAt,
@@ -220,6 +220,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: user.phone,
+        emailVerified: user.emailVerified ?? false,
         phoneVerified: user.phoneVerified ?? false,
         phoneVerifiedAt: user.phoneVerifiedAt,
         createdAt: user.createdAt,
@@ -439,30 +440,48 @@ export class AuthService {
       { email: user.email, firstName: user.firstName, lastName: user.lastName }
     );
 
+    // Issue the session immediately. Email verification remains mandatory,
+    // but it is enforced progressively at sensitive/regulated actions rather
+    // than as a hard gate that strands a brand-new account outside the product.
+    const tokens = await this.generateTokens(user, meta);
+    const response: Record<string, unknown> = {
+      success: true,
+      requiresVerification: true,
+      emailVerificationRequired: true,
+      email: user.email,
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      expiresIn: tokens.expiresIn,
+      user: {
+        id: user.id,
+        email: user.email,
+        role: user.role || 'customer',
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phone: user.phone,
+        emailVerified: false,
+        phoneVerified: user.phoneVerified ?? false,
+        phoneVerifiedAt: user.phoneVerifiedAt,
+        createdAt: user.createdAt,
+      },
+      message: 'Account created — check your email for a verification code.',
+    };
+
     // Send email OTP for verification (logged to console in dev mode when no RESEND_API_KEY)
     if (process.env.NODE_ENV === 'development' && !process.env.RESEND_API_KEY) {
       const otpResult = await this.sendEmailOtp(user.email);
-      return {
-        success: true,
-        requiresVerification: true,
-        email: user.email,
-        message: otpResult.message || 'Check your email for a verification code.',
-        ...(otpResult.devCode ? { devCode: otpResult.devCode } : {}),
-      };
+      response.message = otpResult.message || 'Account created — check your email for a verification code.';
+      if (otpResult.devCode) response.devCode = otpResult.devCode;
+      return response;
     }
 
     // Fire-and-forget in prod — a slow mail provider must not stall signup.
-    // The user can always re-request the code from the verify screen.
+    // The user can always re-request the code from the verification banner.
     this.sendEmailOtp(user.email).catch((err) =>
       this.logger.warn(`Registration OTP send failed for ${user.email}: ${err instanceof Error ? err.message : err}`),
     );
 
-    return {
-      success: true,
-      requiresVerification: true,
-      email: user.email,
-      message: 'Check your email for a verification code.',
-    };
+    return response;
   }
 
   async getProfile(userId: string) {
@@ -921,6 +940,7 @@ export class AuthService {
         firstName: user.firstName,
         lastName: user.lastName,
         phone: user.phone,
+        emailVerified: true,
         phoneVerified: user.phoneVerified ?? false,
         phoneVerifiedAt: user.phoneVerifiedAt,
         createdAt: user.createdAt,

@@ -139,7 +139,7 @@ describe('AuthService', () => {
   // ═════════════════════════════════════════════════════════════════════
   describe('Auth flow', () => {
     describe('register', () => {
-      it('registers a new user and requires email verification', async () => {
+      it('registers a new user, returns tokens immediately, and defers email verification', async () => {
         usersRepository.findOne.mockResolvedValue(null);
         const createdUser = { id: 'new-user-id', email: 'new@test.com', role: 'customer', firstName: 'New', lastName: 'User' };
         usersRepository.create.mockReturnValue(createdUser);
@@ -159,7 +159,11 @@ describe('AuthService', () => {
 
         expect(result.success).toBe(true);
         expect(result.requiresVerification).toBe(true);
+        expect(result.emailVerificationRequired).toBe(true);
         expect(result.email).toBe('new@test.com');
+        expect(result.accessToken).toBeDefined();
+        expect(result.refreshToken).toBeDefined();
+        expect((result.user as any).emailVerified).toBe(false);
         expect(result.message).toBeDefined();
       });
 
@@ -204,16 +208,26 @@ describe('AuthService', () => {
         expect(usersRepository.save).not.toHaveBeenCalled();
       });
 
-      it('rejects registration without a phone number', async () => {
+      it('accepts registration without a phone number (phone collection is progressive)', async () => {
         usersRepository.findOne.mockResolvedValue(null);
 
         const dto = {
           email: 'missing-phone@test.com',
           password: 'StrongP@ss1',
+          tosAccepted: true,
+          tosConsentVersion: 'register-v1',
         } as RegisterDto;
 
-        await expect(service.register(dto)).rejects.toThrow(BadRequestException);
-        expect(usersRepository.save).not.toHaveBeenCalled();
+        usersRepository.create.mockReturnValue({ id: 'no-phone-user', email: dto.email, role: 'customer' });
+        usersRepository.save.mockResolvedValue({ id: 'no-phone-user', email: dto.email, role: 'customer' });
+
+        const result = await service.register(dto);
+
+        expect(result.success).toBe(true);
+        expect(result.accessToken).toBeDefined();
+        expect(usersRepository.create).toHaveBeenCalledWith(
+          expect.objectContaining({ phone: null }),
+        );
       });
 
       it('rejects registration with an ambiguous or invalid phone number', async () => {
@@ -271,15 +285,18 @@ describe('AuthService', () => {
         );
       });
 
-      it('requires verification for unverified users', async () => {
+      it('logs in unverified users immediately while keeping verification progressive', async () => {
         const mockUser = await createMockUser({ emailVerified: false });
         const { password: _, ...userWithoutPassword } = mockUser;
 
         const result: any = await service.login(userWithoutPassword);
 
         expect(result.success).toBe(true);
-        expect(result.requiresVerification).toBe(true);
-        expect(result.email).toBe('test@example.com');
+        expect(result.requiresVerification).toBeUndefined();
+        expect(result.accessToken).toBeDefined();
+        expect(result.refreshToken).toBeDefined();
+        expect(result.user.email).toBe('test@example.com');
+        expect(result.user.emailVerified).toBe(false);
       });
 
       it('does not log activity for provider role', async () => {

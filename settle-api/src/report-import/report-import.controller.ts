@@ -2,6 +2,7 @@ import { Controller, ParseUUIDPipe, Get, Post, Body, Param, UseGuards, Request }
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ReportImportService } from './report-import.service';
 import { ParseReportDto, ConfirmImportDto } from './dto/report-import.dto';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 
 /**
  * Self-service credit-report import. The PDF text extraction happens
@@ -13,6 +14,7 @@ import { ParseReportDto, ConfirmImportDto } from './dto/report-import.dto';
 export class ReportImportController {
   constructor(private readonly service: ReportImportService) {}
 
+  @RequiresVerifiedEmail()
   @Post('parse')
   parse(@Request() req, @Body() dto: ParseReportDto) {
     return this.service.parse(req.user.sub, dto.text, dto.bureauHint);
@@ -34,6 +36,7 @@ export class ReportImportController {
     return this.service.getOne(req.user.sub, id);
   }
 
+  @RequiresVerifiedEmail()
   @Post(':id/confirm')
   confirm(@Request() req, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ConfirmImportDto) {
     return this.service.confirm(req.user.sub, id, dto.tradelines);

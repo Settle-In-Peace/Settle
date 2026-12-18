@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { getAuthenticatedApi } from '../lib/api';
+import { announceEmailVerificationRequired, isEmailVerificationRequired } from '../lib/emailVerification';
+import { EmailVerificationPrompt } from './EmailVerification';
 
 /**
  * Consumer acknowledgment gate ("no-lawsuit gate").
@@ -76,6 +78,7 @@ export default function ConsumerAcknowledgment({ onSigned, onCancel, initialStat
   const [fullName, setFullName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
 
   useEffect(() => {
     if (initialStatus) return;
@@ -92,6 +95,7 @@ export default function ConsumerAcknowledgment({ onSigned, onCancel, initialStat
     if (!allChecked || !nameReady || busy) return;
     setBusy(true);
     setError('');
+    setVerificationRequired(false);
     try {
       const api = getAuthenticatedApi();
       await api('/acknowledgments/sign', {
@@ -106,7 +110,12 @@ export default function ConsumerAcknowledgment({ onSigned, onCancel, initialStat
       });
       onSigned();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not record your acknowledgment');
+      if (isEmailVerificationRequired(err)) {
+        announceEmailVerificationRequired();
+        setVerificationRequired(true);
+      } else {
+        setError(err instanceof Error ? err.message : 'Could not record your acknowledgment');
+      }
       setBusy(false);
     }
   };
@@ -171,6 +180,7 @@ export default function ConsumerAcknowledgment({ onSigned, onCancel, initialStat
           </p>
         </div>
 
+        {verificationRequired ? <div className="mt-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div> : null}
         {error ? <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/30 dark:text-red-300">{error}</p> : null}
 
         <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">

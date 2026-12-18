@@ -10,6 +10,8 @@ import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
 import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
 import ConsumerAcknowledgment, { AcknowledgmentStatus, fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
 import { SmsAlertsUpsell } from './sms-alerts-upsell';
+import { EmailVerificationPrompt } from '../../../components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequired } from '../../../lib/emailVerification';
 
 type ItemStatus =
   | 'identified'
@@ -354,6 +356,7 @@ export default function DisputesDashboardPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string>('');
   const [suggestions, setSuggestions] = useState<{ id: string; priority: number; category: string; title: string; body: string; actionLabel?: string; actionHref?: string; evidence?: string }[]>([]);
   const [notice, setNotice] = useState('');
@@ -678,11 +681,17 @@ export default function DisputesDashboardPage() {
     setBusy(label);
     setError('');
     setNotice('');
+    setVerificationRequired(false);
     try {
       await fn();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      if (isEmailVerificationRequired(err)) {
+        announceEmailVerificationRequired();
+        setVerificationRequired(true);
+      } else {
+        setError(err instanceof Error ? err.message : 'Action failed');
+      }
     } finally {
       setBusy('');
     }
@@ -1133,6 +1142,12 @@ export default function DisputesDashboardPage() {
             </section>
           );
         })()}
+
+        {verificationRequired && (
+          <div className="mb-6">
+            <EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} />
+          </div>
+        )}
 
         {(error || notice) && (
           <div className={`mb-6 rounded-xl border p-4 text-sm ${error ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300' : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300'}`}>

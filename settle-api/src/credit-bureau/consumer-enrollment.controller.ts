@@ -10,6 +10,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { CreditBureauService } from './credit-bureau.service';
 import { StartEnrollmentDto } from './dto/start-enrollment.dto';
 import { ConsumerPaymentDto } from './dto/payment.dto';
@@ -280,6 +281,7 @@ export class ConsumerEnrollmentController {
    * reconciliation subid (the enrollment row id) and append it to the
    * affiliate URL so partner-portal conversion reports can be matched back.
    */
+  @RequiresVerifiedEmail()
   @Post('hosted-start')
   async hostedStart(
     @Req() req: { user: JwtUser },
@@ -329,6 +331,7 @@ export class ConsumerEnrollmentController {
    * NOT active. Activation requires staff/automation reconciliation against
    * the partner-portal conversion report.
    */
+  @RequiresVerifiedEmail()
   @Post('hosted-confirm')
   async hostedConfirm(@Req() req: { user: JwtUser }) {
     const row = await this.getEnrollment(req.user);
@@ -347,6 +350,7 @@ export class ConsumerEnrollmentController {
   }
 
   /** Step 1 — DIT identity verification. Email identity comes from the JWT. */
+  @RequiresVerifiedEmail()
   @Post('start')
   async start(
     @Req() req: { user: JwtUser },
@@ -388,6 +392,7 @@ export class ConsumerEnrollmentController {
   }
 
   /** Step 2 — send the SMFA verification link. Identifiers are server-side. */
+  @RequiresVerifiedEmail()
   @Post('send-link')
   async sendLink(
     @Req() req: { user: JwtUser },
@@ -406,6 +411,7 @@ export class ConsumerEnrollmentController {
   }
 
   /** Step 3 — confirm the applicant consumed the SMFA link. */
+  @RequiresVerifiedEmail()
   @Post('validate-link')
   async validateLink(@Req() req: { user: JwtUser }) {
     const row = await this.requireState(req.user);
@@ -417,6 +423,7 @@ export class ConsumerEnrollmentController {
   }
 
   /** Step 4 — complete enrollment, creating the vendor member account. */
+  @RequiresVerifiedEmail()
   @Post('complete')
   async complete(@Req() req: { user: JwtUser }) {
     const row = await this.requireState(req.user);
@@ -432,6 +439,7 @@ export class ConsumerEnrollmentController {
    * never persisted. correlationId is server-side; member names fall back
    * to the account profile.
    */
+  @RequiresVerifiedEmail()
   @Post('payment')
   async payment(
     @Req() req: { user: JwtUser },

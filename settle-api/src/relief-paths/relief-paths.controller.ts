@@ -1,5 +1,6 @@
 import { Controller, Get, Post, Body, Param, UseGuards, Request, NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { RELIEF_PATHS } from './relief-paths.content';
 import { LettersService, LetterType } from './letters.service';
 import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
@@ -30,6 +31,7 @@ export class ReliefPathsController {
    * Body: { type, senderName, senderAddress, senderCityStateZip, creditorName, collectorName?, accountRef?, amountReferenced? }
    * We intentionally do NOT store generated letters — no new PII at rest.
    */
+  @RequiresVerifiedEmail()
   @Post('letters')
   @UseGuards(JwtAuthGuard)
   generateLetter(@Request() req, @Body() body: { type: LetterType } & Record<string, string>) {

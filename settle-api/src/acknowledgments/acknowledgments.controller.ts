@@ -14,6 +14,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { AcknowledgmentsService } from './acknowledgments.service';
 
 class SignAcknowledgmentDto {
@@ -68,6 +69,7 @@ export class AcknowledgmentsController {
     return this.acknowledgments.status(req.user.sub);
   }
 
+  @RequiresVerifiedEmail()
   @Post('sign')
   sign(
     @Request() req: ExpressRequest & { user: { sub: string } },

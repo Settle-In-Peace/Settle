@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
 import DisputeProUpsell from '../../../components/DisputeProUpsell';
+import { EmailVerificationPrompt } from '../../../components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequired } from '../../../lib/emailVerification';
 
 type SmsAlertsStatus = {
   priceMonthly: number;
@@ -45,6 +47,7 @@ export function SmsAlertsUpsell() {
   const [otpCode, setOtpCode] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
 
@@ -73,11 +76,17 @@ export function SmsAlertsUpsell() {
     setBusy(label);
     setError('');
     setNotice('');
+    setVerificationRequired(false);
     try {
       await fn();
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed');
+      if (isEmailVerificationRequired(err)) {
+        announceEmailVerificationRequired();
+        setVerificationRequired(true);
+      } else {
+        setError(err instanceof Error ? err.message : 'Action failed');
+      }
     } finally {
       setBusy('');
     }
@@ -291,6 +300,7 @@ export function SmsAlertsUpsell() {
               </p>
             </>
           )}
+          {verificationRequired ? <div className="mt-3"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div> : null}
           {error ? <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">{error}</p> : null}
           {notice ? <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">{notice}</p> : null}
         </div>

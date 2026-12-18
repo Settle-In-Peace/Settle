@@ -22,15 +22,10 @@ const redirectByRole = (role?: string) => {
   return '/dashboard';
 };
 
-// Phone verification is a soft post-login prompt, not a hard login block:
-// existing users land on Security Settings once and can still navigate away.
-// Phoneless accounts (phone is optional at signup) go straight to their
-// dashboard — phone collection happens progressively at phone-relevant actions.
-const redirectAfterAuth = (user?: any, phoneOtpSent = false) => {
-  const role = user?.role || 'customer';
-  if (role === 'customer' && user?.phone && !user?.phoneVerified) {
-    return `/settings?verifyPhone=1${phoneOtpSent ? '&otpSent=1' : ''}`;
-  }
+// Phone collection/verification is progressive only: members go straight to
+// the product after authentication, and phone is requested when they enable
+// SMS alerts, order Sprint Mail, or explicitly open Security Settings.
+const redirectAfterAuth = (user?: any, _phoneOtpSent = false) => {
   return redirectByRole(user?.role);
 };
 

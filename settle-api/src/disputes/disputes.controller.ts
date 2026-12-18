@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { DisputesService } from './disputes.service';
 import type {
   AnalyzeDisputesBody,
@@ -93,6 +94,7 @@ export class DisputesController {
     return this.disputes.getRoundPacket(req.user.sub, id);
   }
 
+  @RequiresVerifiedEmail()
   @Patch('letters/:id')
   updateLetter(
     @Request() req,
@@ -102,6 +104,7 @@ export class DisputesController {
     return this.disputes.updateLetterBody(req.user.sub, id, body?.body || '');
   }
 
+  @RequiresVerifiedEmail()
   @Post('rounds/:id/generate')
   generate(
     @Request() req,

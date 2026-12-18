@@ -6,6 +6,8 @@ import Link from 'next/link';
 import { getStoredToken, getStoredUser } from '@/lib/authUtils';
 import { getValidAccessToken } from '@/lib/api';
 import { API_URL } from '@/lib/apiUrl';
+import { EmailVerificationPrompt } from '@/components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequiredPayload } from '@/lib/emailVerification';
 
 interface Enrollment {
   id: string;
@@ -87,6 +89,7 @@ export default function CreditMonitoringPage() {
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [notice, setNotice] = useState('');
   const [consentChecked, setConsentChecked] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
@@ -152,6 +155,7 @@ export default function CreditMonitoringPage() {
     if (!consentChecked) return;
     setEnrolling(true);
     setError('');
+    setVerificationRequired(false);
     try {
       const res = await fetch(`${API_URL}/credit-monitoring/enroll`, {
         method: 'POST',
@@ -166,7 +170,14 @@ export default function CreditMonitoringPage() {
         return;
       }
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Enrollment failed');
+      if (!res.ok) {
+        if (isEmailVerificationRequiredPayload(data)) {
+          announceEmailVerificationRequired();
+          setVerificationRequired(true);
+          return;
+        }
+        throw new Error(data.message || 'Enrollment failed');
+      }
       setStatus((prev) => ({
         ...(prev ?? { configured: true }),
         enrolled: true,
@@ -186,6 +197,7 @@ export default function CreditMonitoringPage() {
   const handleRefresh = async () => {
     setRefreshing(true);
     setError('');
+    setVerificationRequired(false);
     try {
       const res = await fetch(`${API_URL}/credit-monitoring/refresh`, {
         method: 'POST',
@@ -196,7 +208,14 @@ export default function CreditMonitoringPage() {
         setError(data.message || 'You can refresh once per day.');
         return;
       }
-      if (!res.ok) throw new Error(data.message || 'Refresh failed');
+      if (!res.ok) {
+        if (isEmailVerificationRequiredPayload(data)) {
+          announceEmailVerificationRequired();
+          setVerificationRequired(true);
+          return;
+        }
+        throw new Error(data.message || 'Refresh failed');
+      }
       await loadAll();
     } catch (err: any) {
       setError(err.message || 'Refresh failed. Please try again.');
@@ -281,6 +300,11 @@ export default function CreditMonitoringPage() {
           Keep an eye on your credit report — new accounts, inquiries, balance changes, and score movement, all in one place.
         </p>
 
+        {verificationRequired && (
+          <div className="mb-4">
+            <EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} />
+          </div>
+        )}
         {error && (
           <div className="mb-6 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg p-4 text-red-700 dark:text-red-300 text-sm flex items-start justify-between">
             <span>{error}</span>

@@ -11,6 +11,7 @@ import {
 import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { SpecialtyBureausService } from './specialty-bureaus.service';
 
 class StatusDto {
@@ -93,6 +94,7 @@ export class SpecialtyBureausController {
     return this.specialty.updateStatus(req.user.sub, bureau, body);
   }
 
+  @RequiresVerifiedEmail()
   @Post(':bureau/dispute-letter')
   disputeLetter(@Request() req: any, @Param('bureau') bureau: string, @Body() body: LetterDto) {
     if (!body.items?.length) {
@@ -101,6 +103,7 @@ export class SpecialtyBureausController {
     return this.specialty.buildDisputeLetter(bureau, body, body.items);
   }
 
+  @RequiresVerifiedEmail()
   @Post(':bureau/disclosure-letter')
   disclosureLetter(@Request() req: any, @Param('bureau') bureau: string, @Body() body: LetterDto) {
     return this.specialty.buildDisclosureLetter(bureau, body);

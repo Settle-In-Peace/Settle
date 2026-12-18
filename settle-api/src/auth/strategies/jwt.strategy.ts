@@ -45,7 +45,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // otherwise remain valid for the rest of its one-hour lifetime.
     const user = await this.users.findOne({
       where: { id: payload.sub },
-      select: ['id', 'deletedAt'],
+      select: ['id', 'deletedAt', 'emailVerified'],
     });
     if (!user || user.deletedAt) {
       throw new UnauthorizedException('Account is no longer active');
@@ -71,6 +71,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       firstName: payload.firstName,
       lastName: payload.lastName,
       phone: payload.phone,
+      emailVerified: user.emailVerified === true,
     };
   }
 }

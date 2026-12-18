@@ -8,6 +8,7 @@ import ConditionalFooter from "../components/ConditionalFooter";
 import FeedbackWidget from "../components/FeedbackWidget";
 import AdTracking from "../components/AdTracking";
 import ConsumerReferralCapture from "../components/ConsumerReferralCapture";
+import EmailVerificationBanner from "../components/EmailVerification";
 import { Providers } from "./providers";
 
 const geistSans = Geist({
@@ -121,6 +122,7 @@ export default function RootLayout({
           <Navigation />
           <ChunkReloadRecovery />
           <AppShell>{children}</AppShell>
+          <EmailVerificationBanner />
           <ConditionalFooter />
           <FeedbackWidget />
         </Providers>

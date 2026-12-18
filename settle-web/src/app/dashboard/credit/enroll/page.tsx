@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
 import { getProfile } from '@/lib/api';
+import { EmailVerificationPrompt } from '@/components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequired, isEmailVerificationRequiredPayload } from '@/lib/emailVerification';
 
 const API = process.env.NEXT_PUBLIC_API_URL || 'https://api.settleinpeace.com';
 
@@ -92,6 +94,7 @@ export default function EnrollPage() {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [busy, setBusy] = useState(false);
   const [showSsn, setShowSsn] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -189,14 +192,18 @@ export default function EnrollPage() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = Array.isArray(data.message) ? data.message.join(' ') : data.message;
-      throw new Error(msg || `Step failed (${res.status})`);
+      if (isEmailVerificationRequiredPayload(data)) announceEmailVerificationRequired();
+      const msg = Array.isArray(data.message) ? data.message.join(' ') : typeof data.message === 'string' ? data.message : '';
+      const err = new Error(msg || `Step failed (${res.status})`) as Error & { status?: number; data?: Record<string, unknown> };
+      err.status = res.status;
+      err.data = data as Record<string, unknown>;
+      throw err;
     }
     return data;
   }
 
   async function submitIdentity() {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setVerificationRequired(false);
     try {
       await post('start', {
         ...identity,
@@ -209,6 +216,11 @@ export default function EnrollPage() {
       await post('send-link', { subjectType: 'Email' }).catch(() => undefined);
       setStep('verify');
     } catch (e) {
+      if (isEmailVerificationRequired(e)) {
+        setVerificationRequired(true);
+        setError('');
+        return;
+      }
       const msg = e instanceof Error ? e.message : 'Enrollment start failed';
       setError(
         /consent/i.test(msg)
@@ -221,13 +233,18 @@ export default function EnrollPage() {
   }
 
   async function confirmVerified() {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setVerificationRequired(false);
     try {
       await post('validate-link');
       await post('complete');
       setStep('payment');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Verification not confirmed yet — click the link in your email first.');
+      if (isEmailVerificationRequired(e)) {
+        setVerificationRequired(true);
+        setError('');
+      } else {
+        setError(e instanceof Error ? e.message : 'Verification not confirmed yet — click the link in your email first.');
+      }
     } finally { setBusy(false); }
   }
 
@@ -253,7 +270,7 @@ export default function EnrollPage() {
   }, [step]);
 
   async function submitPayment() {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); setVerificationRequired(false);
     try {
       await post('payment', {
         firstName: identity.firstName || undefined,
@@ -268,6 +285,11 @@ export default function EnrollPage() {
       });
       setStep('done');
     } catch (e) {
+      if (isEmailVerificationRequired(e)) {
+        setVerificationRequired(true);
+        setError('');
+        return;
+      }
       const msg = e instanceof Error ? e.message : 'Payment failed';
       // Truthful failure — a declined/failed payment means no membership.
       setError(
@@ -319,6 +341,7 @@ export default function EnrollPage() {
         {!isIdiq && providerName === 'MyFreeScoreNow' && <span className="ml-auto text-[11px] text-zinc-400">Optimal Path™ Powered By Equifax</span>}
       </div>
 
+      {verificationRequired && <div className="mb-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div>}
       {error && <div className="mb-4 rounded-lg border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 text-sm text-red-700 dark:text-red-300">{error}</div>}
 
       {error && plan?.hostedEnrollUrl && (
@@ -396,13 +419,18 @@ export default function EnrollPage() {
             <button
               disabled={busy}
               onClick={async () => {
-                setBusy(true); setError('');
+                setBusy(true); setError(''); setVerificationRequired(false);
                 try {
                   const r = await post('hosted-start', { planId: plan.planId });
                   window.open(r.hostedEnrollUrl || plan.hostedEnrollUrl, '_blank', 'noopener');
                   window.location.href = '/dashboard/credit/enrolled';
                 } catch (e) {
-                  setError(e instanceof Error ? e.message : 'Could not start enrollment');
+                  if (isEmailVerificationRequired(e)) {
+                    setVerificationRequired(true);
+                    setError('');
+                  } else {
+                    setError(e instanceof Error ? e.message : 'Could not start enrollment');
+                  }
                 } finally { setBusy(false); }
               }}
               className="flex-1 rounded-xl bg-blue-600 px-6 py-3 text-center font-semibold text-white hover:bg-blue-700 disabled:opacity-50"

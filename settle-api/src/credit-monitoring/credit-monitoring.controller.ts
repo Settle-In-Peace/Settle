@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { CreditMonitoringService } from './credit-monitoring.service';
 import { EnrollMonitoringDto } from './dto/enroll-monitoring.dto';
 
@@ -29,6 +30,7 @@ export class CreditMonitoringController {
   ) {}
 
   /** Enroll for monitoring — records the FCRA consent evidence. */
+  @RequiresVerifiedEmail()
   @Post('enroll')
   enroll(@Body() dto: EnrollMonitoringDto, @Req() req: AuthenticatedRequest) {
     const forwarded = req.headers['x-forwarded-for'];
@@ -88,6 +90,7 @@ export class CreditMonitoringController {
   }
 
   /** Manual pull — rate-limited to once/day per enrollment (429 beyond that). */
+  @RequiresVerifiedEmail()
   @Post('refresh')
   refresh(@Req() req: AuthenticatedRequest) {
     return this.creditMonitoring.manualRefresh(req.user.sub);

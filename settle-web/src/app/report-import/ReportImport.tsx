@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
 import { getAuthenticatedApi } from '@/lib/api';
+import { EmailVerificationPrompt } from '@/components/EmailVerification';
+import { announceEmailVerificationRequired, isEmailVerificationRequired } from '@/lib/emailVerification';
 
 interface Tradeline {
   creditor: string;
@@ -76,6 +78,7 @@ export default function ReportImport() {
   const [token, setToken] = useState<string | null>(null);
   const [stage, setStage] = useState<Stage>({ step: 'upload' });
   const [error, setError] = useState('');
+  const [verificationRequired, setVerificationRequired] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
@@ -116,6 +119,7 @@ export default function ReportImport() {
 
   async function handleFile(file: File) {
     setError('');
+    setVerificationRequired(false);
     setStage({ step: 'extracting' });
     try {
       const text = await extractPdfText(file);
@@ -146,7 +150,13 @@ export default function ReportImport() {
         selected: data.tradelines.map(() => true),
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      if (isEmailVerificationRequired(err)) {
+        announceEmailVerificationRequired();
+        setVerificationRequired(true);
+        setError('');
+      } else {
+        setError(err instanceof Error ? err.message : 'Something went wrong');
+      }
       setStage({ step: 'upload' });
     }
   }
@@ -154,6 +164,7 @@ export default function ReportImport() {
   async function confirm() {
     if (stage.step !== 'review') return;
     setError('');
+    setVerificationRequired(false);
     const chosen = stage.tradelines.filter((_, i) => stage.selected[i]);
     try {
       const data = await getAuthenticatedApi()<{ created: number; skipped: string[] }>(
@@ -174,7 +185,13 @@ export default function ReportImport() {
       );
       setStage({ step: 'done', created: data.created, skipped: data.skipped, importId: stage.importId });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      if (isEmailVerificationRequired(err)) {
+        announceEmailVerificationRequired();
+        setVerificationRequired(true);
+        setError('');
+      } else {
+        setError(err instanceof Error ? err.message : 'Something went wrong');
+      }
     }
   }
 
@@ -242,6 +259,7 @@ export default function ReportImport() {
             </li>
           ))}
         </ul>
+        {verificationRequired && <div className="mt-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div>}
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
         <div className="mt-6 flex gap-3">
           <button onClick={confirm} className="rounded-lg bg-emerald-500 px-6 py-3 font-semibold text-slate-950 hover:bg-emerald-400">
@@ -307,6 +325,7 @@ export default function ReportImport() {
               }}
             />
           </label>
+          {verificationRequired && <div className="mt-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div>}
           {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
           <p className="mt-4 text-xs text-slate-500">
             Don&apos;t have the PDF yet? Get it free at{' '}

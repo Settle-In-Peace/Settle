@@ -13,6 +13,7 @@ import {
 import { Request } from 'express';
 import Stripe from 'stripe';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
 import { SprintMailService } from './sprint-mail.service';
 import type { SprintMailCheckoutBody, SprintMailStandaloneBody } from './sprint-mail.service';
 import { SprintMailStripeService } from './sprint-mail-stripe.service';
@@ -24,6 +25,7 @@ export class SprintMailController {
     private readonly stripe: SprintMailStripeService,
   ) {}
 
+  @RequiresVerifiedEmail()
   @Get('quote')
   @UseGuards(JwtAuthGuard)
   quote(
@@ -33,6 +35,7 @@ export class SprintMailController {
     return this.sprintMail.quote(req.user.sub, roundId);
   }
 
+  @RequiresVerifiedEmail()
   @Post('checkout')
   @UseGuards(JwtAuthGuard)
   checkout(
@@ -42,6 +45,7 @@ export class SprintMailController {
     return this.sprintMail.checkout(req.user.sub, body);
   }
 
+  @RequiresVerifiedEmail()
   @Post('standalone-quote')
   @UseGuards(JwtAuthGuard)
   standaloneQuote(
@@ -51,6 +55,7 @@ export class SprintMailController {
     return this.sprintMail.standaloneQuote(req.user.sub, body);
   }
 
+  @RequiresVerifiedEmail()
   @Post('standalone-checkout')
   @UseGuards(JwtAuthGuard)
   standaloneCheckout(
@@ -66,6 +71,7 @@ export class SprintMailController {
     return this.sprintMail.listOrders(req.user.sub);
   }
 
+  @RequiresVerifiedEmail()
   @Post('orders/:id/retry-submission')
   @UseGuards(JwtAuthGuard)
   retrySubmission(

@@ -10,6 +10,7 @@ import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { VerifyEmailDto } from './dtos/verify-email.dto';
 import { UpdateProfileDto } from './dtos/update-profile.dto';
 import { getClientIp } from '../utils/client-ip';
+import { RequiresVerifiedEmail } from './requires-verified-email.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -87,6 +88,7 @@ export class AuthController {
     return this.authService.resendVerificationEmail(body.email);
   }
 
+  @RequiresVerifiedEmail()
   @SkipThrottle()
   @UseGuards(JwtAuthGuard)
   @UsePipes(new ValidationPipe())
@@ -139,6 +141,7 @@ export class AuthController {
   // Phone (SMS) Verification
   // ============================================================
 
+  @RequiresVerifiedEmail()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } }) // 3 per minute
   @Post('send-phone-otp')
@@ -148,6 +151,7 @@ export class AuthController {
 
   // Canonical phone-verification route. send-phone-otp remains as a backward-
   // compatible alias for clients already using it.
+  @RequiresVerifiedEmail()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 3, ttl: 60000 } }) // 3 per minute
   @Post('phone/send-verification')
@@ -155,6 +159,7 @@ export class AuthController {
     return this.authService.sendPhoneOtp(req.user.sub);
   }
 
+  @RequiresVerifiedEmail()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 per minute
   @Post('verify-phone-otp')
@@ -164,6 +169,7 @@ export class AuthController {
 
   // Canonical phone-verification route. verify-phone-otp remains as a
   // backward-compatible alias for clients already using it.
+  @RequiresVerifiedEmail()
   @UseGuards(JwtAuthGuard)
   @Throttle({ default: { limit: 5, ttl: 60000 } }) // 5 per minute
   @Post('phone/verify')
