@@ -156,6 +156,8 @@ export class EmailService {
     const subject = 'Welcome to Settle In Peace — one question';
     const text = this.renderWelcomeText(firstName);
     const html = this.renderWelcomeTemplate(firstName);
+    const replyTo =
+      process.env.WELCOME_REPLY_TO || process.env.OWNER_ALERT_EMAIL || process.env.SUPPORT_EMAIL;
 
     if (!this.resend) {
       this.logger.log(`[DEV EMAIL] To: ${toEmail} | Subject: ${subject}`);
@@ -169,6 +171,7 @@ export class EmailService {
         subject,
         text,
         html,
+        replyTo,
       });
 
       if (error) {
