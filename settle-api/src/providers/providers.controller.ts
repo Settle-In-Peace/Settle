@@ -73,6 +73,15 @@ export class ProvidersController {
   }
 
   @SkipThrottle()
+  @Post('portal/exclusive-waitlist')
+  @UseGuards(JwtAuthGuard, ProviderGuard)
+  async joinExclusiveWaitlist(@Request() req, @Body('city') city?: string) {
+    const provider = await this.providersService.getProviderById(req.user.sub);
+    const scopeCity = (city || provider.city || '').trim();
+    return this.providersService.joinExclusiveWaitlist(req.user.sub, scopeCity);
+  }
+
+  @SkipThrottle()
   @Get('portal/exclusive-availability')
   @UseGuards(JwtAuthGuard, ProviderGuard)
   async getExclusiveAvailability(@Request() req, @Query('city') city?: string) {

@@ -27,6 +27,7 @@ export default function PortalListingPage() {
   const [error, setError] = useState('');
   const [city, setCity] = useState('');
   const [exclusive, setExclusive] = useState<{ available: boolean; city: string | null } | null>(null);
+  const [waitlistState, setWaitlistState] = useState<'idle' | 'joining' | 'joined'>('idle');
 
   useEffect(() => {
     const token = getToken();
@@ -48,6 +49,24 @@ export default function PortalListingPage() {
       })
       .catch(() => {});
   }, [router]);
+
+  async function joinWaitlist() {
+    const token = getToken();
+    if (!token || waitlistState === 'joining') return;
+    setWaitlistState('joining');
+    try {
+      const res = await fetch(`${API_URL}/providers/portal/exclusive-waitlist`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ city: city.trim() || undefined }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.waitlisted) setWaitlistState('joined');
+      else setWaitlistState('idle');
+    } catch {
+      setWaitlistState('idle');
+    }
+  }
 
   async function upgrade(tierId: string) {
     const token = getToken();
@@ -137,7 +156,19 @@ export default function PortalListingPage() {
                   {current ? (
                     <p className="mt-4 text-sm font-semibold text-emerald-700">Current plan</p>
                   ) : exclusiveBlocked ? (
-                    <p className="mt-4 text-sm font-semibold text-slate-400">Taken in this city</p>
+                    waitlistState === 'joined' ? (
+                      <p className="mt-4 text-sm font-semibold text-emerald-700">
+                        On waitlist — we&apos;ll email you if it opens
+                      </p>
+                    ) : (
+                      <button
+                        onClick={joinWaitlist}
+                        disabled={waitlistState === 'joining'}
+                        className="mt-4 w-full rounded-lg border border-slate-300 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                      >
+                        {waitlistState === 'joining' ? 'Joining…' : 'Taken — join waitlist'}
+                      </button>
+                    )
                   ) : (
                     <button
                       onClick={() => upgrade(t.id)}

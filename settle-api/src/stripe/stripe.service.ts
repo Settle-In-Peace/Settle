@@ -946,6 +946,17 @@ export class StripeService {
           : undefined,
         ...(active ? {} : { featuredTier: null }),
       });
+      // Lapsed exclusive → first waitlisted firm gets a shot at the city.
+      if (!active) {
+        try {
+          const provider = await this.providersService.getProviderById(providerId);
+          for (const region of provider.featuredRegions || []) {
+            await this.providersService.notifyExclusiveWaitlist(region);
+          }
+        } catch (e) {
+          this.logger.warn(`waitlist notification failed for ${providerId}: ${e}`);
+        }
+      }
     }
 
     if (type === 'provider_subscription') {
@@ -1044,6 +1055,17 @@ export class StripeService {
           : undefined,
         ...(active ? {} : { featuredTier: null }),
       });
+      // Lapsed exclusive → first waitlisted firm gets a shot at the city.
+      if (!active) {
+        try {
+          const provider = await this.providersService.getProviderById(providerId);
+          for (const region of provider.featuredRegions || []) {
+            await this.providersService.notifyExclusiveWaitlist(region);
+          }
+        } catch (e) {
+          this.logger.warn(`waitlist notification failed for ${providerId}: ${e}`);
+        }
+      }
     }
 
     if (type === 'provider_subscription') {

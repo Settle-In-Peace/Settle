@@ -26,7 +26,8 @@ describe('attorney directory claims', () => {
       create: jest.fn().mockImplementation((p) => ({ id: 'new', ...p })), increment: jest.fn().mockResolvedValue({ affected: 1 }),
     };
     email = { sendEmail: jest.fn().mockResolvedValue(true) };
-    service = new ProvidersService(repo as Repository<Provider>, {} as CrmService, email as EmailService);
+    const waitlistRepo = { findOne: jest.fn().mockResolvedValue(null), save: jest.fn(), create: jest.fn((x) => x), update: jest.fn(), count: jest.fn() };
+    service = new ProvidersService(repo as Repository<Provider>, waitlistRepo as never, {} as CrmService, email as EmailService);
   });
   async function emailedToken() {
     const html = email.sendEmail.mock.calls[0][2];

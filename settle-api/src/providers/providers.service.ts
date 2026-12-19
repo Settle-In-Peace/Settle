@@ -1,9 +1,10 @@
 import { Injectable, Logger, NotFoundException, BadRequestException, ConflictException, ServiceUnavailableException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, IsNull } from 'typeorm';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { Provider } from '../entities/provider.entity';
+import { ExclusiveWaitlistEntry } from '../entities/exclusive-waitlist.entity';
 import { CrmService } from '../crm/crm.service';
 import { EmailService } from '../email/email.service';
 
@@ -17,6 +18,8 @@ export class ProvidersService {
   constructor(
     @InjectRepository(Provider)
     private providersRepository: Repository<Provider>,
+    @InjectRepository(ExclusiveWaitlistEntry)
+    private waitlistRepository: Repository<ExclusiveWaitlistEntry>,
     private crmService: CrmService,
     private emailService: EmailService,
   ) {}
@@ -560,5 +563,63 @@ export class ProvidersService {
       phoneClicks: p.directoryPhoneClicks ?? 0,
       slug: p.slug,
     };
+  }
+
+  /* ---------------- city-exclusive waitlist ---------------- */
+
+  /**
+   * Register interest in a taken City Exclusive. Idempotent per provider+city
+   * (unique index) — rejoining just refreshes nothing and reports position.
+   */
+  async joinExclusiveWaitlist(providerId: string, city: string) {
+    const normalized = ProvidersService.normalizeCity(city);
+    if (!normalized) throw new BadRequestException('A city is required');
+    const provider = await this.providersRepository.findOne({ where: { id: providerId } });
+    if (!provider) throw new NotFoundException('Provider not found');
+
+    // Pointless to waitlist a city that is actually available.
+    const holder = await this.getExclusiveHolder(city);
+    if (!holder || holder.id === providerId) {
+      return { ok: true, waitlisted: false, reason: 'available' };
+    }
+
+    const existing = await this.waitlistRepository.findOne({
+      where: { providerId, cityNormalized: normalized },
+    });
+    if (!existing) {
+      await this.waitlistRepository.save(
+        this.waitlistRepository.create({
+          providerId,
+          email: provider.email,
+          city: city.trim(),
+          cityNormalized: normalized,
+        }),
+      );
+    }
+    return { ok: true, waitlisted: true, city: city.trim() };
+  }
+
+  /**
+   * Notify the oldest un-notified waitlist entry that a city's exclusive has
+   * lapsed. Called from Stripe cancellation/expiry paths. One-shot per entry;
+   * purchase still goes through the normal flat-rate checkout.
+   */
+  async notifyExclusiveWaitlist(city: string) {
+    const normalized = ProvidersService.normalizeCity(city);
+    if (!normalized) return;
+    const next = await this.waitlistRepository.findOne({
+      where: { cityNormalized: normalized, notifiedAt: IsNull() },
+      order: { createdAt: 'ASC' },
+    });
+    if (!next) return;
+    const sent = await this.emailService.sendEmail(
+      next.email,
+      `City Exclusive available: ${next.city}`,
+      `<p>The City Exclusive placement for <b>${next.city}</b> in the Settle In Peace bankruptcy-attorney directory is now available.</p>
+       <p>Placements are first-come at the flat monthly rate — <a href="https://settleinpeace.com/portal/listing">upgrade from your portal</a>.</p>`,
+    );
+    if (sent) {
+      await this.waitlistRepository.update(next.id, { notifiedAt: new Date() });
+    }
   }
 }

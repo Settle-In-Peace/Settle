@@ -3,6 +3,7 @@ import { User } from './entities/user.entity';
 import { Activity } from './entities/activity.entity';
 import { Debt } from './entities/debt.entity';
 import { Provider } from './entities/provider.entity';
+import { ExclusiveWaitlistEntry } from './entities/exclusive-waitlist.entity';
 import { Lead } from './entities/lead.entity';
 import { Match } from './entities/match.entity';
 import { Budget } from './entities/budget.entity';
@@ -70,6 +71,7 @@ export const dataSource = new DataSource({
     Activity,
     Debt,
     Provider,
+    ExclusiveWaitlistEntry,
     Lead,
     Match,
     Budget,
