@@ -25,6 +25,8 @@ export default function PortalListingPage() {
   const [loading, setLoading] = useState(true);
   const [upgrading, setUpgrading] = useState('');
   const [error, setError] = useState('');
+  const [city, setCity] = useState('');
+  const [exclusive, setExclusive] = useState<{ available: boolean; city: string | null } | null>(null);
 
   useEffect(() => {
     const token = getToken();
@@ -35,6 +37,16 @@ export default function PortalListingPage() {
       .then(async (r) => (r.ok ? setStats(await r.json()) : setError('Could not load listing stats')))
       .catch(() => setError('Could not load listing stats'))
       .finally(() => setLoading(false));
+    fetch(`${API_URL}/providers/portal/exclusive-availability`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (r) => {
+        if (!r.ok) return;
+        const data = await r.json();
+        setExclusive({ available: !!data.available, city: data.city ?? null });
+        if (data.city) setCity(data.city);
+      })
+      .catch(() => {});
   }, [router]);
 
   async function upgrade(tierId: string) {
@@ -46,7 +58,7 @@ export default function PortalListingPage() {
       const res = await fetch(`${API_URL}/stripe/directory-checkout`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ tierId }),
+        body: JSON.stringify({ tierId, city: city.trim() || undefined }),
       });
       const data = await res.json();
       if (res.ok && data?.url) {
@@ -95,9 +107,28 @@ export default function PortalListingPage() {
           {error && <p className="mt-4 text-sm text-red-600">{error}</p>}
 
           <h2 className="mt-10 text-xl font-bold text-slate-900">Placement</h2>
+          <div className="mt-3">
+            <label className="text-sm font-medium text-slate-700" htmlFor="listing-city">
+              City for City Exclusive placement
+            </label>
+            <input
+              id="listing-city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="e.g. San Diego"
+              className="mt-1 w-full max-w-xs rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+            {exclusive && !exclusive.available && exclusive.city && (
+              <p className="mt-1 text-xs text-amber-700">
+                City Exclusive for {exclusive.city} is currently taken — Featured placement is unaffected.
+              </p>
+            )}
+          </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             {TIERS.map((t) => {
               const current = stats?.featuredTier === t.id;
+              const exclusiveBlocked =
+                t.id === 'exclusive' && exclusive !== null && !exclusive.available;
               return (
                 <div key={t.id} className={`rounded-2xl border p-5 ${current ? 'border-emerald-400 bg-emerald-50' : 'border-slate-200 bg-white'}`}>
                   <p className="font-bold text-slate-900">{t.name}</p>
@@ -105,6 +136,8 @@ export default function PortalListingPage() {
                   <p className="mt-2 text-xs text-slate-500">{t.note}</p>
                   {current ? (
                     <p className="mt-4 text-sm font-semibold text-emerald-700">Current plan</p>
+                  ) : exclusiveBlocked ? (
+                    <p className="mt-4 text-sm font-semibold text-slate-400">Taken in this city</p>
                   ) : (
                     <button
                       onClick={() => upgrade(t.id)}

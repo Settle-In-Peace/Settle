@@ -110,7 +110,7 @@ export class StripeService {
   private async ensureProviderCustomer(provider: Provider): Promise<string> {
     if (provider.stripeCustomerId) return provider.stripeCustomerId;
     const customerId = await this.createCustomer(provider.email);
-    await this.providersService.updateProvider(provider.id, { stripeCustomerId: customerId });
+    await this.providersService.updateBillingFields(provider.id, { stripeCustomerId: customerId });
     return customerId;
   }
 
@@ -210,6 +210,7 @@ export class StripeService {
   async createDirectoryCheckoutSession(
     providerId: string,
     tierId: string,
+    city?: string,
   ): Promise<Stripe.Checkout.Session> {
     const tier = DIRECTORY_TIERS.find((t) => t.id === tierId);
     if (!tier) {
@@ -224,6 +225,25 @@ export class StripeService {
       );
     }
     const provider = await this.providersService.getProviderById(providerId);
+
+    // Exclusive is scoped to exactly one city. Default to the provider's own
+    // listing city; an explicit param lets multi-city firms pick. Scarcity must
+    // be real or the product copy is deceptive — refuse checkout when taken.
+    const scopeCity = (city || provider.city || '').trim();
+    if (tier.id === 'exclusive') {
+      if (!scopeCity) {
+        throw new BadRequestException(
+          'A city is required for City Exclusive placement. Set your listing city first.',
+        );
+      }
+      const holder = await this.providersService.getExclusiveHolder(scopeCity);
+      if (holder && holder.id !== providerId) {
+        throw new BadRequestException(
+          `City Exclusive for ${scopeCity} is currently taken. Featured placement is available, or check back when the exclusive lapses.`,
+        );
+      }
+    }
+
     const customerId = await this.ensureProviderCustomer(provider as Provider);
     const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3025';
     return this.stripe.checkout.sessions.create({
@@ -234,9 +254,10 @@ export class StripeService {
         type: 'directory_listing',
         providerId,
         tier: tier.id,
+        city: scopeCity,
       },
       subscription_data: {
-        metadata: { type: 'directory_listing', providerId, tier: tier.id },
+        metadata: { type: 'directory_listing', providerId, tier: tier.id, city: scopeCity },
       },
       success_url: `${frontendUrl}/portal/listing/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${frontendUrl}/portal/listing/cancel`,
@@ -751,7 +772,7 @@ export class StripeService {
         const tier = session.metadata?.tier;
         const seats = parseInt(session.metadata?.seats || '0', 10);
         if (providerId) {
-          await this.providersService.updateProvider(providerId, {
+          await this.providersService.updateBillingFields(providerId, {
             stripeSubscriptionId: session.subscription as string,
             subscriptionTier: tier,
             subscriptionSeats: seats || undefined,
@@ -765,14 +786,47 @@ export class StripeService {
       case 'directory_listing': {
         const providerId = session.metadata?.providerId;
         const tier = session.metadata?.tier as 'founding' | 'featured' | 'exclusive' | undefined;
+        const city = session.metadata?.city;
         if (providerId && tier) {
+          // Authoritative exclusivity enforcement at grant time — the
+          // pre-checkout check can race a simultaneous purchase. On conflict
+          // do NOT activate; refunding is a money decision for a human, so
+          // alert staff loudly instead of guessing.
+          if (tier === 'exclusive' && city) {
+            const holder = await this.providersService.getExclusiveHolder(city);
+            if (holder && holder.id !== providerId) {
+              this.logger.error(
+                `EXCLUSIVE CONFLICT: provider ${providerId} paid for exclusive in "${city}" but ${holder.id} holds it. ` +
+                  `Checkout session ${session.id} — needs staff review (refund or transfer).`,
+              );
+              try {
+                await this.emailService.sendEmail(
+                  'help@settleinpeace.com',
+                  `[ACTION REQUIRED] Exclusive conflict in ${city}`,
+                  `<p>Provider <b>${providerId}</b> completed checkout <code>${session.id}</code> for City Exclusive in <b>${city}</b>, ` +
+                    `but provider <b>${holder.id}</b> already holds it. The purchase was NOT activated. ` +
+                    `Refund or transfer the placement manually in Stripe.</p>`,
+                );
+              } catch (e) {
+                this.logger.error(`Failed to send exclusive-conflict alert email: ${e}`);
+              }
+              break;
+            }
+          }
           const provider = await this.providersService.getProviderById(providerId);
-          await this.providersService.updateProvider(providerId, {
+          // Merge rather than replace regions — a firm holding exclusives in
+          // two cities (two subscriptions) must not lose the first when the
+          // second activates.
+          const mergedRegions = city
+            ? [...new Set([...(provider.featuredRegions || []), city])]
+            : undefined;
+          await this.providersService.updateBillingFields(providerId, {
             featuredTier: tier,
             listingActive: true,
             slug: provider.slug ?? undefined,
+            ...(mergedRegions ? { featuredRegions: mergedRegions } : {}),
           });
-          this.logger.log(`Provider ${providerId} activated directory tier ${tier}`);
+          this.logger.log(`Provider ${providerId} activated directory tier ${tier}${city ? ` in ${city}` : ''}`);
         }
         break;
       }
@@ -886,7 +940,7 @@ export class StripeService {
       const providerId = subscription.metadata?.providerId;
       if (!providerId) return;
       const active = ['active', 'trialing'].includes(subscription.status);
-      await this.providersService.updateProvider(providerId, {
+      await this.providersService.updateBillingFields(providerId, {
         featuredUntil: (subscription as any).current_period_end
           ? new Date((subscription as any).current_period_end * 1000)
           : undefined,
@@ -899,7 +953,7 @@ export class StripeService {
       if (!providerId) return;
       const tier = subscription.metadata?.tier;
       const seats = parseInt(subscription.metadata?.seats || '0', 10);
-      await this.providersService.updateProvider(providerId, {
+      await this.providersService.updateBillingFields(providerId, {
         stripeSubscriptionId: subscription.id,
         subscriptionStatus: subscription.status,
         subscriptionTier: tier,
@@ -984,7 +1038,7 @@ export class StripeService {
       const providerId = subscription.metadata?.providerId;
       if (!providerId) return;
       const active = ['active', 'trialing'].includes(subscription.status);
-      await this.providersService.updateProvider(providerId, {
+      await this.providersService.updateBillingFields(providerId, {
         featuredUntil: (subscription as any).current_period_end
           ? new Date((subscription as any).current_period_end * 1000)
           : undefined,
@@ -995,11 +1049,11 @@ export class StripeService {
     if (type === 'provider_subscription') {
       const providerId = subscription.metadata?.providerId;
       if (!providerId) return;
-      await this.providersService.updateProvider(providerId, {
+      await this.providersService.updateBillingFields(providerId, {
         subscriptionStatus: 'canceled',
-        subscriptionTier: undefined,
-        subscriptionSeats: undefined,
-        currentPeriodEnd: undefined,
+        subscriptionTier: null,
+        subscriptionSeats: null,
+        currentPeriodEnd: null,
         cancelAtPeriodEnd: false,
         subscriptionType: 'pay_per_lead',
         isAcceptingLeads: false,

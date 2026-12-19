@@ -72,6 +72,23 @@ export class ProvidersController {
     return this.providersService.getListingStats(req.user.sub);
   }
 
+  @SkipThrottle()
+  @Get('portal/exclusive-availability')
+  @UseGuards(JwtAuthGuard, ProviderGuard)
+  async getExclusiveAvailability(@Request() req, @Query('city') city?: string) {
+    const provider = await this.providersService.getProviderById(req.user.sub);
+    const scopeCity = (city || provider.city || '').trim();
+    if (!scopeCity) return { city: null, available: false, reason: 'no_city' };
+    const holder = await this.providersService.getExclusiveHolder(scopeCity);
+    const available = !holder || holder.id === req.user.sub;
+    return {
+      city: scopeCity,
+      available,
+      ...(available ? {} : { reason: 'taken' }),
+      ownCity: provider.city ?? null,
+    };
+  }
+
   // Public: single provider profile page (internal/billing fields stripped)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Get(':id')

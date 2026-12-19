@@ -108,6 +108,15 @@ export class ProvidersService {
       ...publicFields
     } = provider;
     publicFields.website = ProvidersService.normalizePublicWebsite(provider.website);
+    // Expired placements must not display the paid badge — the tier label is
+    // only honest while the subscription is live.
+    if (
+      provider.featuredUntil &&
+      new Date(provider.featuredUntil).getTime() < Date.now() &&
+      publicFields.featuredTier
+    ) {
+      publicFields.featuredTier = null;
+    }
     return publicFields;
   }
 
@@ -337,6 +346,44 @@ export class ProvidersService {
     return this.getProviderById(id);
   }
 
+  /**
+   * Privileged billing/system-field update — used ONLY by Stripe webhook
+   * handlers and staff tooling, never by self-service routes. The whitelist
+   * in updateProvider strips these fields by design; billing activation must
+   * not flow through it.
+   */
+  async updateBillingFields(
+    id: string,
+    // undefined means "leave unchanged"; null means "clear the column" —
+    // cancellation paths depend on the distinction.
+    data: {
+      [K in
+        | 'featuredTier'
+        | 'featuredRegions'
+        | 'featuredUntil'
+        | 'listingActive'
+        | 'slug'
+        | 'stripeCustomerId'
+        | 'stripeSubscriptionId'
+        | 'subscriptionStatus'
+        | 'subscriptionTier'
+        | 'subscriptionSeats'
+        | 'currentPeriodEnd'
+        | 'cancelAtPeriodEnd'
+        | 'subscriptionType'
+        | 'isAcceptingLeads']?: Provider[K] | null;
+    },
+  ) {
+    const clean: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(data)) {
+      if (v !== undefined) clean[k] = v;
+    }
+    if (Object.keys(clean).length > 0) {
+      await this.providersRepository.update(id, clean as Partial<Provider>);
+    }
+    return this.getProviderById(id);
+  }
+
   async deductCredit(id: string, amount: number) {
     await this.providersRepository.decrement({ id }, 'creditBalance', amount);
   }
@@ -362,6 +409,32 @@ export class ProvidersService {
     return name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
   }
 
+  /** Normalize a city label for exclusivity matching — lowercase, trimmed, collapsed whitespace. */
+  static normalizeCity(city?: string | null): string {
+    return (city || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  /**
+   * The attorney currently holding an active exclusive for a city, if any.
+   * Active means featured_tier = 'exclusive', matching normalized city in
+   * featured_regions, and not expired (featured_until null = legacy active,
+   * or in the future).
+   */
+  async getExclusiveHolder(city: string): Promise<Provider | null> {
+    const normalized = ProvidersService.normalizeCity(city);
+    if (!normalized) return null;
+    const holders = await this.providersRepository
+      .createQueryBuilder('p')
+      .where("p.featured_tier = 'exclusive'")
+      .andWhere('(p.featured_until IS NULL OR p.featured_until > :now)', { now: new Date() })
+      .getMany();
+    return (
+      holders.find((h) =>
+        (h.featuredRegions || []).some((r) => ProvidersService.normalizeCity(r) === normalized),
+      ) ?? null
+    );
+  }
+
   /** Public directory: listing_active providers, featured tiers first. */
   async getDirectory(query: { type?: string; state?: string; city?: string }) {
     const qb = this.providersRepository.createQueryBuilder('p')
@@ -375,11 +448,14 @@ export class ProvidersService {
     if (query.city) {
       qb.andWhere('p.city ILIKE :ct', { ct: `%${query.city}%` });
     }
+    // Expired placements (featured_until in the past) sort as free — the tier
+    // badge is only honest while the subscription is live.
     qb.orderBy(
-      `CASE p.featured_tier
-        WHEN 'exclusive' THEN 0
-        WHEN 'featured' THEN 1
-        WHEN 'founding' THEN 2
+      `CASE
+        WHEN p.featured_until IS NOT NULL AND p.featured_until < NOW() THEN 3
+        WHEN p.featured_tier = 'exclusive' THEN 0
+        WHEN p.featured_tier = 'featured' THEN 1
+        WHEN p.featured_tier = 'founding' THEN 2
         ELSE 3 END`,
       'ASC',
     )

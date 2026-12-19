@@ -97,11 +97,12 @@ export class StripeController {
   async createDirectoryCheckout(
     @Req() req: Request & { user: any },
     @Body('tierId') tierId: string,
+    @Body('city') city?: string,
   ) {
     if (!tierId) {
       throw new BadRequestException('tierId is required');
     }
-    const session = await this.stripeService.createDirectoryCheckoutSession(req.user.sub, tierId);
+    const session = await this.stripeService.createDirectoryCheckoutSession(req.user.sub, tierId, city);
     return { url: session.url, sessionId: session.id };
   }
 
