@@ -112,6 +112,23 @@ function renderBlock(block: ContentBlock, idx: number) {
           </p>
         </div>
       );
+    case 'cta':
+      return (
+        <div
+          key={idx}
+          className="my-6 bg-gradient-to-br from-blue-600 to-indigo-700 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+        >
+          <p className="text-blue-100 leading-relaxed font-medium">
+            {block.text}
+          </p>
+          <Link
+            href={block.href}
+            className="shrink-0 inline-flex items-center px-5 py-2.5 bg-white text-blue-700 text-sm font-semibold rounded-lg hover:bg-blue-50 transition-colors"
+          >
+            {block.label} →
+          </Link>
+        </div>
+      );
     default:
       return null;
   }

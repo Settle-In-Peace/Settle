@@ -8,7 +8,8 @@ export type ContentBlock =
   | { type: 'h3'; text: string }
   | { type: 'ul'; items: string[] }
   | { type: 'ol'; items: string[] }
-  | { type: 'callout'; text: string };
+  | { type: 'callout'; text: string }
+  | { type: 'cta'; text: string; href: string; label: string };
 
 export interface Article {
   slug: string;
@@ -1486,8 +1487,10 @@ export const articles: Article[] = [
         text: "Before applying for a business card, line of credit, or financing, confirm four things on the provider's own site: which bureaus they report to, whether they pull personal credit, whether a personal guarantee is required, and the current rate and fee schedule. Rates and terms change — the provider's published terms control, not any third-party summary.",
       },
       {
-        type: 'callout',
-        text: 'We maintain a shortlist of independent business credit and funding options — cards, credit-building programs, banking, and funding marketplaces — on our business credit options page, with the disclosures spelled out. And if personal debt is still the bigger problem, our free assessment maps your consumer-debt options in a couple of minutes.',
+        type: 'cta',
+        text: 'We maintain a shortlist of independent business credit and funding options — cards, credit-building programs, banking, and funding marketplaces — each with disclosures spelled out.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
       {
         type: 'p',
@@ -1563,8 +1566,10 @@ export const articles: Article[] = [
         text: 'A real business file does three useful things even while your personal credit recovers. It gives revenue- and file-based lenders something to underwrite besides your personal score. It keeps business spending off your personal utilization, which itself is a scoring factor. And it builds the track record that eventually lets larger financing — credit lines, equipment financing, SBA-adjacent products — price on the business rather than on you.',
       },
       {
-        type: 'callout',
-        text: 'Our business credit options page lists independent cards, credit-building programs, and funding marketplaces with disclosures on each. If personal debt is the bottleneck, our free assessment maps your consumer options in a couple of minutes.',
+        type: 'cta',
+        text: 'Our business credit options page lists independent cards, credit-building programs, and funding marketplaces with disclosures on each.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
     ],
   },
@@ -1633,8 +1638,10 @@ export const articles: Article[] = [
         text: 'Three patterns waste the effort: opening accounts that never report (the most common); placing one order and letting the account go dormant, since inactive tradelines stop generating fresh history; and paying late — a 30-day-late vendor invoice can hurt a thin business file disproportionately. Pay a few days early instead of on the due date: business scoring models explicitly reward early payment.',
       },
       {
-        type: 'callout',
-        text: 'Vendor credit is rung one — it builds the file, but it does not put spendable credit in hand. Once a few tradelines report, business credit cards and lines of credit become reachable. Our business credit options page lists independent card and funding options with disclosures; for personal debt questions, the free assessment is a two-minute start.',
+        type: 'cta',
+        text: 'Vendor credit is rung one — once a few tradelines report, cards and lines of credit become reachable. Our business credit options page lists independent card and funding options with disclosures.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
     ],
   },
@@ -1702,8 +1709,10 @@ export const articles: Article[] = [
         text: 'Two things make the number useful. First, monitor the file — D&B lets you check and correct the business information on record, and errors in address or industry classification can misroute reported payments. Second, add reporting tradelines — vendor accounts and business cards that report to D&B are what convert an empty record into a PAYDEX score.',
       },
       {
-        type: 'callout',
-        text: 'D-U-N-S is one piece of the business-credit picture. Our business credit options page lists independent vendors, card issuers, and credit-building programs with disclosures — and if personal debt is competing for attention, our free assessment maps the consumer side too.',
+        type: 'cta',
+        text: 'D-U-N-S is one piece of the picture. Our business credit options page lists independent vendors, card issuers, and credit-building programs with disclosures.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
     ],
   },
@@ -1779,8 +1788,10 @@ export const articles: Article[] = [
         text: 'The working sequence for most owners: stabilize business revenue and a real business bank account, add a reporting tradeline or card that fits your underwriting profile, pay early, and let the file thicken while the personal score recovers in parallel.',
       },
       {
-        type: 'callout',
-        text: 'Our business credit options page lists independent cards, banking, and credit-building products that fit different credit profiles — each labeled with its own disclosures. And if personal debt is what is dragging the score, our free assessment maps consumer-debt options in a couple of minutes.',
+        type: 'cta',
+        text: 'Independent cards, banking, and credit-building products that fit different credit profiles are listed on our business credit options page — each labeled with its own disclosures.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
     ],
   },
@@ -1856,8 +1867,10 @@ export const articles: Article[] = [
         text: 'Business reports are not protected like consumer reports — vendors, lenders, insurers, and prospective partners can purchase them without your consent. That is exactly why a thin or error-filled file costs you: anyone checking your business sees it. It also means a strong file works for you silently — suppliers may extend better terms before you ever ask.',
       },
       {
-        type: 'callout',
-        text: 'Monitoring and building go together: our business credit options page lists independent credit-monitoring and credit-building products with disclosures — and our free assessment covers the consumer-debt side if that is the bigger issue.',
+        type: 'cta',
+        text: 'Monitoring and building go together — our business credit options page lists independent credit-monitoring and credit-building products with disclosures.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
     ],
   },
@@ -1925,8 +1938,10 @@ export const articles: Article[] = [
         text: 'And if a provider claims a product needs "no personal guarantee" or has "guaranteed approval," verify on their own terms page before applying — marketing shorthand and contract language routinely disagree.',
       },
       {
-        type: 'callout',
-        text: 'Independent cards, banking, and credit-building products with different guarantee profiles are listed on our business credit options page, each with its own disclosures. If personal debt is the reason the guarantee scares you, our free assessment maps consumer-debt options in a couple of minutes.',
+        type: 'cta',
+        text: 'Independent cards, banking, and credit-building products with different guarantee profiles are listed on our business credit options page, each with its own disclosures.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
     ],
   },
@@ -1991,8 +2006,10 @@ export const articles: Article[] = [
         text: 'Three habits keep the shield intact: separate business banking and bookkeeping (never commingle), sign business obligations in the entity\'s name only, and keep entity formalities current (registered agent, annual filings, separate records). The LLC protects what it can prove is a separate business — paper discipline is the protection.',
       },
       {
-        type: 'callout',
-        text: 'Entity formation is one step of the business-credit picture. Our business credit options page lists independent products for each stage — and for personal debt, our free assessment maps your consumer options in a couple of minutes. For entity-specific legal questions, a licensed attorney in your state is the right source.',
+        type: 'cta',
+        text: 'Entity formation is one step of the picture. Our business credit options page lists independent products for each stage, each with its own disclosures.',
+        href: '/business-credit',
+        label: 'See Business Credit Options',
       },
     ],
   },
