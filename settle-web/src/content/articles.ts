@@ -1408,6 +1408,93 @@ export const articles: Article[] = [
     ],
   },
 
+  {
+    slug: 'business-credit-while-rebuilding-personal-credit',
+    title: 'Building Business Credit While Your Personal Credit Recovers',
+    description:
+      'How business credit works separately from personal credit, what actually builds it under your EIN, and how small-business owners can use it while personal credit is still recovering.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 8,
+    keywords: [
+      'build business credit',
+      'business credit vs personal credit',
+      'business credit card bad credit',
+      'EIN credit',
+      'small business credit',
+    ],
+    excerpt:
+      'Business credit runs on a separate track from personal credit. If you run a small business while your personal score recovers, here is how the business side actually works.',
+    content: [
+      {
+        type: 'p',
+        text: 'If you own a small business while working through personal debt, you have probably wondered whether your business can borrow on its own credit instead of yours. The short answer: business credit is a real, separate system — but it is not a bypass, and it does not build itself. This guide explains what business credit actually is, how it is built, and where personal credit still matters.',
+      },
+      { type: 'h2', text: 'Business credit is a separate record' },
+      {
+        type: 'p',
+        text: 'Business credit is tracked under your business identity — typically your EIN and, for many lenders and vendors, your D-U-N-S number from Dun & Bradstreet. Separate business bureaus maintain these files: Dun & Bradstreet (PAYDEX), Experian Business, and Equifax Business. None of them share a score with your personal FICO file, and activity on one file does not automatically appear on the other.',
+      },
+      {
+        type: 'p',
+        text: 'That separation cuts both ways. A strong business file can open financing that does not depend entirely on your personal score. But a thin or nonexistent business file is not a fresh start — for most small businesses, lenders still check personal credit and require a personal guarantee, especially early on.',
+      },
+      { type: 'h2', text: 'What actually builds business credit' },
+      {
+        type: 'p',
+        text: 'Business credit builds the same way personal credit does: accounts that report your payment behavior. The difference is that far fewer business accounts report than personal accounts do. The building blocks, roughly in order:',
+      },
+      {
+        type: 'ol',
+        items: [
+          'Form the business properly. An LLC or corporation with its own EIN, a real business address, and a business bank account is what most reporting accounts expect. Sole proprietors can build business credit too, but more products require an entity.',
+          'Get a D-U-N-S number. It is free from Dun & Bradstreet and is the identifier many vendors and lenders use to find or start your business file.',
+          'Open vendor accounts that report. Net-30 vendor accounts — suppliers that let you buy now and pay within 30 days — are the classic first rung. The critical question for each vendor is which bureau they report to; a vendor that does not report builds nothing.',
+          'Add a business credit card that reports to business bureaus. Business cards are where most small businesses actually start — many issuers report to business bureaus, some report to both business and personal files, and the difference matters when you are protecting a recovering personal score.',
+          'Pay early, not just on time. Business scoring models reward early payment more than consumer models do — PAYDEX scores above 80 generally require paying ahead of terms.',
+        ],
+      },
+      {
+        type: 'callout',
+        text: 'The question that matters most for any business credit product is not the rewards — it is which bureaus the issuer reports to. Ask before you apply: a card that only reports to personal bureaus adds a hard inquiry and a balance to the file you are trying to protect.',
+      },
+      { type: 'h2', text: 'Where personal credit still matters' },
+      {
+        type: 'p',
+        text: 'Be realistic about the boundary. For a small or young business, most card issuers and lenders still run a personal credit check and ask for a personal guarantee — meaning you are personally liable if the business cannot pay. Business credit reduces your dependence on the personal file over time; it rarely eliminates it at the start.',
+      },
+      {
+        type: 'p',
+        text: 'There are a few products designed around this reality. Secured and revenue-based business cards, business lines of credit underwritten on business revenue rather than credit, and vendor credit are the usual entry points while personal scores recover. Business credit-building programs also exist that walk you through the vendor-tier sequence step by step.',
+      },
+      { type: 'h2', text: 'The mistakes that stall a business file' },
+      {
+        type: 'ul',
+        items: [
+          'Applying broadly instead of deliberately — each card or financing application can trigger a hard inquiry, and a cluster of them works against you.',
+          'Assuming every account reports — many popular business accounts report nothing to business bureaus. Verify reporting before opening an account you took specifically for credit-building.',
+          'Mixing business and personal spending — it blurs your bookkeeping and can expose personal assets you formed an entity to protect.',
+          'Letting the file sit idle — a business file with no recent activity scores like no file at all. Small recurring purchases on reporting accounts keep it alive.',
+          'Paying personal debts from the business account, or business debts personally — keep the two systems cleanly separated so each file tells a coherent story.',
+        ],
+      },
+      { type: 'h2', text: 'What to check before applying for anything' },
+      {
+        type: 'p',
+        text: "Before applying for a business card, line of credit, or financing, confirm four things on the provider's own site: which bureaus they report to, whether they pull personal credit, whether a personal guarantee is required, and the current rate and fee schedule. Rates and terms change — the provider's published terms control, not any third-party summary.",
+      },
+      {
+        type: 'callout',
+        text: 'We maintain a shortlist of independent business credit and funding options — cards, credit-building programs, banking, and funding marketplaces — on our business credit options page, with the disclosures spelled out. And if personal debt is still the bigger problem, our free assessment maps your consumer-debt options in a couple of minutes.',
+      },
+      {
+        type: 'p',
+        text: "The honest summary: business credit is a second file, not an escape hatch. It takes an entity, reporting accounts, and consistent early payments — and for a while, it rides alongside your personal file rather than replacing it. Built deliberately, it is one of the few tools that lets a business grow while its owner's personal credit is still on the mend.",
+      },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------
