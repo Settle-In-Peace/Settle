@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { startAuthentication } from '@simplewebauthn/browser';
 import { createJsonApiClient } from '@settle/shared-sdk/auth';
 import { storeAuth, isAuthenticated, clearAuth, getStoredUser } from '../../lib/authUtils';
+import { attachStoredPartnerCode } from '../../lib/partnerReferral';
 import { trackLogin } from '../../lib/ads';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -107,6 +108,7 @@ export default function LoginPage() {
       if (response.success && response.accessToken) {
         storeAuth(response.accessToken, response.user, response.refreshToken);
         trackLogin('password');
+        await attachStoredPartnerCode();
         router.push(redirectAfterAuth(response.user));
       } else if (response.success && response.requiresVerification) {
         setMode('otp');
@@ -177,6 +179,7 @@ export default function LoginPage() {
       if (response.success && response.accessToken) {
         storeAuth(response.accessToken, response.user, response.refreshToken);
         trackLogin('otp');
+        await attachStoredPartnerCode();
         router.push(redirectAfterAuth(response.user, !!response.phoneVerificationSent));
       } else {
         setError(response.error || 'Invalid code');
@@ -225,6 +228,7 @@ export default function LoginPage() {
       if (result.success) {
         storeAuth(result.accessToken, result.user, result.refreshToken);
         trackLogin('passkey');
+        await attachStoredPartnerCode();
         router.push(redirectAfterAuth(result.user));
       } else if (result.error?.includes('No passkey registered')) {
         setError('No passkey found for this email. Register a passkey from your account settings first, or use password/OTP login.');

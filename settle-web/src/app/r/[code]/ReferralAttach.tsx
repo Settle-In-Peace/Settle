@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getToken } from '@/lib/auth';
+import { storePartnerCode } from '@/lib/partnerReferral';
 
 export default function ReferralAttach({ code, businessName }: { code: string; businessName: string }) {
   const [token, setToken] = useState<string | null>(null);
@@ -12,8 +13,11 @@ export default function ReferralAttach({ code, businessName }: { code: string; b
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // Persist the partner code so registration or login can auto-attach it —
+    // the consumer should never have to return to this page just to be counted.
+    storePartnerCode(code);
     setToken(getToken());
-  }, []);
+  }, [code]);
 
   async function attach(e: React.FormEvent) {
     e.preventDefault();

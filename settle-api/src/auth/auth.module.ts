@@ -19,6 +19,7 @@ import { LocalStrategy } from './strategies/local.strategy';
 import { ActivitiesModule } from '../activities/activities.module';
 import { EmailModule } from '../email/email.module';
 import { ConsumerReferralsModule } from '../consumer-referrals/consumer-referrals.module';
+import { ReferralPartnersModule } from '../referral-partners/referral-partners.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { ConsumerReferralsModule } from '../consumer-referrals/consumer-referral
     ActivitiesModule,
     EmailModule,
     ConsumerReferralsModule,
+    ReferralPartnersModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => {

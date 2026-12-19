@@ -18,6 +18,7 @@ import { TelnyxService } from './telnyx.service';
 import { RefreshToken } from '../entities/refresh-token.entity';
 import { WebAuthnService } from '../webauthn/webauthn.service';
 import { ConsumerReferralsService } from '../consumer-referrals/consumer-referrals.service';
+import { ReferralPartnersService } from '../referral-partners/referral-partners.service';
 
 @Injectable()
 export class AuthService {
@@ -38,6 +39,7 @@ export class AuthService {
     private telnyxService: TelnyxService,
     private webAuthnService: WebAuthnService,
     private consumerReferralsService: ConsumerReferralsService,
+    private referralPartnersService: ReferralPartnersService,
   ) {}
 
   async validateUser(email: string, password: string): Promise<any> {
@@ -415,6 +417,24 @@ export class AuthService {
         );
       } catch (err) {
         this.logger.warn(`consumer referral attach failed for ${user.id}: ${err instanceof Error ? err.message : err}`);
+      }
+    }
+
+    // Partner (SIP-XXXXXX) attribution — the consumer arrived via a dealer/
+    // partner /r/:code link. Atomic with registration so a client-side hiccup
+    // can never lose the attribution; invalid/inactive codes fail silently and
+    // never block or leak into account creation. Consent stays OFF — sharing
+    // milestones with the partner is a separate explicit opt-in on the landing
+    // page or in Settings. No firstName is attached without that consent.
+    if (registerDto.partnerReferralCode) {
+      try {
+        await this.referralPartnersService.attachConsumer(
+          registerDto.partnerReferralCode,
+          user.id,
+          { consentToShare: false },
+        );
+      } catch (err) {
+        this.logger.warn(`partner referral attach failed for ${user.id}: ${err instanceof Error ? err.message : err}`);
       }
     }
 

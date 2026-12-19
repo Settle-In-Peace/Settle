@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { startRegistration } from '@simplewebauthn/browser';
 import { createJsonApiClient } from '@settle/shared-sdk/auth';
 import { storeAuth, isValidEmail, clearAuth } from '../../lib/authUtils';
+import { attachStoredPartnerCode, getStoredPartnerCode } from '../../lib/partnerReferral';
 import { trackSignUp } from '../../lib/ads';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import ErrorMessage from '../../components/ErrorMessage';
@@ -132,13 +133,14 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION, referralCode: referralCode || undefined, referralClickId: referralClickId || undefined }),
+        body: JSON.stringify({ email, password, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION, referralCode: referralCode || undefined, referralClickId: referralClickId || undefined, partnerReferralCode: getStoredPartnerCode() || undefined }),
       });
 
       if (response.success && response.accessToken) {
         storeAuth(response.accessToken, response.user, response.refreshToken);
         trackSignUp('password');
         setInfo('Account created! You can now add a passkey for faster login.');
+        await attachStoredPartnerCode();
         router.push(postSignupPath);
       } else if (response.success && response.requiresVerification && response.email) {
         const query = new URLSearchParams({ mode: 'otp', email: response.email, sent: '1', registered: '1' });
@@ -196,7 +198,7 @@ function RegisterContent() {
         error?: string;
       }>('/auth/register', {
         method: 'POST',
-        body: JSON.stringify({ email, password: tempPassword, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION, referralCode: referralCode || undefined, referralClickId: referralClickId || undefined }),
+        body: JSON.stringify({ email, password: tempPassword, firstName, lastName, phone: phone.trim(), tosAccepted: tosConsent, tosConsentVersion: TOS_CONSENT_VERSION, referralCode: referralCode || undefined, referralClickId: referralClickId || undefined, partnerReferralCode: getStoredPartnerCode() || undefined }),
       });
 
       if (!regRes.success) {
@@ -219,6 +221,7 @@ function RegisterContent() {
 
       storeAuth(regRes.accessToken, regRes.user, regRes.refreshToken);
       trackSignUp('passkey');
+      await attachStoredPartnerCode();
 
       // Step 2: Get passkey registration options
       const optionsRes = await fetch(`${API_URL}/auth/passkey/register/options`, {

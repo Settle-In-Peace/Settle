@@ -67,8 +67,37 @@ function alertTone(type: string) {
   return 'border-slate-700 bg-slate-900/70 text-slate-200';
 }
 
+async function copyText(text: string): Promise<boolean> {
+  // Clipboard API requires a secure context; fall back to the hidden-textarea
+  // trick so the button still works over plain HTTP or older browsers.
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fall through to legacy path
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
 export default function PartnerDashboardPage() {
   const [token, setToken] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [referralData, setReferralData] = useState<ReferralsResponse | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
   const [alerts, setAlerts] = useState<Alert[]>([]);
@@ -103,6 +132,16 @@ export default function PartnerDashboardPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const handleCopyLink = async () => {
+    if (!referralData) return;
+    const url = `https://settleinpeace.com${referralData.partner.referralPath}`;
+    const ok = await copyText(url);
+    if (ok) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
   if (!token) {
     return (
       <main className="min-h-screen bg-slate-950 px-6 py-24 text-center text-slate-100">
@@ -135,8 +174,24 @@ export default function PartnerDashboardPage() {
           <>
             <div className="mt-8 rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-6">
               <p className="text-sm text-slate-400">{referralData.partner.businessName} — your referral link</p>
-              <p className="mt-2 select-all break-all rounded-lg bg-slate-900 px-4 py-3 font-mono text-lg text-emerald-300">
-                settleinpeace.com{referralData.partner.referralPath}
+              <div className="mt-2 flex flex-wrap items-stretch gap-2">
+                <p className="min-w-0 flex-1 select-all break-all rounded-lg bg-slate-900 px-4 py-3 font-mono text-lg text-emerald-300">
+                  settleinpeace.com{referralData.partner.referralPath}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className={`shrink-0 rounded-lg px-5 font-semibold transition-colors ${
+                    copied
+                      ? 'border border-emerald-500 bg-emerald-950/60 text-emerald-300'
+                      : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                  }`}
+                >
+                  {copied ? 'Copied ✓' : 'Copy link'}
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                Share this link with customers credit turned away — when they sign up through it, they attach to your pipeline automatically.
               </p>
             </div>
 

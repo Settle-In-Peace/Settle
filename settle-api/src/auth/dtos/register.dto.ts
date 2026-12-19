@@ -54,4 +54,15 @@ export class RegisterDto {
   @IsString()
   @MaxLength(64)
   referralClickId?: string;
+
+  /**
+   * Partner (SIP-XXXXXX) attribution captured when the consumer arrived via a
+   * /r/:code referral link. Separate system from consumer refer-a-friend codes
+   * above — never mixed. Attach is best-effort and never blocks registration.
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(24)
+  @Matches(/^SIP-[A-Z0-9]{4,12}$/i, { message: 'partnerReferralCode must be a SIP- partner code' })
+  partnerReferralCode?: string;
 }
