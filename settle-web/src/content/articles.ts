@@ -1495,6 +1495,295 @@ export const articles: Article[] = [
       },
     ],
   },
+  {
+    slug: 'business-credit-vs-personal-credit',
+    title: 'Business Credit vs Personal Credit: What Is Actually Different?',
+    description:
+      'The real differences between business and personal credit: separate bureaus, separate scores, different reporting rules, and where the two files still overlap for small-business owners.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 7,
+    keywords: ['business credit vs personal credit', 'business credit score', 'PAYDEX vs FICO', 'separate business credit'],
+    excerpt:
+      'Business and personal credit are two separate files with separate bureaus, separate scores, and separate rules — but for small businesses they overlap more than most owners expect.',
+    content: [
+      {
+        type: 'p',
+        text: '"Business credit" sounds like a business-only concern, but for most small-business owners it is tangled up with their personal file. This guide separates the two systems cleanly: what is tracked where, which scores matter, and where the overlap actually lives.',
+      },
+      {
+        type: 'h2',
+        text: 'Two files, two bureaus, two scores',
+      },
+      {
+        type: 'p',
+        text: 'Personal credit is tracked under your name and Social Security number by Equifax, Experian, and TransUnion, and the headline score is FICO (or VantageScore). Business credit is tracked under your business identity — EIN and often a D-U-N-S number — by a different set of bureaus: Dun & Bradstreet (PAYDEX), Experian Business, and Equifax Business. A lender pulling your business file does not see your FICO, and a card issuer pulling your personal file does not see your PAYDEX.',
+      },
+      {
+        type: 'p',
+        text: 'The scoring scales differ too. PAYDEX runs 0–100 and weighs how early you pay relative to terms — paying exactly on time scores lower than paying early. Business credit risk scores from Experian and Equifax use their own scales and models. Nothing on a business file maps one-to-one onto a consumer score.',
+      },
+      {
+        type: 'h2',
+        text: 'What reports where',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Personal credit cards, auto loans, mortgages, and consumer collections report to the personal bureaus.',
+          'Vendor accounts, business loans, and business credit cards report to business bureaus \u2014 but only if the lender or vendor actually reports. Far fewer business accounts report than consumer accounts; always verify before opening an account for credit-building.',
+          'Some business credit cards report to both business and personal files \u2014 sometimes only when you miss payments. Which file a card feeds is one of the most important things to check before applying.',
+          'Utility and lease accounts under the business name may report to business bureaus depending on the provider.',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'Where the two files still overlap',
+      },
+      {
+        type: 'p',
+        text: 'For a large corporation, business credit stands alone. For a small business, the overlap is significant: most small-business card issuers run a personal credit check on the owner, and most require a personal guarantee — a promise that you will pay if the business cannot. That means a weak personal file can block business credit approvals, and a default on a personally guaranteed business account can land on your personal report.',
+      },
+      {
+        type: 'p',
+        text: 'Over time, as a business file thickens — more reporting accounts, longer history, consistent early payment — some lenders lean less on the personal check. But for most small businesses, the personal guarantee never fully disappears; it just matters less at the margin.',
+      },
+      {
+        type: 'callout',
+        text: 'The practical rule: business credit can reduce how much your personal score decides — it rarely removes it. Both files are worth protecting, and accounts that only report personally deserve extra care when you are rebuilding.',
+      },
+      {
+        type: 'h2',
+        text: 'Why the separation is still worth building',
+      },
+      {
+        type: 'p',
+        text: 'A real business file does three useful things even while your personal credit recovers. It gives revenue- and file-based lenders something to underwrite besides your personal score. It keeps business spending off your personal utilization, which itself is a scoring factor. And it builds the track record that eventually lets larger financing — credit lines, equipment financing, SBA-adjacent products — price on the business rather than on you.',
+      },
+      {
+        type: 'callout',
+        text: 'Our business credit options page lists independent cards, credit-building programs, and funding marketplaces with disclosures on each. If personal debt is the bottleneck, our free assessment maps your consumer options in a couple of minutes.',
+      },
+    ],
+  },
+  {
+    slug: 'net-30-vendor-accounts-build-business-credit',
+    title: 'Net-30 Vendor Accounts: How They Build Business Credit (and What to Verify)',
+    description:
+      'How net-30 vendor accounts build a business credit file, why reporting is the detail that matters, and how to pick starter vendors when your business is new.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 6,
+    keywords: ['net 30 accounts', 'vendor credit business', 'net 30 vendors that report', 'build business credit vendors'],
+    excerpt:
+      'Net-30 vendor accounts are the classic first rung of business credit — but only accounts that report to a business bureau build anything. Here is how the mechanism works and what to check.',
+    content: [
+      {
+        type: 'p',
+        text: 'Ask anyone who has built business credit where to start and you will hear "net-30 vendors." The advice is right — but incomplete in a way that wastes a lot of new businesses\' time. This guide covers how net-30 accounts build a file, the one detail that decides whether they work at all, and how to choose vendors when your business is brand new.',
+      },
+      {
+        type: 'h2',
+        text: 'What a net-30 account is',
+      },
+      {
+        type: 'p',
+        text: 'A net-30 account is trade credit from a supplier: buy now, pay the invoice within 30 days. Office supply companies, packaging suppliers, industrial vendors, and business-service retailers all offer versions of it. For a new business, the vendor extends a small credit line without a personal credit check in many cases — approval leans on your business registration, EIN, address, and sometimes a D-U-N-S number.',
+      },
+      {
+        type: 'h2',
+        text: 'How it builds credit — and when it does not',
+      },
+      {
+        type: 'p',
+        text: 'The account only builds business credit if the vendor reports your payment behavior to a business bureau — Dun & Bradstreet, Experian Business, or Equifax Business. Many vendors do not report at all. Buying from a non-reporting vendor is perfectly fine commerce, but it adds nothing to your file no matter how flawlessly you pay.',
+      },
+      {
+        type: 'p',
+        text: 'Vendors that do report create tradelines. Each on-time (or better, early) payment adds positive history, and a handful of reporting tradelines is what takes a business file from nonexistent to scorable. This is why the standard advice is to open several net-30 accounts and use each for small recurring purchases rather than one large order.',
+      },
+      {
+        type: 'callout',
+        text: 'The single most important question for any vendor account: "Which business bureaus do you report to, and how often?" Ask in writing before opening the account. A vendor that will not answer clearly probably does not report.',
+      },
+      {
+        type: 'h2',
+        text: 'How to pick starter vendors',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Look for vendors that publicly state which bureau they report to \u2014 \'reports to Dun & Bradstreet\' or \'reports to Experian Business\' is the phrase you want.',
+          'Check approval requirements before applying: many starter vendors want the business registered for a minimum period, a business bank account, a website, or a business phone number.',
+          'Match vendors to what you would buy anyway \u2014 office supplies, shipping materials, cleaning or safety supplies \u2014 so the tradeline stays active with purchases you already needed.',
+          'Expect starter credit limits in the hundreds, not thousands. That is normal; the file-building value is the reporting, not the limit.',
+          'Confirm whether reporting requires a minimum purchase \u2014 some vendors only report after a first order or above a threshold.',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'The mistakes that stall this strategy',
+      },
+      {
+        type: 'p',
+        text: 'Three patterns waste the effort: opening accounts that never report (the most common); placing one order and letting the account go dormant, since inactive tradelines stop generating fresh history; and paying late — a 30-day-late vendor invoice can hurt a thin business file disproportionately. Pay a few days early instead of on the due date: business scoring models explicitly reward early payment.',
+      },
+      {
+        type: 'callout',
+        text: 'Vendor credit is rung one — it builds the file, but it does not put spendable credit in hand. Once a few tradelines report, business credit cards and lines of credit become reachable. Our business credit options page lists independent card and funding options with disclosures; for personal debt questions, the free assessment is a two-minute start.',
+      },
+    ],
+  },
+  {
+    slug: 'what-is-duns-number-do-you-need-one',
+    title: 'What Is a D-U-N-S Number — and Does Your Business Actually Need One?',
+    description:
+      'What a D-U-N-S number is, what it is used for, who genuinely needs one, and how to get it free — plus the difference between a D-U-N-S file and a credit score.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 6,
+    keywords: ['D-U-N-S number', 'duns number', 'dun and bradstreet', 'business credit file', 'PAYDEX'],
+    excerpt:
+      'A D-U-N-S number is your business\'s identifier in Dun & Bradstreet\'s credit system — required for some contracts, useful for building a business credit file, and free to get.',
+    content: [
+      {
+        type: 'p',
+        text: 'If you have looked into business credit, you have run into "D-U-N-S number" — usually presented as something you urgently need. The truth is more boring: it is a free identifier, it matters for specific things, and it does nothing by itself. Here is what it actually is and when it matters.',
+      },
+      {
+        type: 'h2',
+        text: 'What a D-U-N-S number is',
+      },
+      {
+        type: 'p',
+        text: 'D-U-N-S stands for Data Universal Numbering System — a nine-digit identifier Dun & Bradstreet assigns to a business location. It is the key that anchors a business in D&B\'s database, the same way your SSN anchors you in consumer bureau files. Getting one creates (or claims) your business\'s record in the system where PAYDEX scores and many vendor/lender checks live.',
+      },
+      {
+        type: 'h2',
+        text: 'Who actually needs one',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Businesses applying for federal government contracts or grants \u2014 a D-U-N-S (or its successor identifier in federal systems) is required.',
+          'Businesses whose vendors or lenders use D&B \u2014 many net-30 vendors and trade-credit programs check D&B files specifically.',
+          'Businesses building business credit deliberately \u2014 without a D&B record, reported payments may have nowhere to land.',
+          'Businesses that may seek SBA or bank financing \u2014 banks routinely pull D&B alongside other data.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'Who does not need one urgently: a brand-new sole prop with no plans to seek trade credit or financing. It costs nothing and takes little effort, but it is also not an emergency. Your business may already have a file — D&B creates records proactively from public data, so check for an existing record before requesting a new number.',
+      },
+      {
+        type: 'h2',
+        text: 'How to get one',
+      },
+      {
+        type: 'p',
+        text: 'Request it directly from Dun & Bradstreet — it is free. You will provide legal business name, address, phone, structure, and founding details. Processing time varies from days to a few weeks; D&B offers paid "expediting" services, but the free path works for most small businesses that are not under a contract deadline.',
+      },
+      {
+        type: 'callout',
+        text: 'Important: a D-U-N-S number is an identifier, not a score. It creates the container; reported payment history is what fills it. A brand-new D-U-N-S with no tradelines is an empty file — it does not raise or lower anything on its own.',
+      },
+      {
+        type: 'h2',
+        text: 'After you have the number',
+      },
+      {
+        type: 'p',
+        text: 'Two things make the number useful. First, monitor the file — D&B lets you check and correct the business information on record, and errors in address or industry classification can misroute reported payments. Second, add reporting tradelines — vendor accounts and business cards that report to D&B are what convert an empty record into a PAYDEX score.',
+      },
+      {
+        type: 'callout',
+        text: 'D-U-N-S is one piece of the business-credit picture. Our business credit options page lists independent vendors, card issuers, and credit-building programs with disclosures — and if personal debt is competing for attention, our free assessment maps the consumer side too.',
+      },
+    ],
+  },
+  {
+    slug: 'business-credit-cards-when-personal-credit-is-weak',
+    title: 'Business Credit Cards When Your Personal Credit Is Weak: The Real Options',
+    description:
+      'The honest landscape of business card options when personal credit is still recovering — secured cards, revenue-based products, and what to check before applying.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 7,
+    keywords: ['business credit card bad credit', 'secured business credit card', 'business card no credit check', 'business card weak credit'],
+    excerpt:
+      'Most business cards still check personal credit — but a few real product categories are designed for owners whose personal scores are recovering. Here is the honest map.',
+    content: [
+      {
+        type: 'p',
+        text: 'Search "business credit card bad credit" and you will find lists promising easy approvals. The honest picture is narrower: most business cards run a personal credit check and require a personal guarantee. But there are real product categories built for owners whose personal credit is still recovering — here is what they are and what to verify before applying.',
+      },
+      {
+        type: 'h2',
+        text: 'First, the honest baseline',
+      },
+      {
+        type: 'p',
+        text: 'A weak personal score narrows options; it does not eliminate them. What changes is which underwriting model you fit: products that price on your personal file get harder, while products that price on business revenue, deposits, or business-file history stay open. Anyone advertising guaranteed approval for business credit is selling something — no legitimate card issues without some form of underwriting.',
+      },
+      {
+        type: 'h2',
+        text: 'Option 1: Secured business credit cards',
+      },
+      {
+        type: 'p',
+        text: 'Secured business cards work like secured consumer cards: a cash deposit sets the credit line. Because the issuer takes minimal risk, approval standards are looser, and reporting to business bureaus (verify which) builds the file. The trade-off is obvious — capital parked as a deposit — but for file-building on a weak score, it is the most predictable path.',
+      },
+      {
+        type: 'h2',
+        text: 'Option 2: Revenue-based and charge-card products',
+      },
+      {
+        type: 'p',
+        text: 'A newer category underwrites on business revenue instead of credit history: card and flex-line products that look at bank deposits, invoices, or revenue flows. Approval leans on business performance — consistent deposits and revenue — more than on FICO. Terms differ from traditional cards: shorter repayment windows, different fee structures, and limits that move with your revenue. Read the provider\'s terms closely; these are not conventional revolving cards.',
+      },
+      {
+        type: 'h2',
+        text: 'Option 3: Vendor credit first, cards second',
+      },
+      {
+        type: 'p',
+        text: 'For owners who cannot yet qualify for any card, the vendor-credit path still works: net-30 vendor accounts that report build a business file without a personal check. After a few tradelines report, some card products that weigh the business file become reachable. It is slower, but it builds the asset rather than waiting for the personal score alone.',
+      },
+      {
+        type: 'callout',
+        text: 'Before applying for any product, verify three things on the issuer\'s own site: which bureaus they report to, whether they run a personal credit check (and hard or soft pull), and whether a personal guarantee is required. The answer changes which file the product helps — and which file it can hurt.',
+      },
+      {
+        type: 'h2',
+        text: 'What to avoid',
+      },
+      {
+        type: 'ul',
+        items: [
+          '\'Guaranteed approval\' marketing \u2014 no legitimate issuer approves without underwriting.',
+          'Applying broadly in a short window \u2014 clustered hard inquiries compound a weak score.',
+          'Products that only report to personal bureaus when the goal is building the business file \u2014 a hard pull and a new balance on your personal report with no business-file benefit.',
+          'Upfront-fee \'business credit packages\' promising shelf corporations or instant credit files \u2014 aged-entity schemes carry real fraud risk and routinely backfire with lenders.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'The working sequence for most owners: stabilize business revenue and a real business bank account, add a reporting tradeline or card that fits your underwriting profile, pay early, and let the file thicken while the personal score recovers in parallel.',
+      },
+      {
+        type: 'callout',
+        text: 'Our business credit options page lists independent cards, banking, and credit-building products that fit different credit profiles — each labeled with its own disclosures. And if personal debt is what is dragging the score, our free assessment maps consumer-debt options in a couple of minutes.',
+      },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------
