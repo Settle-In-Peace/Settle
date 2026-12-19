@@ -463,16 +463,45 @@ export class ReportImportService {
     // cards, two Care Credit tradelines); the last-4 separates them. Rows
     // without a last-4 fall back to creditor+type+balance — still tighter than
     // name-alone, which was merging distinct accounts in both directions.
+    // Creditor normalization strips everything but alphanumerics: bureau
+    // parses vary in case/punctuation ("Jpmcb Card Services" vs "JPMCB CARD
+    // SERVICES,") and punctuation-only differences must not defeat dedupe.
+    const normCreditor = (s: string) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
     const keyFor = (creditor: string, last4: string, type?: string | null, balance?: number | null): string => {
-      const c = creditor.trim().toLowerCase();
+      const c = normCreditor(creditor);
       if (last4) return `${c}|${last4}`;
-      return `${c}|${(type || '').toLowerCase()}|${Number(balance ?? 0).toFixed(2)}`;
+      return `${c}|${(type || '').toLowerCase().replace(/[^a-z0-9]/g, '')}|${Number(balance ?? 0).toFixed(2)}`;
     };
 
     const existing = await this.debtsRepo.find({ where: { userId } });
     const existingKeys = new Map(
       existing.map((d) => [keyFor(d.creditor, d.accountLast4 || '', d.type, d.balance), d]),
     );
+    // Rows already absorbed by a fuzzy match this batch — an existing row may
+    // upgrade or refresh at most once per confirm, so distinct same-creditor
+    // accounts within one report can't collapse onto a single row.
+    const fuzzyUsed = new Set<string>();
+    const balanceEq = (a: unknown, b: unknown) => Number(a ?? 0).toFixed(2) === Number(b ?? 0).toFixed(2);
+    // Fuzzy fallback for asymmetric parses: the same account imported once
+    // with a masked account number and once without produces keys that never
+    // intersect, which was the confirmed source of duplicate debt rows.
+    // creditor+balance equality is required; distinct same-creditor accounts
+    // at different balances never merge, and equal-balance collisions are
+    // bounded by the one-upgrade-per-row batch guard.
+    const fuzzyMatch = (t: { creditor: string; balance?: number | null }, last4: string): Debt | undefined => {
+      const nc = normCreditor(t.creditor);
+      return existing.find((d) => {
+        if (fuzzyUsed.has(d.id)) return false;
+        if (normCreditor(d.creditor) !== nc) return false;
+        if (!balanceEq(d.balance, t.balance)) return false;
+        if (last4) {
+          // upgrade path: only rows still missing a last-4 (a row carrying a
+          // DIFFERENT last-4 is a genuinely different account)
+          return !d.accountLast4;
+        }
+        return true;
+      });
+    };
 
     let created = 0;
     const skipped: string[] = [];
@@ -480,12 +509,29 @@ export class ReportImportService {
     for (const t of selected) {
       const last4 = last4Of(t.accountNumberMasked);
       const key = keyFor(t.creditor, last4, t.accountType, t.balance);
-      const prior = existingKeys.get(key);
+      let prior = existingKeys.get(key);
+      let upgraded = false;
+      if (!prior) {
+        prior = fuzzyMatch(t, last4);
+        if (prior) {
+          fuzzyUsed.add(prior.id);
+          if (last4 && !prior.accountLast4) {
+            prior.accountLast4 = last4;
+            upgraded = true;
+          }
+        }
+      }
       if (prior) {
         // Refresh balance on the existing record rather than duplicating the debt.
-        if (t.balance != null && Number(t.balance) !== Number(prior.balance)) {
-          prior.balance = t.balance;
+        const dirty = upgraded || (t.balance != null && Number(t.balance) !== Number(prior.balance));
+        if (dirty) {
+          if (t.balance != null) prior.balance = t.balance;
           await this.debtsRepo.save(prior);
+        }
+        // Re-key the row in the lookup when it gained a last-4 so later
+        // tradelines in this batch hit the exact-key path.
+        if (upgraded) {
+          existingKeys.set(keyFor(prior.creditor, prior.accountLast4 || '', prior.type, prior.balance), prior);
         }
         skipped.push(t.creditor);
         continue;
