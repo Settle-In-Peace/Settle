@@ -1784,6 +1784,218 @@ export const articles: Article[] = [
       },
     ],
   },
+  {
+    slug: 'how-to-read-business-credit-report',
+    title: 'How to Read a Business Credit Report (PAYDEX, Intelliscore, and the Rest)',
+    description:
+      'What actually appears on a business credit report — the bureaus, the scores, what tradelines look like, and how to check and correct your business file.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 7,
+    keywords: ['business credit report', 'PAYDEX score', 'Experian business credit', 'check business credit'],
+    excerpt:
+      'Business credit reports look nothing like consumer reports — different bureaus, different scores, different rules about who can see them. Here is how to read yours.',
+    content: [
+      {
+        type: 'p',
+        text: 'If you have only ever looked at a consumer credit report, a business credit report reads like a different language — different bureaus, different scores, and different rules about who can even see it. This guide maps the terrain: what is on a business file, what the scores mean, and how to check your own.',
+      },
+      {
+        type: 'h2',
+        text: 'Who keeps business credit files',
+      },
+      {
+        type: 'p',
+        text: 'Three main bureaus hold business files in the US. Dun & Bradstreet maintains the D-U-N-S-anchored file behind the PAYDEX score. Experian Business tracks business tradelines and produces the Intelliscore Plus score. Equifax Business maintains its own file and risk scores. A fourth player, the Small Business Financial Exchange (SBFE), collects business lending data from member lenders and supplies it to score models — you will see its name in financing paperwork rather than on a report you pull.',
+      },
+      {
+        type: 'h2',
+        text: 'The scores you will actually see',
+      },
+      {
+        type: 'ul',
+        items: [
+          'PAYDEX (D&B, 0\u2013100): a payment-performance score. Paying on time scores around 80; paying early scores higher. It is a record of terms performance, not a default-probability model.',
+          'Intelliscore Plus (Experian Business, 1\u2013100): predicts serious delinquency risk \u2014 closer in spirit to a consumer score than PAYDEX.',
+          'Equifax Business scores: risk scores predicting delinquency or failure; several variants exist.',
+          'FICO SBSS (0\u2013300): the Small Business Scoring Service score many SBA lenders use \u2014 it blends business and owner data rather than reading either file alone.',
+        ],
+      },
+      {
+        type: 'p',
+        text: 'None of these map onto your FICO — a strong PAYDEX does not raise a consumer score, and a weak personal score does not cap a business score. They are separate systems answering different questions.',
+      },
+      {
+        type: 'h2',
+        text: 'What a tradeline looks like',
+      },
+      {
+        type: 'p',
+        text: 'Business tradelines record the account type, credit limit, terms (net-30, revolving, installment), and payment behavior — including how early or late you paid relative to terms. Some reports show "experiences" summarized by industry rather than creditor names. Missing or misrouted payments are common on new files; that is what regular monitoring is for.',
+      },
+      {
+        type: 'h2',
+        text: 'Checking and correcting your file',
+      },
+      {
+        type: 'p',
+        text: 'Unlike consumer reports — which you can pull free weekly — business reports are commercial products. D&B, Experian Business, and Equifax Business each sell access to your own file; some business-credit platforms surface bureau data inside a dashboard as part of their product. Whatever source you use, check that company name, address, industry classification, and tradelines are accurate — misclassified or fragmented files send reported payments to the wrong record.',
+      },
+      {
+        type: 'callout',
+        text: 'Correction path: each bureau has a dispute/update process on its site — you will usually need the D-U-N-S number or business identifier plus documentation of the correct information. Verify disputes actually landed by re-pulling the file a few weeks later.',
+      },
+      {
+        type: 'h2',
+        text: 'Who else can see your business file',
+      },
+      {
+        type: 'p',
+        text: 'Business reports are not protected like consumer reports — vendors, lenders, insurers, and prospective partners can purchase them without your consent. That is exactly why a thin or error-filled file costs you: anyone checking your business sees it. It also means a strong file works for you silently — suppliers may extend better terms before you ever ask.',
+      },
+      {
+        type: 'callout',
+        text: 'Monitoring and building go together: our business credit options page lists independent credit-monitoring and credit-building products with disclosures — and our free assessment covers the consumer-debt side if that is the bigger issue.',
+      },
+    ],
+  },
+  {
+    slug: 'personal-guarantee-business-credit-explained',
+    title: 'What a Personal Guarantee on Business Credit Actually Means',
+    description:
+      'What you are signing when a business card or loan requires a personal guarantee — when it gets enforced, what it does to personal credit, and which products avoid it.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 6,
+    keywords: ['personal guarantee business credit card', 'personal guarantee', 'no personal guarantee business card', 'business credit liability'],
+    excerpt:
+      'A personal guarantee makes you personally liable if the business cannot pay — and most small-business credit products require one. Here is what it covers and what it does to your personal file.',
+    content: [
+      {
+        type: 'p',
+        text: 'Nearly every small-business credit card application includes a personal guarantee somewhere in the fine print. It is the clause that turns "business debt" into "your debt" if things go wrong — and it changes what business credit can and cannot protect you from.',
+      },
+      {
+        type: 'h2',
+        text: 'What you are actually agreeing to',
+      },
+      {
+        type: 'p',
+        text: 'A personal guarantee is a contract making you — the owner — personally liable for the business\'s obligation if the business fails to pay. If the business defaults, the lender can pursue your personal assets for the balance. For most small-business cards, the guarantee is unconditional and unlimited: it covers the full balance, not a portion.',
+      },
+      {
+        type: 'h2',
+        text: 'What it does to your personal credit',
+      },
+      {
+        type: 'p',
+        text: 'Two things. First, the application usually triggers a personal credit check — a hard inquiry, since you are being underwritten as the backstop. Second, if the business defaults and the debt lands on you, that failure can appear on your personal credit report — even when the account itself never reported personally while things were going well. "Reports to business bureaus" describes the good times; the guarantee describes the bad times.',
+      },
+      {
+        type: 'callout',
+        text: 'The clean mental model: business credit separates your files for reporting. A personal guarantee un-separates them for liability. Both things can be true on the same account.',
+      },
+      {
+        type: 'h2',
+        text: 'Which products skip the guarantee',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Some corporate cards aimed at larger or better-funded businesses waive personal guarantees \u2014 underwriting leans on business cash and revenue instead.',
+          'Revenue-based and secured products may reduce reliance on a personal check, though many still include a guarantee clause \u2014 read the agreement rather than assuming.',
+          'Vendor credit (net-30) often involves no personal credit check and no personal guarantee, especially at starter limits \u2014 one reason it is the classic first rung.',
+          'Nothing is guaranteed approval \u2014 \'no personal guarantee\' products still underwrite on business financials.',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'How to think about it before signing',
+      },
+      {
+        type: 'p',
+        text: 'A personal guarantee is not a reason to avoid business credit — it is a reason to size it honestly. Borrow against what the business can service, not against what the card offers. If the business could not repay the balance from revenue, the guarantee turns the card into personal debt wearing a business costume.',
+      },
+      {
+        type: 'p',
+        text: 'And if a provider claims a product needs "no personal guarantee" or has "guaranteed approval," verify on their own terms page before applying — marketing shorthand and contract language routinely disagree.',
+      },
+      {
+        type: 'callout',
+        text: 'Independent cards, banking, and credit-building products with different guarantee profiles are listed on our business credit options page, each with its own disclosures. If personal debt is the reason the guarantee scares you, our free assessment maps consumer-debt options in a couple of minutes.',
+      },
+    ],
+  },
+  {
+    slug: 'does-llc-protect-personal-credit',
+    title: 'Does an LLC Protect Your Personal Credit? What It Does and Does Not Do',
+    description:
+      'The honest line between LLC liability protection and personal credit: what forming an entity actually shields, what it does not, and where owners get surprised.',
+    category: 'Credit & Credit Score',
+    author: 'Settle In Peace Editorial Team',
+    publishedAt: '2026-12-18',
+    updatedAt: '2026-12-18',
+    readingTime: 6,
+    keywords: ['does LLC protect personal credit', 'LLC liability protection', 'business debt personal liability', 'LLC credit protection'],
+    excerpt:
+      'An LLC protects your personal assets from business creditors — but personal guarantees, personal credit checks, and commingled finances punch straight through it. Here is the honest line.',
+    content: [
+      {
+        type: 'p',
+        text: '"Form an LLC" is standard advice for separating business risk from personal risk. The protection is real — but it has holes exactly where most small-business owners assume it is solid. Here is what an LLC actually shields and what it does not.',
+      },
+      {
+        type: 'h2',
+        text: 'What an LLC protects',
+      },
+      {
+        type: 'p',
+        text: 'A properly formed and maintained LLC is a separate legal person. Business creditors — suppliers, landlords, lenders owed by the entity — generally cannot reach your personal assets (home, car, personal savings) to satisfy business debts. That is the liability shield, and it is genuinely valuable for contract disputes, vendor claims, and business obligations the entity alone signed for.',
+      },
+      {
+        type: 'h2',
+        text: 'Where the shield stops',
+      },
+      {
+        type: 'ul',
+        items: [
+          'Personal guarantees \u2014 you signed them personally; the LLC is not the obligor. Most small-business cards and loans require one, which puts your personal assets back in reach for that debt.',
+          'Personal credit checks \u2014 entity status does not stop a lender from underwriting you. Most applications still pull the owner\'s personal credit.',
+          'Commingled finances \u2014 paying personal expenses from the business account (or vice versa) can let creditors \'pierce the veil\' and treat you and the LLC as one.',
+          'Personal negligence or fraud \u2014 the shield covers business obligations, not your own misconduct.',
+          'Taxes and payroll obligations \u2014 unpaid payroll taxes can attach personal liability to responsible owners regardless of entity.',
+        ],
+      },
+      {
+        type: 'h2',
+        text: 'What it means for your credit files',
+      },
+      {
+        type: 'p',
+        text: 'An LLC creates the legal separation that lets a business credit file exist — but it does not create the file itself. Business credit only builds when accounts under the entity report to business bureaus. And because most products still carry a personal guarantee, a business default can still reach your personal credit even inside a clean LLC structure.',
+      },
+      {
+        type: 'callout',
+        text: 'The honest stack: LLC = legal separation; business credit file = credit separation; personal guarantee = the bridge that reconnects them when debt goes unpaid. You want all three understood before you borrow.',
+      },
+      {
+        type: 'h2',
+        text: 'Making the protection real',
+      },
+      {
+        type: 'p',
+        text: 'Three habits keep the shield intact: separate business banking and bookkeeping (never commingle), sign business obligations in the entity\'s name only, and keep entity formalities current (registered agent, annual filings, separate records). The LLC protects what it can prove is a separate business — paper discipline is the protection.',
+      },
+      {
+        type: 'callout',
+        text: 'Entity formation is one step of the business-credit picture. Our business credit options page lists independent products for each stage — and for personal debt, our free assessment maps your consumer options in a couple of minutes. For entity-specific legal questions, a licensed attorney in your state is the right source.',
+      },
+    ],
+  },
 ];
 
 // ---------------------------------------------------------------

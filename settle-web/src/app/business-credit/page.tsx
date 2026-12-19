@@ -9,6 +9,29 @@ export const metadata: Metadata = {
   alternates: { canonical: '/business-credit' },
 };
 
+const FAQ_ITEMS = [
+  {
+    q: 'Can I get business credit if my personal credit is bad?',
+    a: 'Often yes, with limits. Most business card issuers still check personal credit and require a personal guarantee, but secured business cards, revenue-based products, and vendor credit are designed around weaker personal files. No legitimate product approves without some form of underwriting.',
+  },
+  {
+    q: 'What is the difference between business credit and personal credit?',
+    a: 'They are separate files at separate bureaus. Personal credit is tracked under your SSN by Equifax, Experian, and TransUnion; business credit is tracked under your EIN (and often a D-U-N-S number) by Dun & Bradstreet, Experian Business, and Equifax Business, with their own scoring models like PAYDEX.',
+  },
+  {
+    q: 'Do business credit cards report to personal credit bureaus?',
+    a: 'It depends on the issuer. Some report only to business bureaus, some to both, and some only report to personal bureaus when you default. Always confirm reporting behavior on the issuer’s site before applying.',
+  },
+  {
+    q: 'Does Settle In Peace provide business credit or loans?',
+    a: 'No. Settle In Peace does not issue credit, lend money, or make lending decisions. Every offer on this page is provided by an independent third-party company; eligibility, approval, and terms are determined by the provider.',
+  },
+  {
+    q: 'Does clicking a partner link cost me anything?',
+    a: 'No. Settle In Peace may earn a commission if you enroll through a partner link, at no cost to you. Compensation never changes the price or terms the provider offers you.',
+  },
+];
+
 const APPLY_CHECKLIST = [
   {
     title: 'Which bureau it reports to',
@@ -50,8 +73,22 @@ const APPLY_CHECKLIST = [
  * guarantees or score-improvement claims.
  */
 export default function BusinessCreditPage() {
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: FAQ_ITEMS.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-black">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12">
         {/* Hero */}
         <div className="text-center mb-10">
@@ -130,6 +167,29 @@ export default function BusinessCreditPage() {
               >
                 <h3 className="text-lg font-bold text-zinc-900 dark:text-white mb-2">{item.title}</h3>
                 <p className="text-sm text-zinc-500 dark:text-zinc-400">{item.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* FAQ */}
+        <div className="mb-16 max-w-3xl mx-auto">
+          <div className="text-center mb-8">
+            <p className="text-sm text-blue-600 dark:text-blue-400 font-semibold uppercase tracking-wide mb-2">
+              Common questions
+            </p>
+            <h2 className="text-3xl font-black text-black dark:text-white">
+              Business credit FAQ
+            </h2>
+          </div>
+          <div className="space-y-4">
+            {FAQ_ITEMS.map((f) => (
+              <div
+                key={f.q}
+                className="bg-white dark:bg-zinc-900 rounded-xl p-6 border border-zinc-200 dark:border-zinc-800 shadow-sm"
+              >
+                <h3 className="font-bold text-zinc-900 dark:text-white mb-2">{f.q}</h3>
+                <p className="text-sm text-zinc-500 dark:text-zinc-400">{f.a}</p>
               </div>
             ))}
           </div>
