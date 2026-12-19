@@ -85,6 +85,8 @@ def read_template_file(path):
     if not lines or not lines[0].startswith("subject:"):
         raise ValueError(f"template missing subject header: {path}")
     subject = lines[0][len("subject:"):].strip()
+    if not subject:
+        raise ValueError(f"template has empty subject: {path}")
     body = "\n".join(lines[1:]).lstrip("\n").rstrip() + "\n"
     return subject, body
 

@@ -1,4 +1,4 @@
-subject:
+subject: re: fleet ops at {company}
 
 One more try — genuine question, not a pitch: how is the office handling IFTA filings for {fleet_size} trucks right now? Spreadsheet and a long weekend, or is it actually painless?
 
