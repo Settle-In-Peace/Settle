@@ -60,9 +60,11 @@ export class RegisterDto {
    * /r/:code referral link. Separate system from consumer refer-a-friend codes
    * above — never mixed. Attach is best-effort and never blocks registration.
    */
+  // NOTE: intentionally no format validation — a malformed attribution hint
+  // must never block account creation with a 400. The service treats anything
+  // that doesn't exactly match an active partner code as a no-op.
   @IsOptional()
   @IsString()
   @MaxLength(24)
-  @Matches(/^SIP-[A-Z0-9]{4,12}$/i, { message: 'partnerReferralCode must be a SIP- partner code' })
   partnerReferralCode?: string;
 }
