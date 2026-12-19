@@ -795,10 +795,12 @@ def post_buffer(text: str, link: str | None, media: Path | None = None,
         svc = ch.get("service") or ""
         if svc == "facebook":
             continue
-        # HARD RULE: TikTok channels never receive posts. BUFFER_CHANNEL_IDS
-        # allowlists are the primary gate; this is the last line of defense
-        # if the allowlist is ever left empty or misconfigured.
-        if svc == "tiktok":
+        # TikTok routing governed by BUFFER_CHANNEL_IDS — owner directive
+        # 2026-12-14/18: TikTok is the PRIMARY advertising platform
+        # portfolio-wide, so a connected+allowlisted tiktok channel posts.
+        # (Replaces the retired pre-directive hard block; prime/bargain/
+        # favestate parity.) Text-only never reaches tiktok — media required.
+        if svc == "tiktok" and not (vid_url or img_url):
             continue
         # Per-service media pick (Buffer assets are URL refs — it fetches
         # them at publish time; see developers.buffer.com/guides/hosting-media):
