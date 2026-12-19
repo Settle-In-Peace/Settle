@@ -67,6 +67,33 @@ Prepared: 2026-12 (research date). Owner: **Obdul Reid** — Settle In Peace, In
 
 ---
 
+## 3.5 Measured funnel snapshot — pulled from prod DB 2026-12-18
+
+Real first-party numbers (agent-measured, not estimated). This is the honest
+baseline every application claim must stay consistent with:
+
+- **Registered consumers:** 7 real accounts (55 rows in `users` — 48 are agent
+  probe/test/internal addresses or deleted probes; only ~7 are genuine
+  organic registrations). Earliest signups Aug–Sep 2026; most recent Dec 2026.
+- **Engagement depth per user (the good news):** 22 credit-report imports,
+  150 tracked debts, 23 dispute letters generated across those users — the
+  people who do arrive use the product heavily.
+- **Assessment funnel:** endpoint live and validating (`POST /leads/assessment`
+  → 400 on empty body, 200 on the page) — **0 consumer assessment leads
+  recorded to date**. The funnel works; there is no traffic feeding it.
+- **`leads` table:** 600 of 601 rows are B2B prospect-wave records loaded by
+  agents for provider/dealer outreach (`bhph/carrier/realtor-wave-*` sources) —
+  NOT consumer leads; never cite them as consumer volume.
+- **Site traffic:** not measurable agent-side — the deploy token lacks
+  Cloudflare `Analytics:Read`, and no RUM beacon/GA reporting credential is
+  vaulted. `[MONTHLY VISITORS]` still needs a CF dashboard check
+  (dash.cloudflare.com → settleinpeace.com → Analytics & Logs → Traffic)
+  OR a token update adding Zone Analytics:Read — either is a 1-minute owner
+  action.
+- **Truthful traffic framing:** "pre-scale, early hundreds of monthly
+  visitors at most" is honest. Anything above ~1,000/month would need the
+  CF number to back it — do not inflate; networks audit.
+
 ## 4. Ready-to-paste application narratives
 
 Shared facts accurate for all three (fill in placeholders from real analytics first):
@@ -134,8 +161,8 @@ Better-fit or complementary options surfaced during research — useful for dive
 
 ## 6. Placeholder checklist before submitting
 
-- [ ] `[MONTHLY VISITORS]` — pull real unique-visitor count from Cloudflare Web Analytics / GA for trailing 30 days
-- [ ] `[ASSESSMENT COMPLETIONS]` — real monthly assessment-funnel completions from the API/database
+- [ ] `[MONTHLY VISITORS]` — STILL NEEDED: owner pulls trailing-30-day unique visitors from dash.cloudflare.com → settleinpeace.com → Analytics & Logs → Traffic (deploy token lacks Analytics:Read — alternatively add Zone Analytics:Read to the token and an agent can pull it)
+- [x] `[ASSESSMENT COMPLETIONS]` — MEASURED 2026-12-18: **0 consumer completions to date** (funnel verified working; `leads` table holds only agent-loaded B2B prospect waves, 600 rows, plus 1 legacy). Use honest "pre-scale" framing — never cite the 600 prospect records as consumer volume.
 - [ ] Confirm whether NDR approval is complete before citing it in the Accredited narrative (line: "already operate as an affiliate partner of…"); delete the clause if not yet true
 - [ ] Verify owner name is spelled **Obdul Reid** everywhere (checked in this draft)
 
