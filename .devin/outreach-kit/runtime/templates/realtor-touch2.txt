@@ -3,4 +3,4 @@ subject: re: your buyers in {city}
 Hi {first_name} — floating this back up in case it got buried. The short version: buyers who can't qualify yet don't have to be dead ends. Happy to show you how agents are using it.
 
 {mailing_address}
-Not interested? Reply "no thanks" and you won't hear from us again.
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

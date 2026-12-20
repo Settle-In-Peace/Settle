@@ -3,4 +3,4 @@ subject: re: the buyers you have to turn away
 Hi — one more float. The pitch in one sentence: declined buyers are the leads you've already paid for — this is how you stop writing them off. Two minutes to see it?
 
 {mailing_address}
-Not interested? Reply "no thanks" and you won't hear from us again.
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

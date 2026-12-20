@@ -5,4 +5,4 @@ Closing this out on my end — no more emails after this one.
 If a credit-short buyer ever lands in your pipeline, myfavestate.com is free for them and takes minutes to hand off. Good luck out there, {first_name}.
 
 {mailing_address}
-Not interested? Reply "no thanks" and you won't hear from us again.
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

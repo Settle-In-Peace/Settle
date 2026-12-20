@@ -11,4 +11,4 @@ It costs the dealership nothing. Can I show you in two minutes?
 {sender_first_name}
 Settle In Peace
 {mailing_address}
-Not interested? Reply "no thanks" and that's the end of it.
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

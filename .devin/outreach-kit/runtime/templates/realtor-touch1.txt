@@ -11,4 +11,4 @@ Worth 10 minutes to see if it fits how you work?
 {sender_first_name}
 Favestate
 {mailing_address}
-Not relevant? Reply "no thanks" and I'll close the file.
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

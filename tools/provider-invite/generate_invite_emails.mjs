@@ -170,14 +170,14 @@ Quick follow-up — here's what a matched lead looks like inside the provider po
   Lead #SET-4821 · Match score 92/100 · Premium tier
   $34,500 total debt · Credit card + medical · Texas
   3 months behind · Employed · $4,200/mo income
-  Cost: 2 credits — exclusive, full contact info on match
+  Exclusive — full contact info on match
 
 Every consumer consents to provider contact (TCPA) during the assessment, so your calls are expected, not cold.
 
 Two ways to participate:
 
 - Marketplace Seat — founding rate $99/mo, locked for 12 months (standard $199/mo): your profile on the consumer comparison page plus priority placement
-- Lead Access — matched leads delivered to your portal; lead flow details shared during onboarding
+- Lead Access — flat monthly access plans with matched leads delivered to your portal; plan details shared during onboarding
 
 Apply in about 5 minutes — applications are reviewed within 1–2 business days:
 

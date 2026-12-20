@@ -11,6 +11,8 @@ import datetime as dt
 import email
 import email.header
 import email.utils
+import hashlib
+import hmac
 import imaplib
 import json
 import re
@@ -20,6 +22,8 @@ import string
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 from email.mime.text import MIMEText
 from pathlib import Path
 
@@ -39,6 +43,79 @@ BOUNCE_RE = re.compile(
 )
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 VAULT_KEY_RE = re.compile(r"^[A-Za-z0-9@._-]+$")
+LEADOPS_BASE_URL = "https://leadops-capture.rideprimetransit.workers.dev"
+LEADOPS_KEY_FILE = Path("/Volumes/Os_Sites/LeadOps/.unsubscribe-signing-key")
+
+
+def leadops_secret():
+    import os
+    value = os.environ.get("LEADOPS_UNSUBSCRIBE_SECRET", "").strip()
+    if value:
+        return value
+    try:
+        value = LEADOPS_KEY_FILE.read_text(encoding="utf-8").strip()
+        if value:
+            return value
+    except OSError:
+        pass
+    raise RuntimeError(f"LEADOPS_UNSUBSCRIBE_SECRET unavailable (env or {LEADOPS_KEY_FILE}) — outreach fails closed")
+
+
+def leadops_unsubscribe_url(email_addr, lane):
+    addr = clean_email(email_addr)
+    sig = hmac.new(
+        leadops_secret().encode(),
+        f"unsubscribe-v1\n{addr}\n{lane}".encode(),
+        hashlib.sha256,
+    ).hexdigest()
+    return LEADOPS_BASE_URL + "/unsubscribe?" + urllib.parse.urlencode({"email": addr, "lane": lane, "sig": sig})
+
+
+def leadops_post(path, payload):
+    req = urllib.request.Request(
+        LEADOPS_BASE_URL + path,
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json", "x-unsubscribe-key": leadops_secret(), "User-Agent": "LeadOpsOutreach/1.0"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as res:
+            body = json.loads(res.read().decode() or "{}")
+    except Exception as e:
+        raise RuntimeError(f"leadops {path} failed: {e}") from e
+    if not body.get("ok"):
+        raise RuntimeError(f"leadops {path} rejected: {body.get('error') or body}")
+    return body
+
+
+def central_suppressed(emails):
+    clean = sorted({clean_email(e) for e in emails if e and EMAIL_RE.match(clean_email(e))})
+    if not clean:
+        return set()
+    body = leadops_post("/suppression/check", {"emails": clean})
+    return {clean_email(e) for e in body.get("suppressed", [])}
+
+
+def central_add_suppression(email_addr, lane, reason="manual opt-out"):
+    return leadops_post("/suppression/add", {"email": clean_email(email_addr), "lane": lane, "reason": reason})
+
+
+def sync_local_suppressions(conn, emails, reason="central suppression"):
+    changed = []
+    ts = now()
+    for addr in sorted(emails):
+        conn.execute(
+            "INSERT INTO suppressions(email,ts,reason) VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET ts=excluded.ts,reason=excluded.reason",
+            (addr, ts, reason),
+        )
+        conn.execute(
+            "UPDATE contacts SET opt_out=1,status='opt-out',updated_at=? WHERE email=?",
+            (ts, addr),
+        )
+        changed.append(addr)
+    if changed:
+        conn.commit()
+    return changed
 
 
 def now():
@@ -383,6 +460,8 @@ def render_template(conn, cfg, contact_row, touch):
         or cfg.get("brands", {}).get(segment)
         or "The Team",
     )
+    contact_email = contact_row["email"] if isinstance(contact_row, sqlite3.Row) else contact_row.get("email")
+    context.setdefault("unsubscribe_url", leadops_unsubscribe_url(contact_email, f"engine-{segment}"))
     subject_tpl = tpl["subject"]
     if touch > 1:
         base_tpl = template_row(conn, segment, 1)
@@ -391,6 +470,14 @@ def render_template(conn, cfg, contact_row, touch):
     else:
         subject = subject_tpl.format(**context)
     body = tpl["body"].format(**context)
+    # Materialize compliance even if a template is edited badly later: the
+    # recipient-specific signed link and postal address are mandatory, not
+    # mere template conventions.
+    expected_unsub = context["unsubscribe_url"]
+    if expected_unsub not in body:
+        body = body.rstrip() + "\nUnsubscribe (one click, removal is immediate): " + expected_unsub
+    if context["mailing_address"] not in body:
+        body = body.rstrip() + "\n" + context["mailing_address"]
     missing = []
     for key in required_merge_keys(subject_tpl + "\n" + tpl["body"]):
         if key in {"mailing_address", "sender_first_name"}:
@@ -624,8 +711,19 @@ def cmd_send(args):
     conn = connect()
     init_db(conn)
     plans = compute_plan(conn, cfg)
-    print_plan(plans)
     selected = [(p, c, touch) for p in plans for c, touch, _ in p["selected"]]
+    # Central suppression is authoritative. Sync hits into the local permanent
+    # suppression table, then recompute before anything is presented or sent.
+    try:
+        central_hits = central_suppressed([c["email"] for _, c, _ in selected])
+    except Exception as e:
+        raise SystemExit(f"send aborted fail-closed: {e}")
+    if central_hits:
+        sync_local_suppressions(conn, central_hits)
+        print("central suppression synced/blocked: " + ", ".join(sorted(central_hits)))
+        plans = compute_plan(conn, cfg)
+        selected = [(p, c, touch) for p in plans for c, touch, _ in p["selected"]]
+    print_plan(plans)
     if not selected:
         print("send: nothing selected; exiting")
         return
@@ -646,6 +744,17 @@ def cmd_send(args):
             current = conn.execute("SELECT * FROM contacts WHERE email=?", (contact["email"],)).fetchone()
             if not current or current["opt_out"] or current["bounced"] or current["replied_at"] or current["status"] in FINAL_STATUSES:
                 print(f"SKIP {contact['email']} — suppressed/replied/final")
+                skipped += 1
+                continue
+            try:
+                fresh_central = central_suppressed([current["email"]])
+            except Exception as e:
+                print(f"SKIP {current['email']} — central suppression check failed closed: {e}")
+                skipped += 1
+                continue
+            if fresh_central:
+                sync_local_suppressions(conn, fresh_central)
+                print(f"SKIP {current['email']} — centrally suppressed")
                 skipped += 1
                 continue
             already = conn.execute(
@@ -925,7 +1034,12 @@ def cmd_opt_out(args):
             (ts, addr),
         )
     conn.commit()
-    print(f"opt-out permanent suppression recorded: {addr}" + (" (existing contact updated)" if exists else " (pre-suppressed for future imports)"))
+    try:
+        central_add_suppression(addr, "outreach-engine", "manual opt-out")
+    except Exception as e:
+        conn.close()
+        raise SystemExit(f"local opt-out recorded but CENTRAL sync failed — retry before any send: {e}")
+    print(f"opt-out permanent suppression recorded locally + centrally: {addr}" + (" (existing contact updated)" if exists else " (pre-suppressed for future imports)"))
     conn.close()
 
 

@@ -4,35 +4,30 @@
  * Settle port of Notyced's send_claim_emails.mjs.
  *
  * SAFE BY DEFAULT: --dry-run unless --send is passed. A real send requires:
- *   --unsubscribe-url <url>     working opt-out (mailto: is CAN-SPAM-legal if
- *                               the mailbox is monitored; a web endpoint is better)
+ *   signed per-recipient LeadOps one-click unsubscribe links (automatic;
+ *                               legacy --unsubscribe-url is ignored)
  *   --mailing-address <addr>    real postal address (CAN-SPAM §7704(a)(5)(A)(iii))
  *   RESEND_API_KEY env          from settle-api/.env (or the oracle box .env)
  * The run aborts if any body still contains {{unsubscribe_url}} or
  * {{mailing_address}} after substitution.
  *
- * Suppression: out/suppression.txt — one email per line, matched
- * case-insensitively. Suppressed addresses are NEVER sent, in any run.
- * Add entries manually (or --suppress <email>) when opt-outs come in —
- * honoring opt-outs within 10 business days is the legal floor; honor them
- * immediately. The file is gitignored-adjacent tooling state — keep it.
+ * Suppression: central LeadOps is authoritative and checked before every
+ * send (fail-closed); out/suppression.txt remains as local defense-in-depth.
+ * --suppress writes BOTH stores.
  *
  * Idempotent: (to + touch) pairs already logged "sent" are skipped.
  *
  * Usage:
  *   export RESEND_API_KEY=$(grep '^RESEND_API_KEY=' ../../settle-api/.env | cut -d= -f2-)
  *   node send_provider_invites.mjs --in out/provider-invites-1.jsonl --dry-run
- *   node send_provider_invites.mjs --in out/provider-invites-1.jsonl --send \
- *     --mailing-address "Reid Technology, <street>, <city>, <state> <zip>" \
- *     --unsubscribe-url "mailto:support@settleinpeace.com?subject=unsubscribe" \
- *     --limit 25
+ *   node send_provider_invites.mjs --in out/provider-invites-1.jsonl --send --limit 25
  *
  * Options:
  *   --in <path>              Generated emails JSONL/CSV       (required)
  *   --send                   Actually send (default: dry-run)
- *   --unsubscribe-url <url>  Real opt-out link               (required with --send)
- *   --mailing-address <str>  Postal address for the footer   (required with --send;
- *                            or MAILING_ADDRESS env)
+ *   --unsubscribe-url <url>  Legacy ignored compatibility option
+ *   --mailing-address <str>  Postal address override         (default: portfolio
+ *                            Settle address or MAILING_ADDRESS env)
  *   --suppress <email>       Add an address to suppression.txt and exit-friendly
  *   --suppression <path>     Suppression list                (default: out/suppression.txt)
  *   --limit <n>              Max emails this run             (recommend ≤25/day)
@@ -43,10 +38,46 @@
  *   --log <path>             Send log JSONL                  (default: <in>.sent.jsonl)
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const DEFAULT_FROM = 'Settle In Peace Partnerships <partners@settleinpeace.com>';
+const DEFAULT_MAILING_ADDRESS = 'Settle In Peace, 172 W Verdugo Ave, Burbank, CA 91502';
+const LEADOPS_BASE_URL = 'https://leadops-capture.rideprimetransit.workers.dev';
+const LEADOPS_KEY_FILE = '/Volumes/Os_Sites/LeadOps/.unsubscribe-signing-key';
+
+function loadUnsubscribeSecret() {
+  if ((process.env.LEADOPS_UNSUBSCRIBE_SECRET || '').trim()) return process.env.LEADOPS_UNSUBSCRIBE_SECRET.trim();
+  try { return fs.readFileSync(LEADOPS_KEY_FILE, 'utf8').trim(); } catch { /* missing */ }
+  throw new Error(`LEADOPS_UNSUBSCRIBE_SECRET unavailable (env or ${LEADOPS_KEY_FILE}) — refusing outreach`);
+}
+
+function signedUnsubscribeUrl(email, secret) {
+  const e = String(email || '').trim().toLowerCase();
+  const lane = 'provider-invite';
+  const sig = crypto.createHmac('sha256', secret).update(`unsubscribe-v1\n${e}\n${lane}`).digest('hex');
+  return `${LEADOPS_BASE_URL}/unsubscribe?email=${encodeURIComponent(e)}&lane=${lane}&sig=${sig}`;
+}
+
+async function leadopsPost(pathname, body, secret) {
+  const res = await fetch(`${LEADOPS_BASE_URL}${pathname}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-unsubscribe-key': secret },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok !== true) throw new Error(data.error || `leadops HTTP ${res.status}`);
+  return data;
+}
+
+async function checkCentralSuppressions(emails, secret) {
+  const clean = [...new Set(emails.map((e) => String(e || '').trim().toLowerCase()).filter((e) => e.includes('@')))];
+  if (!clean.length) return new Set();
+  const data = await leadopsPost('/suppression/check', { emails: clean }, secret);
+  return new Set(data.suppressed || []);
+}
 
 function parseArgs(argv) {
   const args = { delay: 2000, dryRun: true, from: DEFAULT_FROM };
@@ -73,7 +104,7 @@ function parseArgs(argv) {
       process.exit(1);
     }
   }
-  args.mailingAddress = args.mailingAddress || process.env.MAILING_ADDRESS;
+  args.mailingAddress = args.mailingAddress || process.env.MAILING_ADDRESS || DEFAULT_MAILING_ADDRESS;
   return args;
 }
 
@@ -127,7 +158,13 @@ if (args.suppress) {
     fs.appendFileSync(suppressionPath, `${args.suppress}\n`);
     suppressed.add(args.suppress);
   }
-  console.log(`[suppressed] ${args.suppress} — ${suppressed.size} total on the list`);
+  try {
+    await leadopsPost('/suppression/add', { email: args.suppress, lane: 'provider-invite', reason: 'manual-opt-out' }, loadUnsubscribeSecret());
+  } catch (e) {
+    console.error(`FATAL: local suppression written but central sync failed: ${e.message}`);
+    process.exit(1);
+  }
+  console.log(`[suppressed locally+centrally] ${args.suppress} — ${suppressed.size} total on the local list`);
   if (!args.in) process.exit(0);
 }
 
@@ -147,24 +184,29 @@ const afterSuppression = emails.filter((e) => !suppressed.has(e.to.toLowerCase()
 const skippedSuppressed = emails.length - afterSuppression.length;
 emails = afterSuppression;
 
-// --- compliance substitution (mandatory before any real send) ---
-if (!args.dryRun) {
-  if (!args.unsubscribeUrl) {
-    console.error('Refusing to send: --unsubscribe-url is required (CAN-SPAM).');
+// --- central suppression + compliance substitution (mandatory in every mode) ---
+if (args.unsubscribeUrl) console.warn('note: legacy --unsubscribe-url ignored; signed LeadOps links are mandatory');
+const unsubSecret = loadUnsubscribeSecret();
+let centralSuppressed;
+try {
+  centralSuppressed = await checkCentralSuppressions(emails.map((e) => e.to), unsubSecret);
+} catch (e) {
+  console.error(`FATAL: central suppression check failed — refusing even dry-run rendering: ${e.message}`);
+  process.exit(1);
+}
+const beforeCentral = emails.length;
+emails = emails.filter((e) => !centralSuppressed.has(e.to.trim().toLowerCase()));
+const centrallyBlocked = beforeCentral - emails.length;
+for (const e of emails) {
+  const link = signedUnsubscribeUrl(e.to, unsubSecret);
+  e.body = e.body
+    .replaceAll('{{unsubscribe_url}}', link)
+    .replaceAll('{{mailing_address}}', args.mailingAddress);
+  if (!e.body.includes(link)) e.body += `\nUnsubscribe (one click, removal is immediate): ${link}`;
+  if (!e.body.includes(args.mailingAddress)) e.body += `\n${args.mailingAddress}`;
+  if (e.body.includes('{{unsubscribe_url}}') || e.body.includes('{{mailing_address}}') || !e.body.includes(link) || !e.body.includes(args.mailingAddress)) {
+    console.error(`Body for ${e.to} failed CAN-SPAM materialization — aborting.`);
     process.exit(1);
-  }
-  if (!args.mailingAddress) {
-    console.error('Refusing to send: --mailing-address (or MAILING_ADDRESS) is required (CAN-SPAM).');
-    process.exit(1);
-  }
-  for (const e of emails) {
-    e.body = e.body
-      .replaceAll('{{unsubscribe_url}}', args.unsubscribeUrl)
-      .replaceAll('{{mailing_address}}', args.mailingAddress);
-    if (e.body.includes('{{unsubscribe_url}}') || e.body.includes('{{mailing_address}}')) {
-      console.error(`Body for ${e.to} still contains an unsubstituted placeholder — aborting.`);
-      process.exit(1);
-    }
   }
 }
 
@@ -183,7 +225,7 @@ const pending = emails.filter((e) => !sentKeys.has(`${e.to}|${e.touch}`));
 const batch = pending.slice(0, args.limit || Infinity);
 
 console.log(
-  `[plan] ${emails.length} emails loaded (${skippedSuppressed} suppressed), ${sentKeys.size} already sent, ` +
+  `[plan] ${emails.length} emails loaded (${skippedSuppressed} locally suppressed, ${centrallyBlocked} centrally suppressed), ${sentKeys.size} already sent, ` +
     `${batch.length} to ${args.dryRun ? 'PREVIEW (dry-run)' : 'SEND'} this run` +
     (args.touch ? ` (touch ${args.touch} only)` : ''),
 );
@@ -192,13 +234,9 @@ if (args.dryRun) {
   for (const e of batch.slice(0, 3)) {
     console.log(`\n--- ${e.to} (touch ${e.touch}${e.company ? `, ${e.company}` : ''}) ---`);
     console.log(`Subject: ${e.subject}`);
-    console.log(
-      e.body
-        .replaceAll('{{unsubscribe_url}}', args.unsubscribeUrl || '<unsubscribe-url>')
-        .replaceAll('{{mailing_address}}', args.mailingAddress || '<mailing-address>'),
-    );
+    console.log(e.body);
   }
-  console.log('\nDry run — re-run with --send --unsubscribe-url <url> --mailing-address <addr> to deliver.');
+  console.log('\nDry run — re-run with --send to deliver.');
   process.exit(0);
 }
 
@@ -212,6 +250,13 @@ if (!resendKey) {
 let sent = 0, failed = 0;
 for (const [i, e] of batch.entries()) {
   try {
+    const target = e.to.trim().toLowerCase();
+    const fresh = await checkCentralSuppressions([target], unsubSecret);
+    if (fresh.has(target)) {
+      fs.appendFileSync(logPath, JSON.stringify({ ts: new Date().toISOString(), to: e.to, touch: e.touch, company: e.company, status: 'skipped-central-suppressed' }) + '\n');
+      console.log(`  - ${e.to}: skipped — centrally suppressed`);
+      continue;
+    }
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
