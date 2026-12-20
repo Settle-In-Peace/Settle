@@ -52,4 +52,6 @@ sqlite3 engine.db 'select segment,status,count(*) from contacts group by 1,2;'
 - Every recipient is printed before any SMTP session is opened.
 - 45 seconds between sends.
 - A contact can never receive the same numbered touch twice (`sends` partial unique index).
-- `opt-out <email>` writes both the contact flag and a permanent suppression row, so future imports cannot reintroduce the address.
+- `opt-out <email>` writes the contact flag, the local permanent suppression row, and the central LeadOps suppression store, so future imports/lanes cannot reintroduce the address.
+- Every rendered body must carry the segment postal address and a recipient-specific HMAC-signed LeadOps one-click unsubscribe URL. `engine.py` materializes both even if a template is edited badly and refuses to run when the signing key is unavailable.
+- Central `leadops_suppressions` is authoritative: the selected batch is checked before presentation/sending and each recipient is re-checked immediately before SMTP delivery. API/network failure is fail-closed, never permission to send.

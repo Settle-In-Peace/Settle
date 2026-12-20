@@ -10,9 +10,13 @@
 - `infrastructure-checklist.md` — domain/mailbox/warmup setup steps
 
 ## Hard rules baked into every template
-- CAN-SPAM: physical postal address placeholder `[MAILING ADDRESS]` in every signature —
-  **REPLACE BEFORE FIRST SEND** (owner decision pending — PO box or virtual mailbox)
-- Working opt-out line in every email; honors stops permanently
+- CAN-SPAM: physical postal address in every signature. Runtime `config.json`
+  currently uses the portfolio Burbank address per segment; do not send if that
+  owner decision changes without updating config.
+- Recipient-specific signed one-click LeadOps unsubscribe link in every email;
+  central suppressions are checked batch + per-send and honored permanently.
+  (2026-12-20 compliance cutover; older copies of this README described a manual
+  placeholder workflow.)
 - Plain text only. No HTML, no images, no logos
 - No links in touch 1; max one link touches 2-4
 - Max 4 touches then permanent stop per contact

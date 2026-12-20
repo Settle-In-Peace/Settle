@@ -3,8 +3,11 @@
 Generates a 3-touch outreach sequence for prospective debt-relief providers
 from a CSV of prospects. Writes ready-to-send `{to, subject, body}` rows to
 `out/`, and a companion sender `send_provider_invites.mjs` delivers them via
-Resend (dry-run by default; `--send` refuses without `--unsubscribe-url` +
-`--mailing-address` — CAN-SPAM; suppression list `out/suppression.txt`).
+Resend (dry-run by default). Compliance materialization is automatic and
+mandatory in every mode: recipient-specific HMAC-signed LeadOps one-click
+unsubscribe links, the Settle postal address, and central batch + per-send
+suppression checks (fail-closed). `out/suppression.txt` remains local
+defense-in-depth but central `leadops_suppressions` is authoritative.
 
 This is the supply side of the P0 provider-inventory gap: the marketplace has
 leads but needs enrolled providers to monetize. Recipients land on
@@ -54,7 +57,9 @@ Headers are matched case-insensitively; extra columns are ignored.
 
 - Signed as **Settle In Peace Partnerships** — never a personal name.
 - Every body carries an `{{unsubscribe_url}}` placeholder; the sender MUST
-  substitute a real opt-out link before delivery (CAN-SPAM).
+  materialize it into the recipient-specific signed LeadOps link before
+  delivery (CAN-SPAM). Static mailto/provider links are not compliant with the
+  current lane standard and are ignored by the sender.
 - Keep copy claims accurate: leads are scored and consent-bearing (TCPA),
   exclusive after purchase. Don't promise volume or conversion rates.
 - B2B outreach only — licensed debt-settlement/consolidation providers, not
@@ -75,14 +80,13 @@ export RESEND_API_KEY=$(grep '^RESEND_API_KEY=' ../../settle-api/.env | cut -d= 
 # preview — always safe
 node send_provider_invites.mjs --in out/provider-invites-1.jsonl --dry-run
 
-# real send (requires real opt-out + postal address)
-node send_provider_invites.mjs --in out/provider-invites-1.jsonl --send \
-  --unsubscribe-url "mailto:support@settleinpeace.com?subject=unsubscribe" \
-  --mailing-address "Reid Technology, <street>, <city>, <state> <zip>" \
-  --limit 25
+# real send (signed one-click opt-out + postal address are materialized automatically)
+node send_provider_invites.mjs --in out/provider-invites-1.jsonl --send --limit 25
 ```
 
 - Idempotent: `(to+touch)` rows already logged `sent` in `<in>.sent.jsonl` are skipped.
-- Suppression: `out/suppression.txt` (one email/line) is enforced on every run;
-  `node send_provider_invites.mjs --suppress <email>` adds an opt-out.
+- Suppression: central `leadops_suppressions` is enforced batch + per-send on
+  every run; `out/suppression.txt` (one email/line) is additional local
+  defense-in-depth. `node send_provider_invites.mjs --suppress <email>` writes
+  both the local file and the central store.
 - Keep batches ≤25/day while the sending domain warms up.
