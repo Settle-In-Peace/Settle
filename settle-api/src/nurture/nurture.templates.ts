@@ -9,6 +9,11 @@ const usd = (n: number) =>
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// CAN-SPAM physical mailing address — portfolio standard fallback, same as
+// behavioral-triggers + email.service portal templates.
+const MAILING_ADDRESS = () =>
+  process.env.MAILING_ADDRESS || 'Settle In Peace, Inc., 172 W Verdugo Ave, Burbank, CA 91502';
+
 function layout(
   body: string,
   unsubscribeUrl: string,
@@ -17,7 +22,9 @@ function layout(
   const reason =
     s?.source === 'debt-playbook'
       ? 'the free Debt Relief Playbook'
-      : 'your free debt snapshot';
+      : s?.source === 'email-course'
+        ? 'the free 7-day debt relief email course'
+        : 'your free debt snapshot';
   return `
     <!DOCTYPE html>
     <html>
@@ -28,6 +35,7 @@ function layout(
       ${body}
       <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 32px 0;">
       <p style="color: #a1a1aa; font-size: 12px;">Settle In Peace, Inc. — The debt relief marketplace that puts you in control.</p>
+      <p style="color: #a1a1aa; font-size: 12px;">${MAILING_ADDRESS()}</p>
       <p style="color: #a1a1aa; font-size: 12px;">You're getting this because you asked for ${reason}. <a href="${unsubscribeUrl}" style="color: #a1a1aa;">Unsubscribe</a></p>
     </body>
     </html>
@@ -186,11 +194,37 @@ function day6(s: NurtureSubscriber): NurtureEmail {
       `
       ${h2('Put the plan in motion')}
       ${p(`${hi(s)}, over the last week you've built the full picture: your numbers, your rights, your options, and your real monthly surplus. The only thing left is deciding.`)}
-      ${p(`Our free assessment takes your numbers and matches you with vetted settlement providers — you compare offers, and you're never obligated. If DIY looks better, the week wasn't wasted: you now know your exact baseline and your rights.`)}
+      ${p(`Our free assessment takes your numbers and matches you with settlement providers in our network — you compare offers, and you're never obligated. If DIY looks better, the week wasn't wasted: you now know your exact baseline and your rights.`)}
       ${cta(`${FRONTEND()}/assessment`, 'Get matched — free assessment')}
       ${p(`Either way, thanks for reading along. You can re-run your snapshot anytime at <a href="${FRONTEND()}/debt-snapshot" style="color:#2563eb;">the calculator</a>.`)}
     `,
       unsubUrl(s), s,
+    ),
+  };
+}
+
+
+function day0Course(s: NurtureSubscriber): NurtureEmail {
+  return {
+    subject: 'Day 0 — Your debt-relief course starts here',
+    html: layout(
+      `
+      ${h2('Welcome to the 7-day course')}
+      ${p(`${hi(s)}, thanks for signing up. One short email a day for the next week — the laws that protect you, the real math behind every debt-relief option, and the exact scripts for collector calls. No sales pitch, no credit check, no obligation.`)}
+      <ul style="padding-left:20px;">
+        ${li('<strong>Day 1:</strong> the federal law collectors hope you never read (FDCPA).')}
+        ${li('<strong>Day 2:</strong> why minimum payments are engineered to trap you.')}
+        ${li('<strong>Day 3:</strong> your four real options, compared honestly.')}
+        ${li('<strong>Day 4:</strong> a word-for-word script for collector calls.')}
+        ${li('<strong>Day 5:</strong> the 10-minute triage budget.')}
+        ${li('<strong>Day 6:</strong> putting your plan in motion.')}
+      </ul>
+      ${p(`<strong>Read me:</strong> this course is education, not legal or financial advice. Settlement may hurt your credit, forgiven debt over $600 can be taxable, and results depend on your creditors and circumstances.`)}
+      ${p(`Want the numbers behind your own situation? The free debt snapshot takes two minutes and never touches your credit.`)}
+      ${cta(`${FRONTEND()}/debt-snapshot`, 'Run a free debt snapshot')}
+    `,
+      unsubUrl(s),
+      s,
     ),
   };
 }
@@ -228,6 +262,7 @@ export const NURTURE_STEP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
 export function nurtureEmail(step: number, s: NurtureSubscriber): NurtureEmail | null {
   if (step === 0 && s.source === 'debt-playbook') return day0Playbook(s);
+  if (step === 0 && s.source === 'email-course') return day0Course(s);
   return STEPS[step]?.(s) ?? null;
 }
 

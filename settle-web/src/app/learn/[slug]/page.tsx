@@ -8,6 +8,7 @@ import {
   type ContentBlock,
 } from '../../../content/articles';
 import AuthBackLink from '@/components/AuthBackLink';
+import EmailCourseCapture from '@/components/EmailCourseCapture';
 
 // Pre-render every article at build time for SEO, and allow on-demand
 // rendering for slugs added after the build (nightly AI articles).
@@ -206,7 +207,29 @@ export default async function ArticlePage({ params }: Props) {
 
       {/* Article body */}
       <article className="max-w-3xl mx-auto px-4 pb-16">
-        <div className="text-base">{article.content.map(renderBlock)}</div>
+        <div className="text-base">
+          {(() => {
+            // Inject the low-commitment capture inline at the second h2 (or the
+            // midpoint for short articles) — mid-article is where not-ready
+            // visitors bail, so the fallback has to live there.
+            const blocks = article.content;
+            let mid = Math.max(1, Math.floor(blocks.length / 2));
+            let h2count = 0;
+            for (let i = 0; i < blocks.length; i++) {
+              if (blocks[i].type === 'h2') {
+                h2count += 1;
+                if (h2count === 2) { mid = i + 1; break; }
+              }
+            }
+            return (
+              <>
+                {blocks.slice(0, mid).map(renderBlock)}
+                <EmailCourseCapture variant="compact" />
+                {blocks.slice(mid).map(renderBlock)}
+              </>
+            );
+          })()}
+        </div>
 
         {/* Disclaimer */}
         <div className="mt-12 p-5 bg-zinc-50 dark:bg-zinc-900 rounded-xl border border-zinc-100 dark:border-zinc-800">
@@ -235,6 +258,10 @@ export default async function ArticlePage({ params }: Props) {
           >
             Get My Free Assessment →
           </Link>
+          {/* Low-commitment fallback: sits under the primary CTA, never above it */}
+          <div className="mt-8 text-left">
+            <EmailCourseCapture variant="band" />
+          </div>
         </div>
       </section>
 

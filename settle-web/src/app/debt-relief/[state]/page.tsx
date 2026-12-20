@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getAllStateSlugs, getStateBySlug, STATES } from '../../../content/states';
 import { getCitiesByState } from '../../../content/cities';
 import { getCfpbStateStats, getCfpbNational, getCfpbGeneratedAt } from '../../../content/cfpb-stats';
+import EmailCourseCapture from '@/components/EmailCourseCapture';
 
 export function generateStaticParams() {
   return getAllStateSlugs().map((state) => ({ state }));
@@ -496,6 +497,9 @@ export default async function StateDebtReliefPage({ params }: Props) {
             </Link>
           </div>
         </div>
+
+        {/* Low-commitment fallback capture — sits below the primary assessment CTA */}
+        <EmailCourseCapture context={s.name} />
       </article>
     </div>
   );

@@ -34,8 +34,8 @@ class SubscribeDto {
   snapshot?: DebtSnapshot;
 
   @IsOptional()
-  @IsIn(['debt-playbook'])
-  source?: 'debt-playbook';
+  @IsIn(['debt-playbook', 'email-course'])
+  source?: 'debt-playbook' | 'email-course';
 }
 
 @Controller('nurture')

@@ -18,7 +18,7 @@ export interface SubscribeInput {
   email: string;
   firstName?: string;
   snapshot?: DebtSnapshot;
-  source?: 'debt-playbook';
+  source?: 'debt-playbook' | 'email-course';
   consentIp?: string;
   consentUserAgent?: string;
 }
