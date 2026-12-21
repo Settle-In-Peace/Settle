@@ -1,5 +1,14 @@
 import { IsString, IsNumber, IsOptional, IsEnum, IsDateString } from 'class-validator';
 
+export enum DebtType {
+  CREDIT_CARD = 'credit_card',
+  PERSONAL_LOAN = 'personal_loan',
+  MEDICAL = 'medical',
+  STUDENT_LOAN = 'student_loan',
+  COLLECTIONS = 'collections',
+  OTHER = 'other',
+}
+
 export class CreateDebtDto {
   @IsString()
   creditor!: string;
@@ -15,7 +24,7 @@ export class CreateDebtDto {
   @IsDateString()
   dueDate?: string;
 
-  @IsEnum(['credit_card', 'personal_loan', 'medical', 'student_loan', 'other'])
+  @IsEnum(DebtType)
   @IsOptional()
   type?: string;
 

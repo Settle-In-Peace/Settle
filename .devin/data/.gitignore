@@ -1,3 +1,5 @@
 # Local scrape caches (large, reproducible intermediates)
 bhph-cache/
 dealer-site-cache/
+bhph-email-cache/
+__pycache__/

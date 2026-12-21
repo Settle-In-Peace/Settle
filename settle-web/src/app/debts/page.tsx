@@ -277,6 +277,7 @@ export default function DebtsPage() {
                   <option value="personal_loan">Personal Loan</option>
                   <option value="medical">Medical</option>
                   <option value="student_loan">Student Loan</option>
+                  <option value="collections">Collections</option>
                   <option value="other">Other</option>
                 </select>
               </div>
@@ -364,6 +365,7 @@ export default function DebtsPage() {
                               <option value="personal_loan">Personal Loan</option>
                               <option value="medical">Medical</option>
                               <option value="student_loan">Student Loan</option>
+                              <option value="collections">Collections</option>
                               <option value="other">Other</option>
                             </select>
                           </div>

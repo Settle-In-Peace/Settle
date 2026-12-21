@@ -24,7 +24,7 @@ export class Debt {
   dueDate?: Date;
 
   @Column({ type: 'varchar', length: 50, default: 'credit_card' })
-  type!: string; // credit_card, personal_loan, medical, student_loan, other
+  type!: string; // credit_card, personal_loan, medical, student_loan, collections, other
 
   @Column({ type: 'varchar', length: 50, default: 'active' })
   status!: string; // active, settled, in_progress, default

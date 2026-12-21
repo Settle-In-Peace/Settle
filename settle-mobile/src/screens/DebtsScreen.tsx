@@ -35,6 +35,7 @@ export default function DebtsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
   const [saving, setSaving] = useState(false);
   const [creditor, setCreditor] = useState('');
   const [balance, setBalance] = useState('');
@@ -63,7 +64,24 @@ export default function DebtsScreen() {
     }, [fetchDebts])
   );
 
-  async function handleAddDebt() {
+  function resetForm() {
+    setEditingDebt(null);
+    setCreditor('');
+    setBalance('');
+    setRate('');
+    setType('credit_card');
+  }
+
+  function openEditForm(debt: Debt) {
+    setEditingDebt(debt);
+    setCreditor(debt.creditor);
+    setBalance(String(debt.balance ?? ''));
+    setRate(debt.interestRate === undefined || debt.interestRate === null ? '' : String(debt.interestRate));
+    setType(debt.type || 'other');
+    setShowForm(true);
+  }
+
+  async function handleSaveDebt() {
     const amount = Number(balance);
     if (!creditor.trim() || !Number.isFinite(amount) || amount <= 0) {
       Alert.alert('Check the details', 'Enter a creditor name and a balance greater than zero.');
@@ -71,23 +89,43 @@ export default function DebtsScreen() {
     }
     setSaving(true);
     try {
-      await api.post('/debts', {
+      const payload = {
         creditor: creditor.trim(),
         balance: amount,
         ...(rate.trim() ? { interestRate: Number(rate) } : {}),
         type,
-      });
+      };
+      if (editingDebt) {
+        await api.put(`/debts/${editingDebt.id}`, payload);
+      } else {
+        await api.post('/debts', payload);
+      }
       setShowForm(false);
-      setCreditor('');
-      setBalance('');
-      setRate('');
-      setType('credit_card');
+      resetForm();
       await fetchDebts();
     } catch (err: any) {
       Alert.alert('Could not save debt', err?.response?.data?.message || err?.message || 'Try again.');
     } finally {
       setSaving(false);
     }
+  }
+
+  function handleDeleteDebt(debt: Debt) {
+    Alert.alert('Delete this debt?', `${debt.creditor} will be removed from your debt list.`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await api.delete(`/debts/${debt.id}`);
+            await fetchDebts();
+          } catch (err: any) {
+            Alert.alert('Could not delete debt', err?.response?.data?.message || err?.message || 'Try again.');
+          }
+        },
+      },
+    ]);
   }
 
   function renderDebt({ item }: { item: Debt }) {
@@ -102,6 +140,14 @@ export default function DebtsScreen() {
           <Text style={styles.metaText}>Type: {item.type || 'Other'}</Text>
           <Text style={styles.metaText}>Status: {item.status || 'Active'}</Text>
         </View>
+        <View style={styles.actionRow}>
+          <Pressable onPress={() => openEditForm(item)} hitSlop={8}>
+            <Text style={styles.editText}>Edit</Text>
+          </Pressable>
+          <Pressable onPress={() => handleDeleteDebt(item)} hitSlop={8}>
+            <Text style={styles.deleteText}>Delete</Text>
+          </Pressable>
+        </View>
       </Card>
     );
   }
@@ -110,7 +156,7 @@ export default function DebtsScreen() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.title}>My Debts</Text>
-        <Button title="Add Debt" onPress={() => setShowForm(true)} variant="outline" />
+        <Button title="Add Debt" onPress={() => { resetForm(); setShowForm(true); }} variant="outline" />
       </View>
 
       {loading ? (
@@ -130,7 +176,7 @@ export default function DebtsScreen() {
       <Modal visible={showForm} animationType="slide" transparent onRequestClose={() => setShowForm(false)}>
         <KeyboardAvoidingView style={styles.modalWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Add a debt</Text>
+            <Text style={styles.modalTitle}>{editingDebt ? 'Edit debt' : 'Add a debt'}</Text>
             <Input label="Creditor" placeholder="Chase, Capital One..." value={creditor} onChangeText={setCreditor} />
             <Input label="Balance ($)" placeholder="5000" value={balance} onChangeText={setBalance} keyboardType="numeric" />
             <Input label="Interest rate % (optional)" placeholder="24.99" value={rate} onChangeText={setRate} keyboardType="numeric" />
@@ -146,8 +192,8 @@ export default function DebtsScreen() {
                 </Pressable>
               ))}
             </View>
-            <Button title={saving ? 'Saving...' : 'Save debt'} onPress={handleAddDebt} disabled={saving} />
-            <Pressable onPress={() => setShowForm(false)} style={styles.cancelBtn} hitSlop={8}>
+            <Button title={saving ? 'Saving...' : 'Save debt'} onPress={handleSaveDebt} disabled={saving} />
+            <Pressable onPress={() => { setShowForm(false); resetForm(); }} style={styles.cancelBtn} hitSlop={8}>
               <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
           </View>
@@ -209,6 +255,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 18,
+    marginTop: 10,
+  },
+  editText: {
+    color: colors.primary,
+    fontWeight: '700',
+  },
+  deleteText: {
+    color: colors.danger,
+    fontWeight: '700',
   },
   metaText: {
     fontSize: 13,

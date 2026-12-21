@@ -128,7 +128,7 @@ export default function ReportImportScreen() {
         <Text style={styles.title}>Review tradelines</Text>
         <Text style={styles.body}>
           {lines.length} account{lines.length === 1 ? '' : 's'} detected
-          {staged.bureau ? ` (${staged.bureau})` : ''}. Uncheck anything that isn't yours —
+          {staged.bureau ? ` (${staged.bureau})` : ''}. Uncheck anything that isn’t yours —
           checked items import to your debt list.
         </Text>
         {lines.map((t, i) => (
