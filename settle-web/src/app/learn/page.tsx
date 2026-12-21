@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getAllArticles, getCategoryCounts, CATEGORIES } from '../../content/articles';
 import AuthBackLink from '@/components/AuthBackLink';
+import ArticleImage from '@/components/ArticleImage';
 
 export const metadata: Metadata = {
   title: 'Learn — Debt Relief Education & Guides | Settle In Peace',
@@ -95,13 +96,11 @@ export default function LearnPage() {
             className="group block bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-100 dark:border-zinc-800 overflow-hidden hover:shadow-xl transition-all"
           >
             <div className="grid md:grid-cols-2 gap-0">
-              <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-10 flex flex-col justify-center min-h-[220px]">
-                <span className="inline-block self-start text-xs font-semibold text-white bg-white/20 rounded-full px-3 py-1 mb-4">
-                  {featured.category}
-                </span>
-                <div className="text-5xl mb-4">📚</div>
-                <p className="text-blue-100 text-sm">{featured.readingTime} min read</p>
-              </div>
+              <ArticleImage
+                slug={featured.slug}
+                category={featured.category}
+                className="min-h-[220px] md:min-h-full"
+              />
               <div className="p-8 lg:p-10">
                 <h2 className="text-2xl font-black text-black dark:text-white mb-3 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                   {featured.title}
@@ -148,9 +147,7 @@ export default function LearnPage() {
                 href={`/learn/${article.slug}`}
                 className="group flex flex-col bg-white dark:bg-zinc-900 rounded-2xl border border-zinc-100 dark:border-zinc-800 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all"
               >
-                <div className="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-zinc-800 dark:to-zinc-900 p-6 h-32 flex items-center justify-center">
-                  <span className="text-4xl">📄</span>
-                </div>
+                <ArticleImage slug={article.slug} className="h-36" />
                 <div className="p-6 flex flex-col flex-1">
                   <span className="inline-block self-start text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950 rounded-full px-2.5 py-0.5 mb-3">
                     {article.category}

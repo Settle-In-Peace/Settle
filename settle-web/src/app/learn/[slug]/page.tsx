@@ -9,6 +9,7 @@ import {
 } from '../../../content/articles';
 import AuthBackLink from '@/components/AuthBackLink';
 import EmailCourseCapture from '@/components/EmailCourseCapture';
+import ArticleImage from '@/components/ArticleImage';
 
 // Pre-render every article at build time for SEO, and allow on-demand
 // rendering for slugs added after the build (nightly AI articles).
@@ -39,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       publishedTime: article.publishedAt,
       modifiedTime: article.updatedAt,
       authors: [article.author],
-      images: ['/og-image.png'],
+      images: [`/learn/${article.slug}.webp`],
     },
     twitter: {
       card: 'summary_large_image',
@@ -205,6 +206,15 @@ export default async function ArticlePage({ params }: Props) {
         </div>
       </header>
 
+      {/* Hero illustration */}
+      <div className="max-w-3xl mx-auto px-4 pb-10">
+        <ArticleImage
+          slug={article.slug}
+          category={article.category}
+          className="rounded-2xl aspect-[3/2] shadow-lg"
+        />
+      </div>
+
       {/* Article body */}
       <article className="max-w-3xl mx-auto px-4 pb-16">
         <div className="text-base">
@@ -275,8 +285,10 @@ export default async function ArticlePage({ params }: Props) {
                 <Link
                   key={rel.slug}
                   href={`/learn/${rel.slug}`}
-                  className="group flex flex-col bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-100 dark:border-zinc-800 p-6 hover:shadow-lg hover:-translate-y-0.5 transition-all"
+                  className="group flex flex-col bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-100 dark:border-zinc-800 overflow-hidden hover:shadow-lg hover:-translate-y-0.5 transition-all"
                 >
+                  <ArticleImage slug={rel.slug} className="h-32" />
+                  <div className="p-6 flex flex-col flex-1">
                   <span className="inline-block self-start text-xs font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950 rounded-full px-2.5 py-0.5 mb-3">
                     {rel.category}
                   </span>
@@ -287,6 +299,7 @@ export default async function ArticlePage({ params }: Props) {
                     {rel.excerpt}
                   </p>
                   <span className="text-xs text-zinc-400 mt-4">{rel.readingTime} min read</span>
+                  </div>
                 </Link>
               ))}
             </div>
