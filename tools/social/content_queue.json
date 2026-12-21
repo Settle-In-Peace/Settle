@@ -207,106 +207,127 @@
   {
     "date": "2026-12-21",
     "text": "All three bureaus give you free reports at annualcreditreport.com \u2014 the federally authorized source.\n\nThe quiet week before New Year's is a good time to look. Import yours and we flag negative items, inquiries, and per-bureau differences.",
-    "link": "https://settleinpeace.com/report-import"
+    "link": "https://settleinpeace.com/report-import",
+    "approved": false
   },
   {
     "date": "2026-12-22",
     "link": "https://settleinpeace.com/report-import",
-    "text": "The week between Christmas and New Year's is the quietest week in collections \u2014 which makes it the best week to pull your reports and actually read them.\n\nannualcreditreport.com is the free, federally authorized source. Import yours and we flag negative items, inquiries, and per-bureau differences."
+    "text": "The week between Christmas and New Year's is the quietest week in collections \u2014 which makes it the best week to pull your reports and actually read them.\n\nannualcreditreport.com is the free, federally authorized source. Import yours and we flag negative items, inquiries, and per-bureau differences.",
+    "approved": false
   },
   {
     "date": "2026-12-23",
     "link": "https://settleinpeace.com/learn",
-    "text": "Business credit starts with a file, not a card.\n\nA D-U-N-S number is free from Dun & Bradstreet \u2014 it's how your business credit file comes into existence at all. No file, no score, no matter how long you've been operating."
+    "text": "Business credit starts with a file, not a card.\n\nA D-U-N-S number is free from Dun & Bradstreet \u2014 it's how your business credit file comes into existence at all. No file, no score, no matter how long you've been operating.",
+    "approved": false
   },
   {
     "date": "2026-12-25",
     "link": "https://settleinpeace.com",
-    "text": "No tips today. Whatever the letters in your mailbox say, they keep until Monday.\n\nMerry Christmas \u2014 protect your peace first. We'll be here when you're ready to deal with the paperwork."
+    "text": "No tips today. Whatever the letters in your mailbox say, they keep until Monday.\n\nMerry Christmas \u2014 protect your peace first. We'll be here when you're ready to deal with the paperwork.",
+    "approved": false
   },
   {
     "date": "2026-12-27",
     "link": "https://settleinpeace.com/learn",
-    "text": "The first rung of business credit isn't a loan \u2014 it's net-30 vendor accounts.\n\nOffice supplies, shipping, packaging vendors that invoice you with 30-day terms and report your payments to the business bureaus. They approve thin files because the exposure is small. Pay early, every time."
+    "text": "The first rung of business credit isn't a loan \u2014 it's net-30 vendor accounts.\n\nOffice supplies, shipping, packaging vendors that invoice you with 30-day terms and report your payments to the business bureaus. They approve thin files because the exposure is small. Pay early, every time.",
+    "approved": false
   },
   {
     "date": "2026-12-28",
     "link": "https://settleinpeace.com/learn",
-    "text": "A debt collector who can't verify the debt can't keep collecting it. That's not a loophole \u2014 it's the written design of the FDCPA.\n\nThe validation request has a clock: within 30 days of their first written notice, in writing. After that window they can still try, but verification rights weaken."
+    "text": "A debt collector who can't verify the debt can't keep collecting it. That's not a loophole \u2014 it's the written design of the FDCPA.\n\nThe validation request has a clock: within 30 days of their first written notice, in writing. After that window they can still try, but verification rights weaken.",
+    "approved": false
   },
   {
     "date": "2026-12-30",
     "link": "https://settleinpeace.com/learn",
-    "text": "D&B's PAYDEX runs 1 to 100 \u2014 and 80 just means \"on time.\" Paying invoices early is what pushes you above 80.\n\nIf you're building business credit, \"on time\" is the floor, not the goal."
+    "text": "D&B's PAYDEX runs 1 to 100 \u2014 and 80 just means \"on time.\" Paying invoices early is what pushes you above 80.\n\nIf you're building business credit, \"on time\" is the floor, not the goal.",
+    "approved": false
   },
   {
     "date": "2027-01-01",
     "link": "https://settleinpeace.com",
-    "text": "New year's resolution worth keeping: open every envelope this year, even the ugly ones.\n\nMost debt damage doesn't come from the debt \u2014 it comes from deadlines missed inside unopened mail. Default judgments happen to people who never respond. Happy New Year."
+    "text": "New year's resolution worth keeping: open every envelope this year, even the ugly ones.\n\nMost debt damage doesn't come from the debt \u2014 it comes from deadlines missed inside unopened mail. Default judgments happen to people who never respond. Happy New Year.",
+    "approved": false
   },
   {
     "date": "2027-01-03",
     "link": "https://settleinpeace.com/learn",
-    "text": "The order of operations for business credit:\n\n1. Entity + EIN\n2. Business bank account\n3. D-U-N-S number\n4. Net-30 vendors that report\n5. Then revolving credit\n\nSkip steps and the applications land as denials \u2014 each one a wasted inquiry."
+    "text": "The order of operations for business credit:\n\n1. Entity + EIN\n2. Business bank account\n3. D-U-N-S number\n4. Net-30 vendors that report\n5. Then revolving credit\n\nSkip steps and the applications land as denials \u2014 each one a wasted inquiry.",
+    "approved": false
   },
   {
     "date": "2027-01-05",
     "link": "https://settleinpeace.com/learn",
-    "text": "\"Pay for delete\" is not in any statute \u2014 it's a negotiation. Some collectors honor it, many won't put it in writing, and the bureaus discourage it.\n\nWhat IS written down: your right to accurate reporting. An item that's wrong in any verifiable detail is disputable, no negotiation required."
+    "text": "\"Pay for delete\" is not in any statute \u2014 it's a negotiation. Some collectors honor it, many won't put it in writing, and the bureaus discourage it.\n\nWhat IS written down: your right to accurate reporting. An item that's wrong in any verifiable detail is disputable, no negotiation required.",
+    "approved": false
   },
   {
     "date": "2027-01-06",
     "link": "https://settleinpeace.com/learn",
-    "text": "Hard truth about business credit cards: most still require a personal guarantee.\n\nThat means the \"separation\" between business and personal credit is thinner than the marketing suggests \u2014 a business card maxed out in a bad month can follow you home. Build the file so you need the guarantee less, not so you can ignore it."
+    "text": "Hard truth about business credit cards: most still require a personal guarantee.\n\nThat means the \"separation\" between business and personal credit is thinner than the marketing suggests \u2014 a business card maxed out in a bad month can follow you home. Build the file so you need the guarantee less, not so you can ignore it.",
+    "approved": false
   },
   {
     "date": "2027-01-08",
     "link": "https://settleinpeace.com/report-import",
-    "text": "One in five credit reports carries an error material enough to matter \u2014 that's the FTC's own study, not our marketing.\n\nWhen did you last actually read yours? Free import, and we flag what's disputable."
+    "text": "One in five credit reports carries an error material enough to matter \u2014 that's the FTC's own study, not our marketing.\n\nWhen did you last actually read yours? Free import, and we flag what's disputable.",
+    "approved": false
   },
   {
     "date": "2027-01-10",
     "link": "https://settleinpeace.com/learn",
-    "text": "Utilization math doesn't care which credit it is. Revolving business credit over ~30% utilization drags the profile the same way it does on personal.\n\nSpread the spend across the reporting period or pay down before the statement closes \u2014 same lever, same effect."
+    "text": "Utilization math doesn't care which credit it is. Revolving business credit over ~30% utilization drags the profile the same way it does on personal.\n\nSpread the spend across the reporting period or pay down before the statement closes \u2014 same lever, same effect.",
+    "approved": false
   },
   {
     "date": "2027-01-13",
     "link": "https://settleinpeace.com/learn",
-    "text": "D&B isn't the only business bureau. The SBFE (Small Business Financial Exchange) collects payment data from lenders \u2014 and Equifax/Experian both run business files too.\n\nA vendor that \"reports\" is only useful if you know where it reports. Ask before you open the account."
+    "text": "D&B isn't the only business bureau. The SBFE (Small Business Financial Exchange) collects payment data from lenders \u2014 and Equifax/Experian both run business files too.\n\nA vendor that \"reports\" is only useful if you know where it reports. Ask before you open the account.",
+    "approved": false
   },
   {
     "date": "2027-01-15",
     "link": "https://settleinpeace.com/learn",
-    "text": "Settling a collection for less doesn't erase it \u2014 but a \"settled\" or \"paid\" status reads far better to a future lender than an open, aging collection.\n\nThe order matters: validate first, dispute what's wrong, negotiate what's right."
+    "text": "Settling a collection for less doesn't erase it \u2014 but a \"settled\" or \"paid\" status reads far better to a future lender than an open, aging collection.\n\nThe order matters: validate first, dispute what's wrong, negotiate what's right.",
+    "approved": false
   },
   {
     "date": "2027-01-17",
     "link": "https://settleinpeace.com",
-    "text": "When personally-guaranteed business debt goes bad, it doesn't stay a business problem \u2014 it lands on your personal report like any other debt.\n\nIf you're already there: collections, charge-offs, and personally-guaranteed business balances are exactly what a written dispute-and-negotiation process is for. That's the work we do."
+    "text": "When personally-guaranteed business debt goes bad, it doesn't stay a business problem \u2014 it lands on your personal report like any other debt.\n\nIf you're already there: collections, charge-offs, and personally-guaranteed business balances are exactly what a written dispute-and-negotiation process is for. That's the work we do.",
+    "approved": false
   },
   {
     "date": "2027-01-20",
     "link": "https://settleinpeace.com/learn",
-    "text": "\"No-PG\" business cards exist, but they're the end of the build, not the start. They want to see the file you built with the boring stuff \u2014 vendors, bank history, clean payment months.\n\nSix months of unglamorous net-30s is the price of admission."
+    "text": "\"No-PG\" business cards exist, but they're the end of the build, not the start. They want to see the file you built with the boring stuff \u2014 vendors, bank history, clean payment months.\n\nSix months of unglamorous net-30s is the price of admission.",
+    "approved": false
   },
   {
     "date": "2027-01-22",
     "link": "https://settleinpeace.com/learn",
-    "text": "The statute of limitations on debt is a defense in court \u2014 not an eraser. The debt can still be collected on and reported even after the window to sue closes.\n\nKnow your state's window, but don't confuse \"they can't sue\" with \"it disappears.\""
+    "text": "The statute of limitations on debt is a defense in court \u2014 not an eraser. The debt can still be collected on and reported even after the window to sue closes.\n\nKnow your state's window, but don't confuse \"they can't sue\" with \"it disappears.\"",
+    "approved": false
   },
   {
     "date": "2027-01-24",
     "link": "https://settleinpeace.com/learn",
-    "text": "Business credit builds slower than the internet promises and faster than most owners bother to find out.\n\nThe compounding asset is boring: a handful of reporting accounts, zero late payments, low utilization. Twelve months of that outperforms every hack."
+    "text": "Business credit builds slower than the internet promises and faster than most owners bother to find out.\n\nThe compounding asset is boring: a handful of reporting accounts, zero late payments, low utilization. Twelve months of that outperforms every hack.",
+    "approved": false
   },
   {
     "date": "2027-01-27",
     "link": "https://settleinpeace.com/learn",
-    "text": "Medical collections changed in recent years: paid medical collections no longer appear on the big-three reports, and small-balance medical collections were removed entirely.\n\nIf an old paid medical collection is still sitting on your report, that's not the rules \u2014 that's an error, and errors are disputable."
+    "text": "Medical collections changed in recent years: paid medical collections no longer appear on the big-three reports, and small-balance medical collections were removed entirely.\n\nIf an old paid medical collection is still sitting on your report, that's not the rules \u2014 that's an error, and errors are disputable.",
+    "approved": false
   },
   {
     "date": "2027-01-30",
     "link": "https://settleinpeace.com/report-import",
-    "text": "End of month audit, five minutes: pull one bureau, count the negative items, compare to what you thought was there.\n\nMost people find at least one surprise. Import it and we do the flagging for you."
+    "text": "End of month audit, five minutes: pull one bureau, count the negative items, compare to what you thought was there.\n\nMost people find at least one surprise. Import it and we do the flagging for you.",
+    "approved": false
   }
 ]
