@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { JwtModule } from '@nestjs/jwt';
 import { AdminController } from './admin.controller';
 import { AdminCrmController } from './admin-crm.controller';
 import { AdminService } from './admin.service';
@@ -16,6 +17,7 @@ import { ProvidersModule } from '../providers/providers.module';
 
 @Module({
   imports: [
+    JwtModule.register({}),
     TypeOrmModule.forFeature([Provider, Lead, Match, User, NurtureSequence, CreditMonitorEnrollment]),
     EmailModule,
     MatchingModule,

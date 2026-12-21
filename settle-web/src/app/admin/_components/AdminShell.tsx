@@ -24,6 +24,7 @@ const NAV = [
       { href: '/admin/funding', label: 'Funding', icon: 'M12 6v12m-7-7h14M7 8h10M7 16h10' },
       { href: '/admin/sales', label: 'Sales CRM', icon: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6' },
       { href: '/admin/sales-agents', label: 'Sales Team', icon: 'M8 10a3 3 0 100-6 3 3 0 000 6zM16 11a3 3 0 100-6M2 20c0-3.5 3-5 6-5s6 1.5 6 5M14 15c3.5 0 8 1.5 8 5' },
+      { href: '/admin/users', label: 'User Support', icon: 'M9 12l2 2 4-4M12 3a9 9 0 100 18 9 9 0 000-18z' },
     ],
   },
   {

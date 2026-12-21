@@ -5,6 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { JwtService } from '@nestjs/jwt';
 import { Repository, FindManyOptions, In, IsNull, Not } from 'typeorm';
 import { Provider } from '../entities/provider.entity';
 import { Lead } from '../entities/lead.entity';
@@ -38,6 +39,7 @@ export class AdminService {
     private emailService: EmailService,
     private matchingService: MatchingService,
     private providersService: ProvidersService,
+    private jwtService: JwtService,
   ) {}
 
   /** List all providers regardless of status. */
@@ -239,6 +241,87 @@ export class AdminService {
   // --- sales agents ---
 
   /** List users, optionally filtered by role. */
+
+  /**
+   * Mint a short-lived support-impersonation token so an admin can view a
+   * user's account exactly as the user sees it. Security properties:
+   *  - 30-minute expiry, no refresh path (no sid claim -> no session row)
+   *  - amr: ['impersonation'] — fails MfaGuard, so passkey-gated credit-bureau
+   *    surfaces stay closed even inside an impersonated session
+   *  - every mint is audit-logged (admin_impersonation_logs)
+   *  - admin accounts cannot be impersonated
+   */
+  async impersonateUser(
+    adminUserId: string,
+    targetUserId: string,
+    reqInfo?: { ipAddress?: string; userAgent?: string },
+  ) {
+    const target = await this.usersRepository.findOne({ where: { id: targetUserId } });
+    if (!target) throw new NotFoundException('User not found');
+    if (target.role === 'admin') {
+      throw new BadRequestException('Admin accounts cannot be impersonated');
+    }
+    if ((target as any).deletedAt) {
+      throw new BadRequestException('Deleted accounts cannot be impersonated');
+    }
+
+    const payload = {
+      sub: target.id,
+      email: target.email,
+      role: target.role || 'customer',
+      firstName: target.firstName,
+      lastName: target.lastName,
+      phone: target.phone,
+      amr: ['impersonation'],
+      impersonatedBy: adminUserId,
+    };
+    const accessToken = this.jwtService.sign(payload, {
+      expiresIn: '30m',
+      secret: process.env.JWT_SECRET,
+      algorithm: 'HS256',
+    });
+
+    await this.usersRepository.query(
+      `INSERT INTO "admin_impersonation_logs" ("admin_user_id", "target_user_id", "ip_address", "user_agent")
+       VALUES ($1, $2, $3, $4)`,
+      [
+        adminUserId,
+        target.id,
+        (reqInfo?.ipAddress || '').slice(0, 64) || null,
+        (reqInfo?.userAgent || '').slice(0, 512) || null,
+      ],
+    );
+    this.logger.log(`Admin ${adminUserId} impersonated user ${target.id} (support view-as)`);
+
+    return {
+      accessToken,
+      expiresInMinutes: 30,
+      user: {
+        id: target.id,
+        email: target.email,
+        firstName: target.firstName,
+        lastName: target.lastName,
+        role: target.role,
+      },
+    };
+  }
+
+  /** List users for the support picker — includes role so admins can't be offered. */
+  async searchUsers(query?: string, role?: string) {
+    const qb = this.usersRepository.createQueryBuilder('u')
+      .select(['u.id', 'u.email', 'u.firstName', 'u.lastName', 'u.phone', 'u.role', 'u.createdAt'])
+      .orderBy('u.createdAt', 'DESC')
+      .take(50);
+    if (role) qb.andWhere('u.role = :role', { role });
+    if (query) {
+      qb.andWhere(
+        '(LOWER(u.email) LIKE :q OR LOWER(u.firstName) LIKE :q OR LOWER(u.lastName) LIKE :q)',
+        { q: `%${query.toLowerCase()}%` },
+      );
+    }
+    return qb.getMany();
+  }
+
   async getUsers(role?: string) {
     const where: any = {};
     if (role) where.role = role;

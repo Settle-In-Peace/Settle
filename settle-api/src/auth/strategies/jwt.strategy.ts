@@ -72,6 +72,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       lastName: payload.lastName,
       phone: payload.phone,
       emailVerified: user.emailVerified === true,
+      impersonatedBy: payload.impersonatedBy,
     };
   }
 }

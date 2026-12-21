@@ -8,6 +8,7 @@ import {
   Param,
   Query,
   UseGuards,
+  Req,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AdminGuard } from './admin.guard';
@@ -125,6 +126,25 @@ export class AdminController {
   @Get('users')
   async getUsers(@Query('role') role?: string) {
     return this.adminService.getUsers(role);
+  }
+
+  /** Search users for the support picker (email/name substring, max 50). */
+  @Get('users/search')
+  async searchUsers(@Query('q') q?: string, @Query('role') role?: string) {
+    return this.adminService.searchUsers(q, role);
+  }
+
+  /**
+   * Mint a 30-minute support-impersonation token — the admin sees the
+   * account exactly as the user does. Audit-logged; amr is ['impersonation']
+   * so MFA-gated credit-data surfaces stay closed. Admin accounts refused.
+   */
+  @Post('users/:id/impersonate')
+  async impersonateUser(@Param('id') id: string, @Req() req: any) {
+    return this.adminService.impersonateUser(req.user.sub || req.user.id, id, {
+      ipAddress: req.ip,
+      userAgent: req.headers?.['user-agent'],
+    });
   }
 
   /** Create a user (admin, sales, provider, customer). */
