@@ -94,9 +94,10 @@ case "$JOB" in
     # social-daily job queues it for Buffer the following morning.
     OUT="$(node tools/content/generate-article.mjs 2>&1)"; echo "$OUT" >>"$LOG"
     if echo "$OUT" | grep -q "Appended"; then
+      IMGOUT="$(node tools/content/generate-article-images.mjs 2>&1)"; echo "$IMGOUT" >>"$LOG"
       git config user.name "settle-social-bot"
       git config user.email "bot@settleinpeace.com"
-      git add settle-web/src/content/articles.ts
+      git add settle-web/src/content/articles.ts settle-web/public/learn
       git commit -qm "content(cron): AI article [skip ci]" && git push -q origin main >>"$LOG" 2>&1
       if [ -f .env.cloudflare ]; then
         set -a && . ./.env.cloudflare && set +a
