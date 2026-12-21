@@ -477,6 +477,15 @@ ack flag 4b1a777a9c7e
 | devin-opsbox-failover | 2026-11-02 — opsbox 192.168.12.142 physically DOWN. API failover LIVE: local API + cloudflared quick tunnel + Worker relay route (bypasses dead CF tunnels). prime :4010→api.primetransit.com, dexana :4015→api.dexanaswap.com (crons ON — DCA scheduler), favestate :4026→api.favestate.com, settle :4025→api.settleinpeace.com, notyced :4005→api.notyced.com. Reid :4035 local+tunnel live but reidpremierfarms.com zone is on an inaccessible CF account — api.reidpremierfarms.com STILL DOWN (needs zone token or box). STILL DOWN: prime-voice :4020, ops.primetransit.com :4646, PM2, GH runners, ollama. KILL local instances when box returns (esp. dexana — duplicate cron risk). |
 - 2026-11-02 | STORE IDENTITY — mobile developer name = "Reid Technology" (DBA of Reid Family Estates, LLC). Use on Play Console developer profile, App Store Connect seller name, and all store listings — not Settle In Peace, Inc.
 
+
+## 2026-12-21 — Admin support impersonation ("view as user") shipped (session: devin-cli)
+
+- Owner directive: admin must be able to view a user's account to help when stuck. Built full-stack.
+- API: `POST /admin/users/:id/impersonate` — 30-min token, amr ['impersonation'] (MfaGuard blocks credit-bureau surfaces even inside impersonation), no sid (no refresh), audit table `admin_impersonation_logs` (migration 094, applied on prod). Admin targets refused (400), non-admin callers 403. `GET /admin/users/search` picker endpoint.
+- Web: `/admin/users` picker (nav: Workspace → User Support), `/auth/impersonate` hash interstitial (backs up admin session once), amber banner across `/dashboard` while impersonating with one-click exit restoring the admin session.
+- Verified E2E on production: mint 201, correct claims/ttl, audit row VERIFIED, impersonated token authenticates as target via JWT strategy.
+- Legal pass: internal support tooling, audit-logged; credit-data surfaces stay MFA-closed. Privacy note: support access is standard staff-access disclosure — no regulated-data exposure added.
+
 ## 2026-11-03 — SI transformation
 - Owner directive: all apps powered by **SI (Super Intelligence)**. SI Agents = the branded upgrade of AI agents.
 - Relabel user-facing AI→SI where natural (assistant names, feature labels, marketing); code identifiers/endpoints/env vars stay `ai-*` (brand layer only).
