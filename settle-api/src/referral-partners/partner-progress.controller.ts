@@ -1,8 +1,7 @@
-import { Controller, ForbiddenException, Get, Post, Query, Request, UseGuards } from '@nestjs/common';
+import { Controller, ForbiddenException, Get, Query, Request, UseGuards } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { StripeService } from '../stripe/stripe.service';
 import { ReferralPartnersService } from './referral-partners.service';
 import { PartnerSubscription } from './entities/partner-subscription.entity';
 
@@ -19,7 +18,6 @@ import { PartnerSubscription } from './entities/partner-subscription.entity';
 export class PartnerProgressController {
   constructor(
     private readonly service: ReferralPartnersService,
-    private readonly stripeService: StripeService,
     @InjectRepository(PartnerSubscription)
     private readonly partnerSubRepo: Repository<PartnerSubscription>,
   ) {}
@@ -31,22 +29,6 @@ export class PartnerProgressController {
       // paywall instead of a generic failure.
       throw new ForbiddenException('partner_subscription_required');
     }
-  }
-
-  @Get('me/subscription')
-  async subscription(@Request() req) {
-    const sub = await this.partnerSubRepo.findOne({ where: { userId: req.user.sub } });
-    return {
-      status: sub?.status || 'none',
-      active: !!sub && ['active', 'trialing'].includes(sub.status),
-      currentPeriodEnd: sub?.currentPeriodEnd || null,
-    };
-  }
-
-  @Post('me/subscribe')
-  async subscribe(@Request() req) {
-    const session = await this.stripeService.createPartnerSubscriptionCheckoutSession(req.user);
-    return { checkoutUrl: session.url };
   }
 
   @Get('me/referrals')

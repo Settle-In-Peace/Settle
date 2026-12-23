@@ -13,10 +13,9 @@ import { User } from '../entities/user.entity';
 import { ConsumerReferralCode } from '../consumer-referrals/entities/consumer-referral-code.entity';
 import { ConsumerReferral } from '../consumer-referrals/entities/consumer-referral.entity';
 import { PartnerSubscription } from './entities/partner-subscription.entity';
-import { StripeModule } from '../stripe/stripe.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ReferralPartner, Referral, ReferralMilestone, SalesRep, RepCommission, User, ConsumerReferralCode, ConsumerReferral, PartnerSubscription]), EmailModule, StripeModule],
+  imports: [TypeOrmModule.forFeature([ReferralPartner, Referral, ReferralMilestone, SalesRep, RepCommission, User, ConsumerReferralCode, ConsumerReferral, PartnerSubscription]), EmailModule],
   providers: [ReferralPartnersService],
   controllers: [ReferralPartnersController, PartnerProgressController],
   exports: [ReferralPartnersService],

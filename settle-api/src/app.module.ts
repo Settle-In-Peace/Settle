@@ -69,6 +69,7 @@ import { DebtsModule } from './debts/debts.module';
 import { ReliefPathsModule } from './relief-paths/relief-paths.module';
 import { ReportImportModule } from './report-import/report-import.module';
 import { ReferralPartnersModule } from './referral-partners/referral-partners.module';
+import { PartnerBillingModule } from './partner-billing/partner-billing.module';
 import { ProvidersModule } from './providers/providers.module';
 import { LeadsModule } from './leads/leads.module';
 import { StripeModule } from './stripe/stripe.module';
@@ -324,6 +325,7 @@ import { getClientIp } from './utils/client-ip';
     DisputeProModule,
     CorrespondenceModule,
     ReferralPartnersModule,
+    PartnerBillingModule,
     ConsumerReferralsModule,
     ProvidersModule,
     LeadsModule,
