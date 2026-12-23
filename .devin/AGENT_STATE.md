@@ -25,6 +25,8 @@ Daily ritual: **round table 8:00 AM PT** — new ideas get ranked into P1–P3 t
 
 > **OWNER DIRECTIVE 2026-11-19 — AUTONOMOUS MODE, MONETIZATION = #1 PRIORITY.** Agents implement revenue work without waiting for owner steps; escalate ONLY critical decisions (fees, contract signatures, sends under owner's name, destructive ops). Owner defers to agent suggestions. See /Volumes/Os_Sites/REVENUE_LEVERS.md for this project's ranked levers.
 
+- 2026-12-23 | devin-partner-paywall | **ACTIVE** — partner subscription paywall build: Stripe flat-rate checkout + webhook-driven subscription status + gate on partner progress endpoints. Price is env-only (PARTNER_SUB_PRICE_ID), no hardcoded amounts. | `settle-api/src/referral-partners/`, `settle-web/app/partners/` |
+
 ## Active
 - 2026-12-20 | devin-growth-settle-queue | **DONE — commit pending push.** exec-growth Run 10: queue refill Dec 22-26 (5 posts) staged in `tools/social/content_queue.json` (59 entries, runway through Dec 26); rotation (a) objection-handling one-pager staged at `.devin/drafts/2026-12-20-objection-handling.md` (6 consumer + 1 provider objection, first for this brand). Angles from research 12-19 TSR enforcement + Dec-18 bizcredit lane; eligibility-checker/compare first-ever queue links. Legal: no income/score guarantees, TSR phrased as education, real $12.99/$8.99 + $1/$29.90 only, company identity. NEEDS_HUMAN filed for publish + one-pager approval. Foreign WIP (debts DTO/entity, mobile screens, sp-avatar deletion, send-log, untracked build dirs) left untouched — pathspec-limited commit. | `tools/social/content_queue.json`, `.devin/drafts/2026-12-20-objection-handling.md`, `.devin/{AGENT_STATE,NEEDS_HUMAN}.md` |
 

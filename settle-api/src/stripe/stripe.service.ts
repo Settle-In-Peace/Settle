@@ -10,6 +10,7 @@ import { User } from '../entities/user.entity';
 import { CoachingSubscription } from '../entities/coaching-subscription.entity';
 import { SmsAlertSubscription } from '../sms-alerts/entities/sms-alert-subscription.entity';
 import { DisputeProSubscription } from '../dispute-pro/entities/dispute-pro-subscription.entity';
+import { PartnerSubscription } from '../referral-partners/entities/partner-subscription.entity';
 import { Org } from '../seats/org.entity';
 import { SeatPlan } from '../seats/seat-plan.entity';
 import { EmailService } from '../email/email.service';
@@ -88,6 +89,8 @@ export class StripeService {
     private smsAlertSubscriptionsRepository: Repository<SmsAlertSubscription>,
     @InjectRepository(DisputeProSubscription)
     private disputeProSubscriptionsRepository: Repository<DisputeProSubscription>,
+    @InjectRepository(PartnerSubscription)
+    private partnerSubscriptionsRepository: Repository<PartnerSubscription>,
     @InjectRepository(Org)
     private orgsRepository: Repository<Org>,
     private closeFlow: CloseFlowService,
@@ -444,6 +447,45 @@ export class StripeService {
       },
       success_url: `${frontendUrl}/dashboard/disputes?dispute_pro=success&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${frontendUrl}/dashboard/disputes?dispute_pro=cancelled`,
+    });
+  }
+
+  /**
+   * Partner visibility subscription — flat monthly software subscription
+   * unlocking the boomerang-pipeline dashboard. LEGAL INVARIANT: the price
+   * never varies with referral counts or consumer outcomes (flat-rate only,
+   * CROA/TSR posture). Amount lives in Stripe price PARTNER_SUB_PRICE_ID —
+   * no hardcoded amounts here.
+   */
+  async createPartnerSubscriptionCheckoutSession(user: User): Promise<Stripe.Checkout.Session> {
+    const priceId = this.configService.get<string>('PARTNER_SUB_PRICE_ID');
+    if (!priceId) {
+      throw new BadRequestException(
+        'Stripe price ID not configured for partner subscriptions (env var PARTNER_SUB_PRICE_ID).',
+      );
+    }
+    const userId = user.id;
+    if (!userId) throw new BadRequestException('Authenticated user ID is required');
+    const dbUser = (await this.usersRepository.findOne({ where: { id: userId } })) ?? user;
+    const customerId = await this.ensureUserCustomer(dbUser);
+    const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3025';
+
+    return this.stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      metadata: {
+        type: 'partner_subscription',
+        userId,
+      },
+      subscription_data: {
+        metadata: {
+          type: 'partner_subscription',
+          userId,
+        },
+      },
+      success_url: `${frontendUrl}/partners/dashboard?partner_sub=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${frontendUrl}/partners/dashboard?partner_sub=cancelled`,
     });
   }
 
@@ -928,6 +970,22 @@ export class StripeService {
         break;
       }
 
+      case 'partner_subscription': {
+        const userId = session.metadata?.userId;
+        const subscriptionId = typeof session.subscription === 'string' ? session.subscription : undefined;
+        if (!userId || !subscriptionId) {
+          this.logger.warn(`partner_subscription checkout missing metadata: ${JSON.stringify(session.metadata)}`);
+          break;
+        }
+        const subscription = await this.stripe.subscriptions.retrieve(subscriptionId) as Stripe.Subscription;
+        await this.upsertPartnerSubscription(userId, subscriptionId, subscription.status, new Date());
+        if (typeof session.customer === 'string') {
+          await this.usersRepository.update(userId, { stripeCustomerId: session.customer });
+        }
+        this.logger.log(`User ${userId} subscribed to partner visibility`);
+        break;
+      }
+
       default:
         this.logger.warn(`checkout.session.completed with unknown/missing type: ${JSON.stringify(session.metadata)}`);
     }
@@ -1031,6 +1089,14 @@ export class StripeService {
       return;
     }
 
+    if (type === 'partner_subscription') {
+      const userId = subscription.metadata?.userId;
+      if (!userId) return;
+      await this.upsertPartnerSubscription(userId, subscription.id, subscription.status);
+      this.logger.log(`User ${userId} partner subscription updated: ${subscription.status}`);
+      return;
+    }
+
     this.logger.log(`subscription.updated with no recognized type metadata: ${subscription.id}`);
   }
 
@@ -1042,6 +1108,14 @@ export class StripeService {
       if (!userId) return;
       await this.upsertDisputeProSubscription(userId, subscription.id, 'canceled', undefined, new Date());
       this.logger.log(`User ${userId} Dispute Pro subscription canceled`);
+      return;
+    }
+
+    if (type === 'partner_subscription') {
+      const userId = subscription.metadata?.userId;
+      if (!userId) return;
+      await this.upsertPartnerSubscription(userId, subscription.id, 'canceled', undefined, new Date());
+      this.logger.log(`User ${userId} partner subscription canceled`);
       return;
     }
 
@@ -1279,6 +1353,28 @@ export class StripeService {
     if (subscribedAt && !row.subscribedAt) row.subscribedAt = subscribedAt;
     if (canceledAt) row.canceledAt = canceledAt;
     await this.disputeProSubscriptionsRepository.save(row);
+  }
+
+  private async upsertPartnerSubscription(
+    userId: string,
+    stripeSubscriptionId: string,
+    status: string,
+    subscribedAt?: Date,
+    canceledAt?: Date,
+  ): Promise<void> {
+    let row = await this.partnerSubscriptionsRepository.findOne({
+      where: { stripeSubscriptionId },
+    });
+    if (!row) {
+      row = await this.partnerSubscriptionsRepository.findOne({ where: { userId } });
+    }
+    row = row || this.partnerSubscriptionsRepository.create({ userId });
+    row.userId = userId;
+    row.stripeSubscriptionId = stripeSubscriptionId;
+    row.status = status;
+    if (subscribedAt && !row.subscribedAt) row.subscribedAt = subscribedAt;
+    if (canceledAt) row.canceledAt = canceledAt;
+    await this.partnerSubscriptionsRepository.save(row);
   }
 
   private async upsertCoachingSubscription(
