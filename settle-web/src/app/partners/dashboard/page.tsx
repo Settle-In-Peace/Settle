@@ -103,34 +103,76 @@ export default function PartnerDashboardPage() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [subActive, setSubActive] = useState<boolean | null>(null);
+  const [subscribing, setSubscribing] = useState(false);
+  const [subNotice, setSubNotice] = useState('');
 
   useEffect(() => {
     const t = getToken();
     setToken(t);
     if (!t) { setLoading(false); return; }
     const headers = { Authorization: `Bearer ${t}` };
-    Promise.all([
-      fetch(`${API_URL}/partners/me/referrals`, { headers }).then(async (res) => {
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'No partner profile on this account yet');
-        return res.json() as Promise<ReferralsResponse>;
-      }),
-      fetch(`${API_URL}/partners/me/stats`, { headers }).then(async (res) => {
-        if (!res.ok) throw new Error('Could not load partner stats');
-        return res.json() as Promise<Stats>;
-      }),
-      fetch(`${API_URL}/partners/me/alerts?days=30`, { headers }).then(async (res) => {
-        if (!res.ok) throw new Error('Could not load re-engage alerts');
-        return res.json() as Promise<{ alerts: Alert[] }>;
-      }),
-    ])
-      .then(([referralsResponse, statsResponse, alertsResponse]) => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('partner_sub') === 'success') setSubNotice('Subscription active — your pipeline is unlocked.');
+      if (params.get('partner_sub') === 'cancelled') setSubNotice('Checkout cancelled — nothing was charged.');
+    }
+    // Referral link + identity load for everyone; pipeline visibility is
+    // gated behind the flat-rate subscription.
+    fetch(`${API_URL}/partners/me/subscription`, { headers })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Could not load subscription status');
+        return res.json() as Promise<{ active: boolean }>;
+      })
+      .then(async (sub) => {
+        setSubActive(sub.active);
+        const referralsResponse = await fetch(`${API_URL}/partners/me/referrals?peek=1`, { headers }).then(async (res) => {
+          // The referrals endpoint is subscription-gated; the partner identity
+          // (referral link) still needs to render for unsubscribed partners,
+          // so fall back to the profile endpoint for the link.
+          if (res.ok) return res.json() as Promise<ReferralsResponse>;
+          const prof = await fetch(`${API_URL}/partners/me`, { headers });
+          if (!prof.ok) throw new Error((await prof.json().catch(() => ({}))).message || 'No partner profile on this account yet');
+          const p = await prof.json();
+          return { partner: p, referrals: [] } as ReferralsResponse;
+        });
         setReferralData(referralsResponse);
+        if (!sub.active) return;
+        const [statsResponse, alertsResponse] = await Promise.all([
+          fetch(`${API_URL}/partners/me/stats`, { headers }).then(async (res) => {
+            if (!res.ok) throw new Error('Could not load partner stats');
+            return res.json() as Promise<Stats>;
+          }),
+          fetch(`${API_URL}/partners/me/alerts?days=30`, { headers }).then(async (res) => {
+            if (!res.ok) throw new Error('Could not load re-engage alerts');
+            return res.json() as Promise<{ alerts: Alert[] }>;
+          }),
+        ]);
         setStats(statsResponse);
         setAlerts(alertsResponse.alerts || []);
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleSubscribe = async () => {
+    if (!token || subscribing) return;
+    setSubscribing(true);
+    try {
+      const res = await fetch(`${API_URL}/partners/me/subscribe`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.checkoutUrl) {
+        throw new Error(body.message || 'Could not start checkout');
+      }
+      window.location.href = body.checkoutUrl;
+    } catch (e) {
+      setSubNotice(e instanceof Error ? e.message : 'Could not start checkout');
+      setSubscribing(false);
+    }
+  };
 
   const handleCopyLink = async () => {
     if (!referralData) return;
@@ -162,6 +204,9 @@ export default function PartnerDashboardPage() {
           <Link href="/partners" className="text-sm text-emerald-300 underline underline-offset-4">Program details</Link>
         </div>
 
+        {subNotice && (
+          <div className="mt-6 rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-4 text-sm text-emerald-200">{subNotice}</div>
+        )}
         {loading && <p className="mt-6 text-slate-400">Loading…</p>}
         {error && (
           <div className="mt-6 rounded-xl border border-slate-800 bg-slate-900/60 p-6">
@@ -170,7 +215,7 @@ export default function PartnerDashboardPage() {
           </div>
         )}
 
-        {referralData && stats && (
+        {referralData && (
           <>
             <div className="mt-8 rounded-xl border border-emerald-800/60 bg-emerald-950/30 p-6">
               <p className="text-sm text-slate-400">{referralData.partner.businessName} — your referral link</p>
@@ -195,6 +240,28 @@ export default function PartnerDashboardPage() {
               </p>
             </div>
 
+            {subActive === false && (
+              <div className="mt-8 rounded-xl border border-amber-700/60 bg-amber-950/30 p-8 text-center">
+                <h2 className="text-2xl font-bold text-slate-100">See how your referrals are doing</h2>
+                <p className="mx-auto mt-3 max-w-xl text-slate-300">
+                  Your link is live — share it now. When you subscribe, this dashboard shows every consented customer's recovery milestones the moment they happen, so you know exactly when to call them back.
+                </p>
+                <p className="mx-auto mt-2 max-w-xl text-sm text-slate-400">
+                  Flat monthly subscription. Cancel anytime. Never per referral.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleSubscribe}
+                  disabled={subscribing}
+                  className="mt-6 rounded-lg bg-emerald-500 px-8 py-3 font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:opacity-60"
+                >
+                  {subscribing ? 'Opening checkout…' : 'Subscribe and unlock'}
+                </button>
+              </div>
+            )}
+
+            {subActive === true && stats && (
+            <>
             <div className="mt-6 grid grid-cols-2 gap-4 text-center lg:grid-cols-5">
               <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
                 <p className="text-3xl font-bold text-slate-100">{stats.totalReferrals}</p>
@@ -288,6 +355,8 @@ export default function PartnerDashboardPage() {
             <p className="mt-8 text-xs text-slate-500">
               You see first names (when provided) and milestone status only for customers who explicitly consented to share progress. You never see credit reports, scores, balances, creditor names, or account details. Milestones are not a promise that credit will improve or that a purchase will qualify.
             </p>
+            </>
+            )}
           </>
         )}
       </div>
