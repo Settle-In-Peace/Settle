@@ -1,0 +1,66 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+**/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+.next/
+dist/
+!settle-web/shared-sdk/dist/
+build/
+*.log
+
+# production
+/build
+
+# misc
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files (can opt-in for committing if needed)
+.env*
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# Self-healing error reports (generated)
+.errors/
+
+# Command-center task attachments (synced, transient — never commit)
+.devin/attachments/
+.devin/OWNER_FLAGS.md
+.devin/OWNER_TASKS.md
+
+# settle-voice rendered TTS files (runtime-generated)
+settle-voice/audio/
+
+# local social-pipeline env cache (contains live tokens - never commit)
+.social-env.cache

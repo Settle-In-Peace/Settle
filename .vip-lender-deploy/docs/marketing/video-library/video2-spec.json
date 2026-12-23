@@ -1,0 +1,18 @@
+{
+  "out": "credit-score-short.mp4",
+  "size": "1080x1920",
+  "fps": 30,
+  "transition": "fade",
+  "transitionDur": 0.35,
+  "grade": true,
+  "scenes": [
+    { "image": "s1.png", "text": "Paid off your card.\nScore dropped.", "sub": "it's math, not a mistake", "duration": 7, "effect": "zoom-in" },
+    { "image": "s2.png", "text": "Your score tracks\nutilization", "sub": "balances vs total credit limits", "duration": 11, "effect": "zoom-out" },
+    { "image": "s3.png", "text": "$2k of $10k = 20%\nClose a card = 40%", "sub": "same debt · double the utilization", "duration": 15, "effect": "zoom-in" },
+    { "image": "s4.png", "text": "All-zero can cost\npoints too", "sub": "models want one small active balance", "duration": 12, "effect": "pan-left" },
+    { "image": "s5.png", "text": "Keep cards open.\nOne tiny balance.", "sub": "even $10 before statement close", "duration": 13, "effect": "zoom-in" },
+    { "image": "s6.png", "text": "settleinpeace.com\n/dashboard/credit", "sub": "free monitoring · not financial advice", "duration": 6.6, "effect": "none" }
+  ],
+  "audio": "vo.wav",
+  "fadeOut": true
+}

@@ -1,0 +1,40 @@
+{
+  "rows": 150,
+  "by_metro": {
+    "FL/jacksonville": 15,
+    "FL/orlando": 18,
+    "FL/tampa": 17,
+    "GA/atlanta": 35,
+    "GA/macon": 15,
+    "TX/dallas": 25,
+    "TX/houston": 25
+  },
+  "emails_on_filing": 150,
+  "officers_on_filing": 150,
+  "power_unit_distribution": {
+    "21-50": 45,
+    "11-20": 60,
+    "5-10": 45
+  },
+  "email_types": {
+    "role-mailbox": 52,
+    "company-domain": 98
+  },
+  "office_signal_rows": 150,
+  "officers_with_second": 66,
+  "wave1_phone_overlap": 0,
+  "sql": "/Volumes/Os_Sites/Settle/.devin/data/carrier-wave2-crm-load.sql",
+  "call_sheet": "/Volumes/Os_Sites/Settle/.devin/drafts/carrier-outreach-wave2.md",
+  "prod_load": {
+    "inserted": 150,
+    "distinct_phones": 150,
+    "FL": 50,
+    "TX": 50,
+    "GA": 50,
+    "vertical": "fleet_manager",
+    "rep": "REID01",
+    "wave1_overlap_in_db": 0,
+    "idempotent_rerun_inserted": 0,
+    "validated": "2026-12-18"
+  }
+}

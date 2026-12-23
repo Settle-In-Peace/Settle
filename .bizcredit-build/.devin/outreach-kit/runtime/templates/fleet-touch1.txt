@@ -1,0 +1,14 @@
+subject: fleet ops at {company}
+
+Hi,
+
+Quick question — who handles fleet operations at {company}? Dispatch/scheduling side.
+
+We built software for fleets your size ({fleet_size} trucks out of {city} if I have the right record) that takes the dispatch chaos and IFTA quarterly paperwork off someone's desk, and I want to make sure it lands in front of the right person.
+
+If that's you — is it worth 10 minutes to see it? If it's someone else, a name is all I need.
+
+{sender_first_name}
+Prime Transit
+{mailing_address}
+Not interested? Reply "no thanks" and you won't hear from us again.

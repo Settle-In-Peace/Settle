@@ -1,0 +1,23 @@
+{
+  "rows": 150,
+  "by_metro": {
+    "FL/jacksonville": 15,
+    "FL/orlando": 18,
+    "FL/tampa": 17,
+    "GA/atlanta": 24,
+    "GA/columbus": 9,
+    "GA/macon": 7,
+    "GA/savannah": 7,
+    "GA/warner-robins": 3,
+    "TX/dallas": 13,
+    "TX/houston": 21,
+    "TX/san-antonio": 16
+  },
+  "evidence_quality": {
+    "dealer-site-via-directory": 89,
+    "directory-listing-only": 47,
+    "direct-site": 14
+  },
+  "sql": "/Volumes/Os_Sites/Settle/.devin/data/bhph-wave1-crm-load.sql",
+  "call_sheet": "/Volumes/Os_Sites/Settle/.devin/drafts/dealer-call-sheet-wave1.md"
+}

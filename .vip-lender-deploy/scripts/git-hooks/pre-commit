@@ -1,0 +1,28 @@
+#!/bin/bash
+
+# Prevent ._* files from being committed
+echo "Checking for macOS metadata files (._*)..."
+
+# Check if any ._ files are staged for commit
+if git diff --cached --name-only | grep -q '^\._'; then
+    echo "❌ ERROR: macOS metadata files (._*) are staged for commit."
+    echo "Please remove them with: npm run clean:mac-files"
+    echo "Or manually remove the specific files."
+    exit 1
+fi
+
+# Also check for any ._ files in the working directory that might be accidentally committed
+if git ls-files --others --exclude-standard | grep -q '^\._'; then
+    echo "⚠️  WARNING: Untracked macOS metadata files (._*) detected."
+    echo "Consider running: npm run clean:mac-files"
+fi
+
+# Auto-clean any ._ files in the working directory before commit
+echo "Auto-cleaning any ._ files in working directory..."
+find . -name '._*' -type f -not -path '*/node_modules/*' -not -path '*/.git/*' -not -path '*/.next/*' -delete 2>/dev/null || true
+
+echo "✅ No macOS metadata files found in commit."
+exit 0
+
+# Self-healing: eslint --fix staged TS files + typecheck (blocks on errors)
+bash scripts/quick-fix.sh

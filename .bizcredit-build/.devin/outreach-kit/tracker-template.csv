@@ -1,0 +1,2 @@
+lead_id,segment,company,contact_name,email,phone,city,state,fleet_or_detail,source_list,status,touch1_sent,touch2_due,touch3_due,touch4_due,last_reply_date,reply_type,competitor_intel,qualified_date,notes
+EXAMPLE,fleet,Example Carriers LLC,OFFICE,dispatch@example.com,555-0100,Houston,TX,22 trucks,carrier-wave-2,new,,,,,,,,,

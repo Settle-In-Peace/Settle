@@ -1,0 +1,84 @@
+{
+ "kicker": "SETTLE IN PEACE",
+ "word1": "Settle",
+ "word2": "In Peace",
+ "url": "settleinpeace.com",
+ "card_bg_top": "0f172a",
+ "card_bg_bottom": "064e3b",
+ "card_accent": "34d399",
+ "default_topic": "debt",
+ "topics": [
+  {
+   "slot": "debt",
+   "keywords": [
+    "debt",
+    "loan",
+    "payoff",
+    "balance",
+    "creditor",
+    "collections"
+   ],
+   "prompt": "stack of bills paperwork on desk moody light photography"
+  },
+  {
+   "slot": "credit",
+   "keywords": [
+    "credit",
+    "score",
+    "report",
+    "bureau",
+    "fico",
+    "dispute"
+   ],
+   "prompt": "credit report documents pen desk photography"
+  },
+  {
+   "slot": "budget",
+   "keywords": [
+    "budget",
+    "saving",
+    "money",
+    "finance",
+    "plan",
+    "emergency"
+   ],
+   "prompt": "calculator budget planning desk warm photography"
+  },
+  {
+   "slot": "relief",
+   "keywords": [
+    "relief",
+    "freedom",
+    "fresh",
+    "peace",
+    "settlement",
+    "program"
+   ],
+   "prompt": "sunrise horizon calm peaceful landscape photography"
+  },
+  {
+   "slot": "money",
+   "keywords": [
+    "money",
+    "cash",
+    "savings",
+    "dollar",
+    "income",
+    "expense"
+   ],
+   "prompt": "cash money flatlay dark photography"
+  },
+  {
+   "slot": "monitor",
+   "keywords": [
+    "monitoring",
+    "alert",
+    "protect",
+    "identity",
+    "theft",
+    "fraud"
+   ],
+   "prompt": "digital security lock dark technology photography"
+  }
+ ]
+}

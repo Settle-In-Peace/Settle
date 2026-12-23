@@ -1,0 +1,32 @@
+{
+  "rows": 150,
+  "by_metro": {
+    "FL/jacksonville": 15,
+    "FL/orlando": 18,
+    "FL/tampa": 17,
+    "GA/atlanta": 35,
+    "GA/macon": 15,
+    "TX/dallas": 25,
+    "TX/houston": 25
+  },
+  "emails_on_filing": 150,
+  "officers_on_filing": 150,
+  "power_unit_distribution": {
+    "1-2": 60,
+    "3-5": 60,
+    "6-20": 30
+  },
+  "sql": "/Volumes/Os_Sites/Settle/.devin/data/carrier-wave1-crm-load.sql",
+  "call_sheet": "/Volumes/Os_Sites/Settle/.devin/drafts/carrier-call-sheet-wave1.md",
+  "prod_load": {
+    "inserted": 150,
+    "distinct_phones": 150,
+    "FL": 50,
+    "TX": 50,
+    "GA": 50,
+    "sales_agent_REID01": 150,
+    "vertical_trucking_carrier": 150,
+    "idempotent_rerun_inserted": 0,
+    "validated": "2026-12-18"
+  }
+}

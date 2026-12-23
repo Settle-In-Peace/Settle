@@ -1,0 +1,2452 @@
+{
+  "generatedAt": "2026-12-04",
+  "windowStart": "2025-12-04",
+  "windowEnd": "2026-12-04",
+  "product": "Debt collection",
+  "national": {
+    "totalComplaints": 311642,
+    "topCompanies": [
+      {
+        "name": "CL Holdings LLC",
+        "count": 26100
+      },
+      {
+        "name": "ENCORE CAPITAL GROUP INC.",
+        "count": 19514
+      },
+      {
+        "name": "Portfolio Recovery Associates, LLC",
+        "count": 17997
+      },
+      {
+        "name": "Resurgent Capital Services L.P.",
+        "count": 17286
+      },
+      {
+        "name": "Experian Information Solutions Inc.",
+        "count": 8883
+      }
+    ],
+    "topIssues": [
+      {
+        "name": "Attempts to collect debt not owed",
+        "count": 142151
+      },
+      {
+        "name": "Took or threatened to take negative or legal action",
+        "count": 70206
+      },
+      {
+        "name": "Written notification about debt",
+        "count": 49124
+      },
+      {
+        "name": "False statements or representation",
+        "count": 34416
+      },
+      {
+        "name": "Communication tactics",
+        "count": 8618
+      }
+    ]
+  },
+  "states": {
+    "AL": {
+      "totalComplaints": 8227,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 1216
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 481
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 466
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 354
+        },
+        {
+          "name": "I.C. System, Inc.",
+          "count": 353
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 5017
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1133
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 910
+        },
+        {
+          "name": "False statements or representation",
+          "count": 837
+        },
+        {
+          "name": "Communication tactics",
+          "count": 157
+        }
+      ]
+    },
+    "AK": {
+      "totalComplaints": 260,
+      "topCompanies": [
+        {
+          "name": "Servicer under contract with Federal Student Aid",
+          "count": 24
+        },
+        {
+          "name": "Cornerstone Holdings, Inc.",
+          "count": 23
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 20
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 12
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 12
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 97
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 75
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 39
+        },
+        {
+          "name": "False statements or representation",
+          "count": 29
+        },
+        {
+          "name": "Communication tactics",
+          "count": 15
+        }
+      ]
+    },
+    "AZ": {
+      "totalComplaints": 8311,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 535
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 487
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 476
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 337
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 247
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 4290
+        },
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 2264
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 809
+        },
+        {
+          "name": "False statements or representation",
+          "count": 607
+        },
+        {
+          "name": "Communication tactics",
+          "count": 179
+        }
+      ]
+    },
+    "AR": {
+      "totalComplaints": 2293,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 196
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 170
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 146
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 124
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 72
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 1084
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 442
+        },
+        {
+          "name": "False statements or representation",
+          "count": 360
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 271
+        },
+        {
+          "name": "Communication tactics",
+          "count": 81
+        }
+      ]
+    },
+    "CA": {
+      "totalComplaints": 25516,
+      "topCompanies": [
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 1946
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 1908
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 1726
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 1477
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 1006
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 10712
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 7461
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 3529
+        },
+        {
+          "name": "False statements or representation",
+          "count": 2596
+        },
+        {
+          "name": "Communication tactics",
+          "count": 609
+        }
+      ]
+    },
+    "CO": {
+      "totalComplaints": 2327,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 191
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 150
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 144
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 111
+        },
+        {
+          "name": "National Credit Systems,Inc.",
+          "count": 68
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 978
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 385
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 384
+        },
+        {
+          "name": "False statements or representation",
+          "count": 372
+        },
+        {
+          "name": "Communication tactics",
+          "count": 127
+        }
+      ]
+    },
+    "CT": {
+      "totalComplaints": 1946,
+      "topCompanies": [
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 184
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 141
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 131
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 130
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 83
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 807
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 415
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 325
+        },
+        {
+          "name": "False statements or representation",
+          "count": 260
+        },
+        {
+          "name": "Communication tactics",
+          "count": 76
+        }
+      ]
+    },
+    "DE": {
+      "totalComplaints": 1238,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 92
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 71
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 68
+        },
+        {
+          "name": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+          "count": 65
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 57
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 647
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 216
+        },
+        {
+          "name": "False statements or representation",
+          "count": 178
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 105
+        },
+        {
+          "name": "Communication tactics",
+          "count": 43
+        }
+      ]
+    },
+    "DC": {
+      "totalComplaints": 644,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 36
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 34
+        },
+        {
+          "name": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+          "count": 28
+        },
+        {
+          "name": "TRANSWORLD SYSTEMS INC",
+          "count": 28
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 26
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 264
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 128
+        },
+        {
+          "name": "False statements or representation",
+          "count": 110
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 110
+        },
+        {
+          "name": "Communication tactics",
+          "count": 16
+        }
+      ]
+    },
+    "FL": {
+      "totalComplaints": 33339,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 2585
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 2221
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 1996
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 1960
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 1277
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 16548
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 6063
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 5681
+        },
+        {
+          "name": "False statements or representation",
+          "count": 3511
+        },
+        {
+          "name": "Communication tactics",
+          "count": 832
+        }
+      ]
+    },
+    "GA": {
+      "totalComplaints": 25399,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 2207
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 1438
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 1349
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 1334
+        },
+        {
+          "name": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+          "count": 1094
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 12891
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 4837
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 3370
+        },
+        {
+          "name": "False statements or representation",
+          "count": 3071
+        },
+        {
+          "name": "Communication tactics",
+          "count": 777
+        }
+      ]
+    },
+    "HI": {
+      "totalComplaints": 401,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 27
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 27
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 26
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 20
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 15
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 179
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 76
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 75
+        },
+        {
+          "name": "False statements or representation",
+          "count": 40
+        },
+        {
+          "name": "Communication tactics",
+          "count": 15
+        }
+      ]
+    },
+    "ID": {
+      "totalComplaints": 609,
+      "topCompanies": [
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 48
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 35
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 32
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 26
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 20
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 205
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 166
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 113
+        },
+        {
+          "name": "False statements or representation",
+          "count": 66
+        },
+        {
+          "name": "Communication tactics",
+          "count": 31
+        }
+      ]
+    },
+    "IL": {
+      "totalComplaints": 10332,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 1148
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 747
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 736
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 625
+        },
+        {
+          "name": "I.C. System, Inc.",
+          "count": 340
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 5187
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1645
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1634
+        },
+        {
+          "name": "False statements or representation",
+          "count": 1286
+        },
+        {
+          "name": "Communication tactics",
+          "count": 298
+        }
+      ]
+    },
+    "IN": {
+      "totalComplaints": 3569,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 325
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 231
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 202
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 195
+        },
+        {
+          "name": "I.C. System, Inc.",
+          "count": 107
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 1684
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 644
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 515
+        },
+        {
+          "name": "False statements or representation",
+          "count": 459
+        },
+        {
+          "name": "Communication tactics",
+          "count": 155
+        }
+      ]
+    },
+    "IA": {
+      "totalComplaints": 738,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 57
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 46
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 38
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 30
+        },
+        {
+          "name": "I.C. System, Inc.",
+          "count": 23
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 309
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 124
+        },
+        {
+          "name": "False statements or representation",
+          "count": 108
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 100
+        },
+        {
+          "name": "Communication tactics",
+          "count": 55
+        }
+      ]
+    },
+    "KS": {
+      "totalComplaints": 815,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 55
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 51
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 37
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 31
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 17
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 352
+        },
+        {
+          "name": "False statements or representation",
+          "count": 131
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 122
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 106
+        },
+        {
+          "name": "Communication tactics",
+          "count": 54
+        }
+      ]
+    },
+    "KY": {
+      "totalComplaints": 1525,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 110
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 95
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 85
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 64
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 46
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 602
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 308
+        },
+        {
+          "name": "False statements or representation",
+          "count": 257
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 204
+        },
+        {
+          "name": "Communication tactics",
+          "count": 78
+        }
+      ]
+    },
+    "LA": {
+      "totalComplaints": 8152,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 751
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 498
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 481
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 413
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 303
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 3833
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1695
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1487
+        },
+        {
+          "name": "False statements or representation",
+          "count": 848
+        },
+        {
+          "name": "Communication tactics",
+          "count": 147
+        }
+      ]
+    },
+    "ME": {
+      "totalComplaints": 199,
+      "topCompanies": [
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 16
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 15
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 11
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 10
+        },
+        {
+          "name": "The Thomas Agency, Inc.",
+          "count": 8
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 86
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 39
+        },
+        {
+          "name": "False statements or representation",
+          "count": 33
+        },
+        {
+          "name": "Communication tactics",
+          "count": 18
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 15
+        }
+      ]
+    },
+    "MD": {
+      "totalComplaints": 6057,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 444
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 418
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 361
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 302
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 258
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 2453
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1340
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1015
+        },
+        {
+          "name": "False statements or representation",
+          "count": 952
+        },
+        {
+          "name": "Communication tactics",
+          "count": 161
+        }
+      ]
+    },
+    "MA": {
+      "totalComplaints": 2951,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 240
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 238
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 232
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 193
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 131
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 1687
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 471
+        },
+        {
+          "name": "False statements or representation",
+          "count": 335
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 295
+        },
+        {
+          "name": "Communication tactics",
+          "count": 99
+        }
+      ]
+    },
+    "MI": {
+      "totalComplaints": 6416,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 555
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 484
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 412
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 293
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 166
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 2926
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1033
+        },
+        {
+          "name": "False statements or representation",
+          "count": 1009
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 944
+        },
+        {
+          "name": "Communication tactics",
+          "count": 253
+        }
+      ]
+    },
+    "MN": {
+      "totalComplaints": 1872,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 162
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 120
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 115
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 110
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 54
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 730
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 388
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 387
+        },
+        {
+          "name": "False statements or representation",
+          "count": 226
+        },
+        {
+          "name": "Communication tactics",
+          "count": 71
+        }
+      ]
+    },
+    "MS": {
+      "totalComplaints": 7228,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 557
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 544
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 496
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 442
+        },
+        {
+          "name": "National Credit Adjusters, LLC",
+          "count": 303
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 4772
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1106
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 774
+        },
+        {
+          "name": "False statements or representation",
+          "count": 407
+        },
+        {
+          "name": "Communication tactics",
+          "count": 86
+        }
+      ]
+    },
+    "MO": {
+      "totalComplaints": 3523,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 292
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 197
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 179
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 159
+        },
+        {
+          "name": "I.C. System, Inc.",
+          "count": 112
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 1583
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 779
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 515
+        },
+        {
+          "name": "False statements or representation",
+          "count": 390
+        },
+        {
+          "name": "Communication tactics",
+          "count": 149
+        }
+      ]
+    },
+    "MT": {
+      "totalComplaints": 277,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 16
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 15
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 15
+        },
+        {
+          "name": "CAPITAL ONE FINANCIAL CORPORATION",
+          "count": 12
+        },
+        {
+          "name": "Collection Bureau Services, Inc.",
+          "count": 9
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 129
+        },
+        {
+          "name": "False statements or representation",
+          "count": 43
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 41
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 38
+        },
+        {
+          "name": "Communication tactics",
+          "count": 18
+        }
+      ]
+    },
+    "NE": {
+      "totalComplaints": 642,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 57
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 48
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 35
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 26
+        },
+        {
+          "name": "Central Portfolio Control Inc.",
+          "count": 23
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 290
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 133
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 106
+        },
+        {
+          "name": "False statements or representation",
+          "count": 65
+        },
+        {
+          "name": "Communication tactics",
+          "count": 26
+        }
+      ]
+    },
+    "NV": {
+      "totalComplaints": 3766,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 283
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 206
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 199
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 192
+        },
+        {
+          "name": "Aargon Agency, Inc.",
+          "count": 158
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 1741
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 844
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 523
+        },
+        {
+          "name": "False statements or representation",
+          "count": 475
+        },
+        {
+          "name": "Communication tactics",
+          "count": 98
+        }
+      ]
+    },
+    "NH": {
+      "totalComplaints": 387,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 22
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 21
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 20
+        },
+        {
+          "name": "SYNCHRONY FINANCIAL",
+          "count": 17
+        },
+        {
+          "name": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+          "count": 13
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 133
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 91
+        },
+        {
+          "name": "False statements or representation",
+          "count": 57
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 56
+        },
+        {
+          "name": "Communication tactics",
+          "count": 22
+        }
+      ]
+    },
+    "NJ": {
+      "totalComplaints": 7648,
+      "topCompanies": [
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 572
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 571
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 555
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 549
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 296
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 3897
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1383
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1146
+        },
+        {
+          "name": "False statements or representation",
+          "count": 803
+        },
+        {
+          "name": "Communication tactics",
+          "count": 217
+        }
+      ]
+    },
+    "NM": {
+      "totalComplaints": 778,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 71
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 50
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 38
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 32
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 30
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 333
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 182
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 109
+        },
+        {
+          "name": "False statements or representation",
+          "count": 85
+        },
+        {
+          "name": "Communication tactics",
+          "count": 35
+        }
+      ]
+    },
+    "NY": {
+      "totalComplaints": 11508,
+      "topCompanies": [
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 1030
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 980
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 930
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 767
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 315
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 5335
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 2226
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1952
+        },
+        {
+          "name": "False statements or representation",
+          "count": 1298
+        },
+        {
+          "name": "Communication tactics",
+          "count": 434
+        }
+      ]
+    },
+    "NC": {
+      "totalComplaints": 12746,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 783
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 621
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 547
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 511
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 427
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 5789
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 2983
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1970
+        },
+        {
+          "name": "False statements or representation",
+          "count": 1428
+        },
+        {
+          "name": "Communication tactics",
+          "count": 321
+        }
+      ]
+    },
+    "ND": {
+      "totalComplaints": 399,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 27
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 26
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 26
+        },
+        {
+          "name": "Servicer under contract with Federal Student Aid",
+          "count": 24
+        },
+        {
+          "name": "United Accounts, Inc.",
+          "count": 16
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 224
+        },
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 75
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 40
+        },
+        {
+          "name": "False statements or representation",
+          "count": 33
+        },
+        {
+          "name": "Communication tactics",
+          "count": 16
+        }
+      ]
+    },
+    "OH": {
+      "totalComplaints": 6980,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 638
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 483
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 467
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 389
+        },
+        {
+          "name": "I.C. System, Inc.",
+          "count": 219
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 3143
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1290
+        },
+        {
+          "name": "False statements or representation",
+          "count": 1066
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 963
+        },
+        {
+          "name": "Communication tactics",
+          "count": 266
+        }
+      ]
+    },
+    "OK": {
+      "totalComplaints": 2535,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 200
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 128
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 126
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 99
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 81
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 923
+        },
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 765
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 408
+        },
+        {
+          "name": "False statements or representation",
+          "count": 258
+        },
+        {
+          "name": "Communication tactics",
+          "count": 93
+        }
+      ]
+    },
+    "OR": {
+      "totalComplaints": 1359,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 109
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 71
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 62
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 57
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 46
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 489
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 368
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 208
+        },
+        {
+          "name": "False statements or representation",
+          "count": 152
+        },
+        {
+          "name": "Communication tactics",
+          "count": 81
+        }
+      ]
+    },
+    "PA": {
+      "totalComplaints": 10495,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 869
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 750
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 722
+        },
+        {
+          "name": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+          "count": 691
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 658
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 5438
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1629
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1462
+        },
+        {
+          "name": "False statements or representation",
+          "count": 1314
+        },
+        {
+          "name": "Communication tactics",
+          "count": 370
+        }
+      ]
+    },
+    "RI": {
+      "totalComplaints": 705,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 67
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 59
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 56
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 55
+        },
+        {
+          "name": "I.C. System, Inc.",
+          "count": 48
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 366
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 126
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 126
+        },
+        {
+          "name": "False statements or representation",
+          "count": 61
+        },
+        {
+          "name": "Communication tactics",
+          "count": 14
+        }
+      ]
+    },
+    "SC": {
+      "totalComplaints": 12633,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 1362
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 621
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 618
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 438
+        },
+        {
+          "name": "Spring Oaks Capital, LLC",
+          "count": 368
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 8175
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1782
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 1322
+        },
+        {
+          "name": "False statements or representation",
+          "count": 1026
+        },
+        {
+          "name": "Communication tactics",
+          "count": 185
+        }
+      ]
+    },
+    "SD": {
+      "totalComplaints": 204,
+      "topCompanies": [
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 12
+        },
+        {
+          "name": "AAA Collections",
+          "count": 11
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 9
+        },
+        {
+          "name": "CREDICO. INC",
+          "count": 9
+        },
+        {
+          "name": "Rodenburg LLP",
+          "count": 8
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 58
+        },
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 51
+        },
+        {
+          "name": "False statements or representation",
+          "count": 43
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 31
+        },
+        {
+          "name": "Communication tactics",
+          "count": 10
+        }
+      ]
+    },
+    "TN": {
+      "totalComplaints": 5599,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 455
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 324
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 308
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 263
+        },
+        {
+          "name": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+          "count": 260
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 2673
+        },
+        {
+          "name": "False statements or representation",
+          "count": 911
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 851
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 824
+        },
+        {
+          "name": "Communication tactics",
+          "count": 210
+        }
+      ]
+    },
+    "TX": {
+      "totalComplaints": 54154,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 4638
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 3109
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 2811
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 2491
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 1445
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 19471
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 18786
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 8910
+        },
+        {
+          "name": "False statements or representation",
+          "count": 5055
+        },
+        {
+          "name": "Communication tactics",
+          "count": 1010
+        }
+      ]
+    },
+    "UT": {
+      "totalComplaints": 1052,
+      "topCompanies": [
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 60
+        },
+        {
+          "name": "Express Recovery Services, Inc.",
+          "count": 59
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 47
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 40
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 40
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 443
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 218
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 159
+        },
+        {
+          "name": "False statements or representation",
+          "count": 134
+        },
+        {
+          "name": "Communication tactics",
+          "count": 61
+        }
+      ]
+    },
+    "VT": {
+      "totalComplaints": 79,
+      "topCompanies": [
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 9
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 6
+        },
+        {
+          "name": "Experian Information Solutions Inc.",
+          "count": 5
+        },
+        {
+          "name": "TRANSUNION INTERMEDIATE HOLDINGS, INC.",
+          "count": 5
+        },
+        {
+          "name": "Affirm Holdings, Inc",
+          "count": 3
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 22
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 18
+        },
+        {
+          "name": "False statements or representation",
+          "count": 17
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 12
+        },
+        {
+          "name": "Threatened to contact someone or share information improperly",
+          "count": 4
+        }
+      ]
+    },
+    "VA": {
+      "totalComplaints": 5806,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 653
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 362
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 353
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 303
+        },
+        {
+          "name": "Kriya Capital, LLC",
+          "count": 193
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 2768
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 1100
+        },
+        {
+          "name": "False statements or representation",
+          "count": 837
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 719
+        },
+        {
+          "name": "Communication tactics",
+          "count": 186
+        }
+      ]
+    },
+    "WA": {
+      "totalComplaints": 4405,
+      "topCompanies": [
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 505
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 430
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 392
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 170
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 136
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Written notification about debt",
+          "count": 1782
+        },
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 1218
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 867
+        },
+        {
+          "name": "False statements or representation",
+          "count": 308
+        },
+        {
+          "name": "Communication tactics",
+          "count": 133
+        }
+      ]
+    },
+    "WV": {
+      "totalComplaints": 370,
+      "topCompanies": [
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 30
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 30
+        },
+        {
+          "name": "CL Holdings LLC",
+          "count": 24
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 24
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 8
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 152
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 59
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 55
+        },
+        {
+          "name": "False statements or representation",
+          "count": 53
+        },
+        {
+          "name": "Communication tactics",
+          "count": 23
+        }
+      ]
+    },
+    "WI": {
+      "totalComplaints": 2231,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 253
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 142
+        },
+        {
+          "name": "Resurgent Capital Services L.P.",
+          "count": 129
+        },
+        {
+          "name": "Portfolio Recovery Associates, LLC",
+          "count": 101
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 71
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 940
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 466
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 354
+        },
+        {
+          "name": "False statements or representation",
+          "count": 252
+        },
+        {
+          "name": "Communication tactics",
+          "count": 147
+        }
+      ]
+    },
+    "WY": {
+      "totalComplaints": 178,
+      "topCompanies": [
+        {
+          "name": "CL Holdings LLC",
+          "count": 14
+        },
+        {
+          "name": "Collection Professionals, Inc.",
+          "count": 12
+        },
+        {
+          "name": "ENCORE CAPITAL GROUP INC.",
+          "count": 9
+        },
+        {
+          "name": "Rowland Avenue Management, Inc. A/KA Columbia Debt Recovery, LLC d/b/a Genesis",
+          "count": 7
+        },
+        {
+          "name": "CCS Financial Services, Inc.",
+          "count": 6
+        }
+      ],
+      "topIssues": [
+        {
+          "name": "Attempts to collect debt not owed",
+          "count": 51
+        },
+        {
+          "name": "Took or threatened to take negative or legal action",
+          "count": 42
+        },
+        {
+          "name": "False statements or representation",
+          "count": 34
+        },
+        {
+          "name": "Written notification about debt",
+          "count": 23
+        },
+        {
+          "name": "Communication tactics",
+          "count": 13
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "arod-orlando": {
+    "extracted": 35,
+    "usable": 32,
+    "selected": 17,
+    "quota": 17
+  },
+  "mihara-tampa": {
+    "extracted": 8,
+    "usable": 8,
+    "selected": 8,
+    "quota": 8
+  },
+  "jtrealty-tampa": {
+    "extracted": 15,
+    "usable": 9,
+    "selected": 9,
+    "quota": 9
+  },
+  "crossview-jax": {
+    "extracted": 25,
+    "usable": 20,
+    "selected": 16,
+    "quota": 16
+  },
+  "modrealty-houston": {
+    "extracted": 43,
+    "usable": 30,
+    "selected": 18,
+    "quota": 18
+  },
+  "pax-dallas": {
+    "extracted": 9,
+    "usable": 8,
+    "selected": 8,
+    "quota": 8
+  },
+  "mckinnon-dallas": {
+    "extracted": 7,
+    "usable": 6,
+    "selected": 6,
+    "quota": 6
+  },
+  "agency-sanantonio": {
+    "extracted": 14,
+    "usable": 11,
+    "selected": 11,
+    "quota": 11
+  },
+  "proper-sanantonio": {
+    "extracted": 8,
+    "usable": 8,
+    "selected": 7,
+    "quota": 7
+  },
+  "redbarn-atlanta": {
+    "extracted": 46,
+    "usable": 45,
+    "selected": 25,
+    "quota": 25
+  },
+  "rivoli-macon": {
+    "extracted": 25,
+    "usable": 23,
+    "selected": 15,
+    "quota": 15
+  },
+  "ebr-savannah": {
+    "extracted": 4,
+    "usable": 4,
+    "selected": 4,
+    "quota": 4
+  },
+  "hmg-savannah": {
+    "extracted": 15,
+    "usable": 3,
+    "selected": 3,
+    "quota": 3
+  },
+  "danielravenel-savannah": {
+    "extracted": 37,
+    "usable": 3,
+    "selected": 3,
+    "quota": 3
+  }
+}

@@ -1,0 +1,2740 @@
+{
+  "input_rows": 150,
+  "dealers_with_websites": 148,
+  "dealers_without_websites": 2,
+  "dealers_yielding_emails": 76,
+  "email_rows": 76,
+  "unique_emails": 75,
+  "total_unique_emails_observed_including_alternates": 110,
+  "alternate_emails_in_json_not_csv": 36,
+  "status_counts": {
+    "no-published-email-found": 48,
+    "skipped-no-website": 2,
+    "emails-found": 76,
+    "fetch-failed": 22,
+    "robots-disallowed": 2
+  },
+  "parked_or_for_sale": 0,
+  "cache_pages": 323,
+  "pages_attempted_or_cached": 496,
+  "diagnostics": [
+    {
+      "name": "NATIONAL AUTOMOTIVE INC",
+      "phone": "+19047784168",
+      "website": "https://nationalautomotiveinc.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "U Drive of Jax",
+      "phone": "+19044752349",
+      "website": "",
+      "status": "skipped-no-website",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [],
+      "robots": "",
+      "parked": false
+    },
+    {
+      "name": "Excellence Auto Direct, LLC",
+      "phone": "+19046773330",
+      "website": "http://www.excellenceautojax.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "M&J Auto Sales and Service LLC",
+      "phone": "+19042088291",
+      "website": "https://www.mandjautosales.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Empire Auto Sales & Service",
+      "phone": "+19047252720",
+      "website": "https://empireautosalesjax.com",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "stips.empireauto@gmail.com",
+          "source_url": "https://empireautosalesjax.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Arlington Auto Sales",
+      "phone": "+19047240444",
+      "website": "https://arlingtonautosales.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Cars and Credit of Jacksonville",
+      "phone": "+19046951885",
+      "website": "http://www.carsandcreditjax.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "jjjackson@carsandcreditjax.com",
+          "source_url": "https://www.carsandcreditjax.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 32
+        },
+        {
+          "email": "jrisley@carsandcreditjax.com",
+          "source_url": "https://www.carsandcreditjax.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 32
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "We Say Yes Auto Sales",
+      "phone": "+14077508235",
+      "website": "",
+      "status": "skipped-no-website",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [],
+      "robots": "",
+      "parked": false
+    },
+    {
+      "name": "Cassat Auto Sales",
+      "phone": "+19043842799",
+      "website": "http://www.cassatautosales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "info@cassatautosales.com",
+          "source_url": "https://www.cassatautosales.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        },
+        {
+          "email": "muisenga@aol.com",
+          "source_url": "https://www.cassatautosales.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Used Car Factory LLC",
+      "phone": "+19047162902",
+      "website": "https://usedcarfactoryllc.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "carlosroca@904cars.net",
+          "source_url": "https://usedcarfactoryllc.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 25
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Driven Motors Llc",
+      "phone": "+19047380195",
+      "website": "http://www.drivenmotorsllc.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Credit Solution Auto Sales",
+      "phone": "+19043884848",
+      "website": "http://www.creditsolutionautosales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "bruce.firstsun@att.net",
+          "source_url": "https://www.creditsolutionautosales.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 31
+        },
+        {
+          "email": "tracy.firstsun@att.net",
+          "source_url": "https://www.creditsolutionautosales.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 31
+        },
+        {
+          "email": "ronmay@firstsunfinancial.com",
+          "source_url": "https://www.creditsolutionautosales.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 27
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Auto Gallery Jacksonville",
+      "phone": "+19049901780",
+      "website": "http://www.autogalleryjax.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "glavallee@autogalleryjax.com",
+          "source_url": "https://www.autogalleryjax.com:443/contact",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "klamagdeleine@autogalleryjax.com",
+          "source_url": "https://www.autogalleryjax.com:443/contact",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "rmcvay@autogalleryjax.com",
+          "source_url": "https://www.autogalleryjax.com:443/contact",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "yqaqish@autogalleryjax.com",
+          "source_url": "https://www.autogalleryjax.com:443/contact",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "JAX EXPORTS INC",
+      "phone": "+19049971900",
+      "website": "http://www.jaxexports.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Auto Market of Florida",
+      "phone": "+14074762900",
+      "website": "https://www.automarketfl.com",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "World Car Center & Financing LLC",
+      "phone": "+14079310100",
+      "website": "https://www.worldcarcenterfl.com",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "March Motors",
+      "phone": "+19048050105",
+      "website": "http://marchmotors.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "info@marchmotors.com",
+          "source_url": "http://marchmotors.com/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        }
+      ],
+      "errors": [],
+      "robots": "unavailable:The read operation timed out",
+      "parked": false
+    },
+    {
+      "name": "Auto Republic",
+      "phone": "+14077596219",
+      "website": "http://www.auto-republic.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Play Auto Export LLC",
+      "phone": "+14073503441",
+      "website": "https://playautoexport.com",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Credit Cars",
+      "phone": "+14072956211",
+      "website": "https://www.creditcars.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "All Approved Autoworks - Orlando",
+      "phone": "+14076011544",
+      "website": "http://allapprovedautoworks.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "allapprovedauto@hotmail.com",
+          "source_url": "http://allapprovedautoworks.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Select Car & Truck Store",
+      "phone": "+19042767933",
+      "website": "http://www.selectcarstrucks.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "jjjackson@carsandcreditjax.com",
+          "source_url": "https://www.carsandcreditjax.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 14
+        },
+        {
+          "email": "jrisley@carsandcreditjax.com",
+          "source_url": "https://www.carsandcreditjax.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 14
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Florida Preowned",
+      "phone": "+14074956407",
+      "website": "https://www.floridapreowned.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "V & B Auto Sales Corp.",
+      "phone": "+14078881090",
+      "website": "https://www.vbautosales.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Mars Auto Trade",
+      "phone": "+14073486277",
+      "website": "https://www.marsautotrade.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Lions Pre-Owned Cars Orlando",
+      "phone": "+14072201439",
+      "website": "https://www.lionspreowned.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "lionspreowned@lionscar.com",
+          "source_url": "https://www.lionspreowned.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 37
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Motor Car Concepts II Inc.",
+      "phone": "+14072983133",
+      "website": "http://www.motorcarconcepts.net/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "LC Motors 1 Inc.",
+      "phone": "+14075224163",
+      "website": "https://www.lcmotorsorlando.com",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [
+        "/finance: http-403"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Prime Leasing & Sales LLC",
+      "phone": "+14077774599",
+      "website": "https://primeleasingandsales.com",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Best Automotive LLC Buy Here Pay Here Apopka, FL",
+      "phone": "+14077032145",
+      "website": "http://www.bestautosmart.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "bestautomotivellc@gmail.com",
+          "source_url": "http://www.bestautosmart.com/",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 4
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Auto Approval",
+      "phone": "+18136616111",
+      "website": "https://autoapprovaltampa.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "DRIVE SMART AUTOS BUY HERE PAY HERE",
+      "phone": "+17275945110",
+      "website": "https://drivesmartapproved.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "C & L Motors",
+      "phone": "+18138897300",
+      "website": "http://www.cnlmotors.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Creel Motors Tampa Bay",
+      "phone": "+17275466736",
+      "website": "https://creelmotorstampabay.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "creelmotorsinc@yahoo.com",
+          "source_url": "https://creelmotorstampabay.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Orlando Preowned",
+      "phone": "+14072955565",
+      "website": "http://www.orlandopreowned.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Automax Tampa Bay",
+      "phone": "+17275925108",
+      "website": "http://automaxtampabay.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "automaxmarketing22@gmail.com",
+          "source_url": "http://automaxtampabay.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "ABC Autos Inc",
+      "phone": "+18132373934",
+      "website": "https://usedcarstampaflorida.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "bisontampa@gmail.com",
+          "source_url": "https://usedcarstampaflorida.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        },
+        {
+          "email": "dylanbiberstine1@gmail.com",
+          "source_url": "https://usedcarstampaflorida.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 16
+        },
+        {
+          "email": "mfernandezabc@gmail.com",
+          "source_url": "https://usedcarstampaflorida.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 16
+        },
+        {
+          "email": "jrosser@abcautostar.com",
+          "source_url": "https://usedcarstampaflorida.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 12
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Car Credit East Tampa",
+      "phone": "+18136697292",
+      "website": "https://carcredittampa.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "RemoteDisconnected: Remote end closed connection without response"
+      ],
+      "robots": "unavailable:Remote end closed connection without response",
+      "parked": false
+    },
+    {
+      "name": "C & J Auto Sales",
+      "phone": "+18138860307",
+      "website": "https://candjoftampa.com/inventory",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "sales@candjoftampa.com",
+          "source_url": "https://candjoftampa.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Car Choice",
+      "phone": "+18136697781",
+      "website": "http://www.carchoicefinancing.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Arrive N Drive Orlando",
+      "phone": "+14075744421",
+      "website": "https://www.arrivendriveusa.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Consumer Auto Credit",
+      "phone": "+18139986964",
+      "website": "http://www.813trucks.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Tampa Bay Auto",
+      "phone": "+18135145090",
+      "website": "https://www.tampabayauto.us/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Tampa Bay Truck Factory",
+      "phone": "+18135908455",
+      "website": "https://www.tampabaytruckfactory.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Unique Motors of Tampa",
+      "phone": "+18134430887",
+      "website": "http://www.uniquemotorsoftampa.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Luxury Auto Mall",
+      "phone": "+18139350888",
+      "website": "https://bhphfinder.com/florida/tampa/luxury-auto-mall/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Auto Store of Tampa Bay II Inc.",
+      "phone": "+18139882970",
+      "website": "http://www.autostoretampa.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Go Atlanta Motors",
+      "phone": "+14046710430",
+      "website": "https://atlcarpros.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "scabar@hotmail.com",
+          "source_url": "https://atlcarpros.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Dena Motors",
+      "phone": "+14702825052",
+      "website": "http://denamotors.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "B&A Auto Sales",
+      "phone": "+14076561946",
+      "website": "http://www.baautosales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "baauto_s@yahoo.com",
+          "source_url": "http://www.baautosales.com/",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 4
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Hola Auto Sales Chamblee",
+      "phone": "+17707660110",
+      "website": "https://www.holaautosaleschamblee.com",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [
+        {
+          "email": "chamblee@holaautosales.net",
+          "source_url": "https://www.holaautosaleschamblee.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 37
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "MasterCars Auto Sales & Service",
+      "phone": "+17704505000",
+      "website": "https://getmasterapproved.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [
+        {
+          "email": "help@mastercarsonline.com",
+          "source_url": "https://getmasterapproved.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 24
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Olympic Auto Sales",
+      "phone": "+14042996566",
+      "website": "https://www.olympicautoga.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Allrich Auto",
+      "phone": "+14049561000",
+      "website": "http://www.allrichauto.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [
+        {
+          "email": "allrichjoshua@yahoo.com",
+          "source_url": "http://www.allrichauto.com/",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 29
+        }
+      ],
+      "errors": [
+        "/finance: http-403"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Tampa Auto Showroom",
+      "phone": "+18138024286",
+      "website": "http://www.tampaautoshowroom.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Atlanta Used Car Sales Marietta",
+      "phone": "+16787718300",
+      "website": "http://atlantausedcarsalesinc.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "No Full Coverage Auto Sales",
+      "phone": "+16784025365",
+      "website": "http://www.nofullcoverageautosales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [
+        {
+          "email": "nofullcoverageautosales@gmail.com",
+          "source_url": "http://www.nofullcoverageautosales.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Mack's Auto Sales",
+      "phone": "+14043612242",
+      "website": "https://www.macksautosales.net",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "kmclain85@icloud.com",
+          "source_url": "https://www.macksautosales.net/our-staff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "REYES AUTOS & TRUCKS LLC",
+      "phone": "+17709368517",
+      "website": "http://www.reyesautotrucks.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "reyesautotrucks@gmail.com",
+          "source_url": "http://www.reyesautotrucks.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Atlanta Fine Cars",
+      "phone": "+17706290170",
+      "website": "https://www.atlantafinecars.net",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [
+        "/finance: http-403"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Hola Auto Sales",
+      "phone": "+17704497884",
+      "website": "http://www.holaautosales.net/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [],
+      "errors": [
+        "/finance: http-403"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Luxury Buy Here Pay Here",
+      "phone": "+14044876016",
+      "website": "https://bhphfinder.com/georgia/atlanta/luxury-buy-here-pay-here/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Roswell Auto Import",
+      "phone": "+17706499997",
+      "website": "http://www.roswellautoimports.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Ride Plaza",
+      "phone": "+17708372153",
+      "website": "https://rideplaza.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "info@rideplaza.com",
+          "source_url": "https://rideplaza.com/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Automania, INC",
+      "phone": "+17709449558",
+      "website": "http://www.automania.us/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "sales@automania.us",
+          "source_url": "https://www.automania.us/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Acceptance Auto Sales",
+      "phone": "+17707454491",
+      "website": "http://www.acceptanceautosale.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [
+        {
+          "email": "acceptance.autosales1@gmail.com",
+          "source_url": "http://www.acceptanceautosale.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "F and W Auto Brokers LLC.",
+      "phone": "+17065700819",
+      "website": "https://www.fandwautobrokers.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "URLError: <urlopen error [Errno 8] nodename nor servname provided, or not known>"
+      ],
+      "robots": "unavailable:<urlopen error [Errno 8] nodename nor servname provided, or not known>",
+      "parked": false
+    },
+    {
+      "name": "Atlanta Unique Auto Sales",
+      "phone": "+17702889000",
+      "website": "http://www.atluniqueautosales.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Budget Car and Truck Sales",
+      "phone": "+17063276888",
+      "website": "https://buybudgetnow.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "M & S Auto Sales",
+      "phone": "+17706835634",
+      "website": "https://www.mandsautosales.net",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "leighann@msautosales.com",
+          "source_url": "https://www.mandsautosales.net/contact",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 37
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Million Mile Motors",
+      "phone": "+16788568953",
+      "website": "https://millionmilem.com/marietta-location/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [
+        {
+          "email": "finance@millionmilem.com",
+          "source_url": "https://www.millionmilem.com/contact-us/",
+          "evidence_method": "cloudflare-decode",
+          "email_type": "role",
+          "rank": 62
+        },
+        {
+          "email": "financelville@millionmilem.com",
+          "source_url": "https://www.millionmilem.com/contact-us/",
+          "evidence_method": "cloudflare-decode",
+          "email_type": "role",
+          "rank": 50
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Xpress Motors Intl",
+      "phone": "+17062214090",
+      "website": "https://www.xpressmotorsintl.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "URLError: <urlopen error [Errno 8] nodename nor servname provided, or not known>"
+      ],
+      "robots": "unavailable:<urlopen error [Errno 8] nodename nor servname provided, or not known>",
+      "parked": false
+    },
+    {
+      "name": "Rics Tri City Sales",
+      "phone": "+17066049585",
+      "website": "https://facebook.com/rictricitysales",
+      "status": "robots-disallowed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Atlanta AutoStar",
+      "phone": "+14042977756",
+      "website": "https://goautostar.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "sales@atlantaautostar.com",
+          "source_url": "https://goautostar.com/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 49
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "William D Auto Sales",
+      "phone": "+16782525103",
+      "website": "https://www.williamdautosales.net",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [
+        {
+          "email": "williamdauto456@gmail.com",
+          "source_url": "https://www.williamdautosales.net/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [
+        "/finance: http-403"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Atlanta Auto Max inc",
+      "phone": "+17708406000",
+      "website": "http://www.atlantaautomax.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [],
+      "errors": [
+        "/finance: http-403"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Cars 2 Go",
+      "phone": "+17063222627",
+      "website": "http://cars2goautosales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "cars2go@bellsouth.net",
+          "source_url": "http://cars2goautosales.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Mr. Daves Auto Sales",
+      "phone": "+17066106457",
+      "website": "https://mrdavesautosales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "mrdavesauto@gmail.com",
+          "source_url": "https://mrdavesautosales.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "U.S Auto Sales",
+      "phone": "+18134355150",
+      "website": "https://www.usautosales.info/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Ez Rider Auto Sales",
+      "phone": "+17062210888",
+      "website": "http://ezriderauto.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "ezriderauto@gmail.com",
+          "source_url": "http://ezriderauto.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Downtown Motors",
+      "phone": "+14787436777",
+      "website": "http://www.downtownmotorsmacon.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "National Auto Sales",
+      "phone": "+17709738775",
+      "website": "http://www.nationalautosales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "nasmarietta@gmail.com",
+          "source_url": "https://nationalautosales.com/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "J & S Auto Brokers",
+      "phone": "+17062218211",
+      "website": "http://jandsautobroker.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Rainbow Motors",
+      "phone": "+17066891004",
+      "website": "http://rainbow-motors.edan.io/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [
+        "robots-blocked-contact:/contact-more"
+      ],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Blue Line Auto",
+      "phone": "+14787451036",
+      "website": "https://bluelineautollc.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "bluelineautollc@gmail.com",
+          "source_url": "https://bluelineautollc.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 29
+        },
+        {
+          "email": "ddhockett@gmail.com",
+          "source_url": "https://bluelineautollc.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Cars R Us",
+      "phone": "+14782008205",
+      "website": "https://carsrusomg.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Evolution Auto Sales",
+      "phone": "+19127048929",
+      "website": "https://www.facebook.com/savannahevolutionautosales/",
+      "status": "robots-disallowed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "247 Auto Sales",
+      "phone": "+14787858372",
+      "website": "http://www.247autosales.net/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "247autosales1999@gmail.com",
+          "source_url": "http://www.247autosales.net/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Interstate Auto Sales of Macon",
+      "phone": "+14782165900",
+      "website": "http://www.interstateridesofmacon.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Swann's Rentals And Sales",
+      "phone": "+19123545555",
+      "website": "https://swannsrentalandsales.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 404: Not Found"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "ZNG AUTO SALES",
+      "phone": "+14782006064",
+      "website": "https://zngautosales.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Foster Auto Sales",
+      "phone": "+14782362075",
+      "website": "https://www.fosterautosales.net/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "dfoster@fosterautosales.net",
+          "source_url": "https://www.fosterautosales.net/contact",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Integrity Auto Sales & Finance",
+      "phone": "+19122352401",
+      "website": "http://integrityonwaters.com/sales",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "info@integrityonwaters.com",
+          "source_url": "http://integrityonwaters.com/sales",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 30
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "HWY 17 & YES Guaranteed Auto Financing",
+      "phone": "+19122347773",
+      "website": "http://www.hwy17auto.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "lantermaneric@yahoo.com",
+          "source_url": "http://www.hwy17auto.com/",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Bell's Auto Sales",
+      "phone": "+19129661955",
+      "website": "http://www.bellsautosalesga.net/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "bells.auto6620@yahoo.com",
+          "source_url": "http://www.bellsautosalesga.net/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Interstate Auto Sales",
+      "phone": "+14789565674",
+      "website": "http://interstaterides.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "autointerstate@att.net",
+          "source_url": "http://interstaterides.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        },
+        {
+          "email": "interstateautoriverside@gmail.com",
+          "source_url": "http://interstaterides.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        },
+        {
+          "email": "interstateautosalesbyron@gmail.com",
+          "source_url": "http://interstaterides.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        },
+        {
+          "email": "interstateautowr@gmail.com",
+          "source_url": "http://interstaterides.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        },
+        {
+          "email": "interstatemacon@gmail.com",
+          "source_url": "http://interstaterides.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Eagle Auto Sales",
+      "phone": "+14789227726",
+      "website": "http://eagleautos.net/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "sales@eagleautos.net",
+          "source_url": "http://eagleautos.net/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Midpoint Auto Group BUY HERE PAY HERE",
+      "phone": "+19724401010",
+      "website": "https://www.midpointautogroup.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Ridley Rides",
+      "phone": "+14785514218",
+      "website": "http://ridleyrides.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "ridleyrides2020@gmail.com",
+          "source_url": "http://ridleyrides.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Carsmart",
+      "phone": "+19129642277",
+      "website": "http://carsmartmotors.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "carsmart31408@yahoo.com",
+          "source_url": "https://carsmartmotors.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 29
+        },
+        {
+          "email": "marksmart2@yahoo.com",
+          "source_url": "https://carsmartmotors.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Redding's Auto Mart, Inc",
+      "phone": "+19122905530",
+      "website": "http://reddingsautomart.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Ottobot Motors",
+      "phone": "+19727918281",
+      "website": "https://www.ottobotmotors.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "500 Down Dallas",
+      "phone": "+12144491180",
+      "website": "http://www.500downdallas.net/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "info@500downdallas.net",
+          "source_url": "https://www.500downdallas.net/Forms/ContactUs/4147",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        }
+      ],
+      "errors": [],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Easy Finance Auto Sales",
+      "phone": "+14698573279",
+      "website": "http://www.easyfinancedallas.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "easyfinancedallas@gmail.com",
+          "source_url": "https://www.easyfinancedallas.com/contact.html",
+          "evidence_method": "cloudflare-decode",
+          "email_type": "role",
+          "rank": 38
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "The Auto Cave- Dallas",
+      "phone": "+18172428181",
+      "website": "http://www.theautocave.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Gem Cars Inc.",
+      "phone": "+12145212040",
+      "website": "http://gemcarsinc.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "info@gemcarsinc.com",
+          "source_url": "https://gemcarsinc.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Simple Auto DFW",
+      "phone": "+12143216450",
+      "website": "http://simpleauto.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [
+        {
+          "email": "info@simpleautodfw.com",
+          "source_url": "https://simpleauto.com/contact-us/",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 49
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Vaquero Motors",
+      "phone": "+12149437777",
+      "website": "http://www.vaqueromotors.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "info@usedautosdallastexas.com",
+          "source_url": "https://www.vaqueromotors.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 24
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Americar Motor Company",
+      "phone": "+12143208444",
+      "website": "http://www.americarmotorcompany.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "americarmotorofdallas@gmail.com",
+          "source_url": "https://americarmotorcompany.com/about-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "CityWide Motors - In House Financing",
+      "phone": "+12146248307",
+      "website": "http://www.citywidedfw.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [
+        {
+          "email": "citywidemotors@yahoo.com",
+          "source_url": "https://citywidedfw.com/contact-us/",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Traditional Autos",
+      "phone": "+19722727300",
+      "website": "http://www.traditionalautos.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "sales@traditionalautos.com",
+          "source_url": "https://www.traditionalautos.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Big Tex Auto Mart",
+      "phone": "+12143482100",
+      "website": "http://www.bigtexautomart.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "bigtexautomart@gmail.com",
+          "source_url": "https://bigtexautomart.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Redline Motors",
+      "phone": "+12146608101",
+      "website": "http://redlinemotorstx.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "redlinemotors17@yahoo.com",
+          "source_url": "https://redlinemotorstx.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Auto Finance Center",
+      "phone": "+17132340309",
+      "website": "https://www.afccarstx.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "1st Choice Auto Credit",
+      "phone": "+17134644469",
+      "website": "http://www.1cachouston.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "choiceauto9255@gmail.com",
+          "source_url": "http://www.1cachouston.com/",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Liquidators Auto Sales",
+      "phone": "+17136811200",
+      "website": "https://www.rideoutnow.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "HTTPError: HTTP Error 403: Forbidden"
+      ],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Drive Out Motors",
+      "phone": "+17139959200",
+      "website": "http://www.driveoutmotors.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "driveoutms@gmail.com",
+          "source_url": "http://www.driveoutmotors.com/",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Auto Expo Houston",
+      "phone": "+17137710244",
+      "website": "https://autoexpohouston.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [
+        {
+          "email": "sales@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "cloudflare-decode",
+          "email_type": "role",
+          "rank": 62
+        },
+        {
+          "email": "anthony@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "cinthia@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "jeremiah@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "kim@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "landon@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "lupita@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        },
+        {
+          "email": "rosario@autoexpohouston.com",
+          "source_url": "https://www.autoexpohouston.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Ez Keys Autos",
+      "phone": "+18324954197",
+      "website": "https://www.ezkeysautos.com/drivenow/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "contactezkeys@gmail.com",
+          "source_url": "https://ezkeysautos.com/contact-us/",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 28
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Credit Car",
+      "phone": "+18329030359",
+      "website": "http://thecreditcar.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Auto Maxx",
+      "phone": "+17134856533",
+      "website": "http://www.automaxxhouston.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "sales@automaxxhouston.com",
+          "source_url": "https://automaxxhouston.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        },
+        {
+          "email": "service@automaxxhouston.com",
+          "source_url": "https://automaxxhouston.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        },
+        {
+          "email": "hector_hasbun@yahoo.com",
+          "source_url": "https://automaxxhouston.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Heights Motor Credit",
+      "phone": "+17134922599",
+      "website": "http://www.heightsmotorcredit.net/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "heightsmotorcredit@gmail.com",
+          "source_url": "https://heightsmotorcredit.net/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 43
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Popular Motors",
+      "phone": "+17139733903",
+      "website": "https://www.popularmotorshouston.com/home.asp",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "popularmotorshouston@gmail.com",
+          "source_url": "https://www.popularmotorshouston.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Drive Now Auto Sales HTX LLC",
+      "phone": "+12815010291",
+      "website": "http://www.drivenowtexas.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "crnix@drivenowtexas.com",
+          "source_url": "https://www.drivenowtexas.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 43
+        },
+        {
+          "email": "dnix@drivenowtexas.com",
+          "source_url": "https://www.drivenowtexas.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 43
+        },
+        {
+          "email": "jackie@drivenowtexas.com",
+          "source_url": "https://www.drivenowtexas.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 43
+        },
+        {
+          "email": "drivenowtx@yahoo.com",
+          "source_url": "https://www.drivenowtexas.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 29
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Dixon Motors",
+      "phone": "+12819311300",
+      "website": "https://dixonmotorcars.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Shawn's Motor Credit",
+      "phone": "+17138801559",
+      "website": "http://www.shawnsmotorcredit.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "shawnsmotorcredit@gmail.com",
+          "source_url": "https://www.shawnsmotorcredit.com/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 43
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Shabana Motors",
+      "phone": "+17132709005",
+      "website": "https://www.shabanamotors.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Fuentes Truck & Auto Sales",
+      "phone": "+17138692925",
+      "website": "http://www.fuentessales.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "info@fuentessales.com",
+          "source_url": "https://www.fuentessales.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Fred Fincher Motors",
+      "phone": "+12814442200",
+      "website": "http://www.fredfinchermotors.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Direct Car Company",
+      "phone": "+18327675988",
+      "website": "http://directcarcompany.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "directcarcompany@aol.com",
+          "source_url": "https://directcarcompany.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Super Deal Auto Sales",
+      "phone": "+17137715999",
+      "website": "https://superdealsauto.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "superdealas@yahoo.com",
+          "source_url": "https://superdealsauto.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "A Affordable Autos",
+      "phone": "+12106480456",
+      "website": "https://www.autotrader.com/car-dealers/san-antonio-tx-78205/8398757/a-affordable-autos",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "King of Cars",
+      "phone": "+17137148929",
+      "website": "https://www.kingofcarstx.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "eric@kingofcarstx.com",
+          "source_url": "https://www.kingofcarstx.com/contact/",
+          "evidence_method": "page-text",
+          "email_type": "personal",
+          "rank": 30
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Carnes Motor Company",
+      "phone": "+17139441170",
+      "website": "http://www.carnesmotorcompany.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "info@carnesmotorcompany.com",
+          "source_url": "https://www.carnesmotorcompany.com/contact",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Oso Grande Auto Sales",
+      "phone": "+12109245455",
+      "website": "https://www.osograndeautos.com/",
+      "status": "fetch-failed",
+      "pages_fetched": 0,
+      "cache_pages": 0,
+      "emails": [],
+      "errors": [
+        "URLError: <urlopen error [Errno 8] nodename nor servname provided, or not known>"
+      ],
+      "robots": "unavailable:<urlopen error [Errno 8] nodename nor servname provided, or not known>",
+      "parked": false
+    },
+    {
+      "name": "Dale's & Bartlett Motors",
+      "phone": "+12109226555",
+      "website": "http://www.dalesbartlettmotors.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "sales@dalesbartlettmotors.com",
+          "source_url": "https://www.dalesbartlettmotors.com/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        },
+        {
+          "email": "dbdocumentportal@gmail.com",
+          "source_url": "https://www.dalesbartlettmotors.com/contact",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Mendozas Auto Sales LLC",
+      "phone": "+12104003751",
+      "website": "https://www.mendozasautosales.info/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 2,
+      "emails": [
+        {
+          "email": "1mendozasautosales@gmail.com",
+          "source_url": "https://www.mendozasautosales.info/finance",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 31
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "A Motors Sales And Finance",
+      "phone": "+12108583100",
+      "website": "http://www.a-motorcompany.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "H&R Auto Motors Used Cars San Antonio Texas",
+      "phone": "+12102709639",
+      "website": "https://www.hrautomotors.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 3,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Vista Cars & Trucks",
+      "phone": "+12814451800",
+      "website": "http://www.vistacars.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Midtown Motor Company",
+      "phone": "+12104368242",
+      "website": "http://www.midtownmotorcompany.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "midtown@motorygroup.com",
+          "source_url": "http://www.midtownmotorcompany.com/",
+          "evidence_method": "cloudflare-decode",
+          "email_type": "role",
+          "rank": 20
+        }
+      ],
+      "errors": [],
+      "robots": "absent",
+      "parked": false
+    },
+    {
+      "name": "Ruben's Auto Sales",
+      "phone": "+12102240040",
+      "website": "http://www.rubensautosalesllc.net/inventory",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "rubensautobandera@gmail.com",
+          "source_url": "https://www.rubensautosalesllc.net/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        },
+        {
+          "email": "rubensautosa@gmail.com",
+          "source_url": "https://www.rubensautosalesllc.net/contact",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 41
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Kelley Autoplex",
+      "phone": "+12102513644",
+      "website": "http://www.kelleyautoplex.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "sales@kelleyautoplex.com",
+          "source_url": "https://www.kelleyautoplex.com/contact-us",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 67
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "First Choice Auto Center",
+      "phone": "+12105580444",
+      "website": "https://www.firstchoicecarlots.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Texas Auto Dealer LLC",
+      "phone": "+12109999532",
+      "website": "https://www.txautodealer.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 4,
+      "emails": [
+        {
+          "email": "gm@txautodealer.com",
+          "source_url": "https://www.txautodealer.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "role",
+          "rank": 55
+        },
+        {
+          "email": "andrew@txautodealer.com",
+          "source_url": "https://www.txautodealer.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 43
+        },
+        {
+          "email": "krissy@txautodealer.com",
+          "source_url": "https://www.txautodealer.com/meetourstaff",
+          "evidence_method": "mailto",
+          "email_type": "personal",
+          "rank": 43
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Mikeys Auto Sales",
+      "phone": "+12109274300",
+      "website": "http://www.2109274300.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "Max Auto Sales, Inc.",
+      "phone": "+12109236644",
+      "website": "http://www.maxautocenter.com/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "TexMex Primo Autos",
+      "phone": "+12102931706",
+      "website": "http://www.texmexprimo.com/",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "csr@texmexprimo.com",
+          "source_url": "https://www.texmexprimo.com/contact-tex-mex-primo-auto-sales-in-san-antonio-tx",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 42
+        },
+        {
+          "email": "gm@osograndeautos.com",
+          "source_url": "https://www.texmexprimo.com/contact-tex-mex-primo-auto-sales-in-san-antonio-tx",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 24
+        },
+        {
+          "email": "sales@billsautoemail.com",
+          "source_url": "https://www.texmexprimo.com/contact-tex-mex-primo-auto-sales-in-san-antonio-tx",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 24
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "The Discount Auto Sale",
+      "phone": "+12106897190",
+      "website": "https://bhphnearme.org/dealers/the-discount-auto-sale/texas/",
+      "status": "no-published-email-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    },
+    {
+      "name": "West Side Used Cars Inc",
+      "phone": "+12104339442",
+      "website": "http://www.westsideusedcarsinc.com",
+      "status": "emails-found",
+      "pages_fetched": 4,
+      "cache_pages": 1,
+      "emails": [
+        {
+          "email": "westsideuci@gmail.com",
+          "source_url": "https://westsideusedcarsinc.com/contact-us",
+          "evidence_method": "page-text",
+          "email_type": "role",
+          "rank": 16
+        }
+      ],
+      "errors": [],
+      "robots": "fetched",
+      "parked": false
+    }
+  ]
+}

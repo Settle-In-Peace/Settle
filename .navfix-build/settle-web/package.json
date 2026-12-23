@@ -1,0 +1,40 @@
+{
+  "name": "settle-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3025 --webpack",
+    "build": "next build",
+    "start": "next start -p 3025",
+    "lint": "eslint",
+    "cf:build": "bash scripts/cf-build.sh",
+    "cf:deploy": "node node_modules/@opennextjs/cloudflare/dist/cli/index.js deploy",
+    "cf:preview": "node node_modules/@opennextjs/cloudflare/dist/cli/index.js preview"
+  },
+  "dependencies": {
+    "@settle/shared-sdk": "workspace:*",
+    "@simplewebauthn/browser": "^13.3.0",
+    "@stripe/react-stripe-js": "^6.7.0",
+    "@stripe/stripe-js": "^9.9.0",
+    "firebase": "^13.5.0",
+    "jspdf": "^4.2.1",
+    "next": "16.5.3",
+    "next-themes": "^0.4.6",
+    "pdfjs-dist": "4.10.38",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "tesseract.js": "^5.1.1"
+  },
+  "devDependencies": {
+    "@opennextjs/cloudflare": "1.21.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "wrangler": "^4.162.0"
+  }
+}

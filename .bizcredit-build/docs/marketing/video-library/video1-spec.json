@@ -1,0 +1,54 @@
+{
+  "out": "validation-letter-short-v2.mp4",
+  "size": "1080x1920",
+  "fps": 30,
+  "transition": "fade",
+  "transitionDur": 0.35,
+  "grade": true,
+  "scenes": [
+    {
+      "image": "s1.png",
+      "text": "30 days.\nOne letter.",
+      "sub": "powerful tool in consumer law",
+      "duration": 8,
+      "effect": "zoom-in"
+    },
+    {
+      "image": "s2.png",
+      "text": "Collectors must\nSTOP everything",
+      "sub": "no calls, letters, or reporting",
+      "duration": 13,
+      "effect": "zoom-out"
+    },
+    {
+      "image": "s3.png",
+      "text": "Most debts can't be\nfully validated",
+      "sub": "lost paperwork \u00b7 inflated fees",
+      "duration": 15,
+      "effect": "zoom-in"
+    },
+    {
+      "image": "s4.png",
+      "text": "Certified mail.\nNever admit the debt.",
+      "sub": "let the letter do the talking",
+      "duration": 9,
+      "effect": "pan-left"
+    },
+    {
+      "image": "s5.png",
+      "text": "Free validation\nletter generator",
+      "sub": "written for you in 2 minutes",
+      "duration": 13,
+      "effect": "zoom-in"
+    },
+    {
+      "image": "s6.png",
+      "text": "settleinpeace.com\n/relief-options",
+      "sub": "not financial advice",
+      "duration": 6.5,
+      "effect": "none"
+    }
+  ],
+  "audio": "vo.wav",
+  "fadeOut": true
+}
