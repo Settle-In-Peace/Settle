@@ -1,6 +1,21 @@
 # FB Group Targets — SIP member acquisition + partner acquisition
 Scanned live 2026-12-23 (raw data: fb-group-scan-2026-12-23.json). All external action owner-approved only.
 
+## JOIN STATUS — 2026-12-23 (live-verified via automation)
+
+All Tier 1 joined as owner personal profile + one credit-repair bonus:
+- [x] FREE Credit Repair and Debt Settlement Information (40K) — JOINED
+- [x] U.S. Debt Help & Financial Freedom Community (26K) — JOINED
+- [x] How to get Out Of Debt (16K) — JOINED
+- [x] Debt Collection Lawsuit Self Defense (14K) — JOINED
+- [x] U.S. Debt Help, Tips & Financial Support (7K) — JOINED
+- [x] CREDIT REPAIR (15K) — JOINED (bonus — credit-repair tier)
+
+Next per playbook: value-first participation only for ~1 week (answer questions,
+zero links, zero promotion). FB rate-limit caution: no further group joins today.
+Any promotional post or partner outreach in these groups requires owner verbatim
+review per the social-posting invariant.
+
 ## Tier 1 — bullseye: settlement/debt-help direct
 | Group | Members | Note |
 |---|---|---|
