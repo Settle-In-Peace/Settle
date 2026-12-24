@@ -28,6 +28,8 @@ Daily ritual: **round table 8:00 AM PT** — new ideas get ranked into P1–P3 t
 - 2026-12-23 | devin-partner-paywall | **BUILT, awaiting deploy approval** — partner subscription paywall: Stripe flat-rate checkout + webhook-driven subscription status + gate on partner progress endpoints. Price is env-only (PARTNER_SUB_PRICE_ID), no hardcoded amounts. | `settle-api/src/referral-partners/`, `settle-web/app/partners/` |
 
 ## Recently landed
+- 2026-12-23 FB monitor built: ops/fb-monitor/scan-fresh-questions.mjs (read-only, scores 6 joined groups for fresh debtor questions, spam-filtered). KEY GROUP DYNAMIC: lawsuit-self-defense threads get commenting LOCKED within 1-2 days (both drafted target threads were already locked) — answer speed is the entire game; scan+draft+post must happen same-day. Widow + Velocity drafts approved-by-'continue' but unpostable; hold the Velocity validation/SoL draft as template for fresh equivalent questions.
+
 - 2026-12-23 FB tier-1 groups JOINED (automation, owner 'continue' go): settlement-info 40K, us-debt-help 26K, out-of-debt 16K, lawsuit-self-defense 14K, debt-tips 7K + credit-repair 15K bonus — all verified joined. Playbook: value-first participation ~1wk before any promotion; verbatim-review gate applies to all posts. Join automation: /tmp/fbposter/join3.mjs pattern (native header-band click, Escape dialogs, 12-20s pacing).
 
 
