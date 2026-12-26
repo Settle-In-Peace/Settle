@@ -160,3 +160,10 @@ The git hooks will automatically prevent them from being committed and clean the
 ## Browser Automation (mandatory)
 
 - **Brave only — never Chrome/Chromium.** Playwright/Puppeteer must launch `executablePath: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'` (no Chrome channel/Chrome-for-Testing). Clone the Brave profile to a temp dir for sessions; never use the live profile while Brave is running; delete clones after use.
+
+
+## Portfolio service ownership (owner directive 2026-12-26, FINAL)
+
+- **Notyced** owns marketing/SEO/lead-gen portfolio-wide. **ClipStakes** owns the creative engine — video creation, voice creation, media generation. **HQ** (`/Volumes/Os_Sites/HQ`) is the neutral accounting department.
+- **This project is a CLIENT of both.** Never build marketing or creative machinery in-house — order it through the owning department.
+- **Nothing is free.** Cross-project services are recorded in `/Volumes/Os_Sites/HQ/accounting/intercompany.jsonl` at `/Volumes/Os_Sites/HQ/accounting/rate-card.md` prices — agents completing cross-project work append the entry as part of the work (invoke the `accountant` skill). Each project's own books: `HQ/accounting/ledgers/<project>.jsonl`.
