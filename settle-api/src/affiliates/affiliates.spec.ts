@@ -52,9 +52,15 @@ describe('AffiliatesService.recordConversion', () => {
     };
   };
 
+  const makeClicksRepo = () => ({
+    save: jest.fn(async (v) => v),
+    create: jest.fn((v) => v),
+    query: jest.fn(async () => []),
+  });
+
   it('normalizes common postback field aliases', async () => {
     const repo = makeRepo();
-    const svc = new AffiliatesService(repo as any);
+    const svc = new AffiliatesService(repo as any, makeClicksRepo() as any);
     const res = await svc.recordConversion('curadebt', {
       txid: 'CD-1001',
       aff_sub: 'click-42',
@@ -73,7 +79,7 @@ describe('AffiliatesService.recordConversion', () => {
 
   it('dedupes on (network, transaction_id)', async () => {
     const repo = makeRepo();
-    const svc = new AffiliatesService(repo as any);
+    const svc = new AffiliatesService(repo as any, makeClicksRepo() as any);
     const first = await svc.recordConversion('awin', { txid: 'T1' });
     repo.rows.push(first.conversion);
     const second = await svc.recordConversion('awin', { txid: 'T1' });
@@ -83,7 +89,7 @@ describe('AffiliatesService.recordConversion', () => {
 
   it('treats *_cents params as minor units and leaves payout unset when absent', async () => {
     const repo = makeRepo();
-    const svc = new AffiliatesService(repo as any);
+    const svc = new AffiliatesService(repo as any, makeClicksRepo() as any);
     const a = await svc.recordConversion('x', {
       txid: 'A',
       payout_cents: '4500',

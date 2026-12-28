@@ -46,6 +46,12 @@ export class AffiliatesController {
     return this.affiliatesService.summary();
   }
 
+  /** GET /affiliates/clicks/summary — outbound click volume + join rates. */
+  @Get('clicks/summary')
+  clicksSummary() {
+    return this.affiliatesService.clicksSummary();
+  }
+
   /** PATCH /affiliates/conversions/:id — { status: pending|approved|rejected|paid } */
   @Patch('conversions/:id')
   updateStatus(

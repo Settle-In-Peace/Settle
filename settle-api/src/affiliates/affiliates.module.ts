@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AffiliateConversion } from './affiliate-conversion.entity';
+import { AffiliateClick } from './affiliate-click.entity';
+import { AffiliateClicksController } from './affiliate-clicks.controller';
 import { AffiliatePostbackController } from './affiliate-postback.controller';
 import { AffiliatesController } from './affiliates.controller';
 import { AffiliatesService } from './affiliates.service';
@@ -20,8 +22,8 @@ import { AffiliatesService } from './affiliates.service';
  * AFFILIATE_POSTBACK_SECRET fallback. Unconfigured networks get 503.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([AffiliateConversion])],
-  controllers: [AffiliatePostbackController, AffiliatesController],
+  imports: [TypeOrmModule.forFeature([AffiliateConversion, AffiliateClick])],
+  controllers: [AffiliatePostbackController, AffiliatesController, AffiliateClicksController],
   providers: [AffiliatesService],
   exports: [AffiliatesService],
 })

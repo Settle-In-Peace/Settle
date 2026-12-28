@@ -90,6 +90,7 @@ import { CreateBehavioralEmailLogs1700000000091 } from './1700000000091-CreateBe
 import { CreateVipFundingMatchTables1700000000092 } from './1700000000092-CreateVipFundingMatchTables';
 import { CreateExclusiveWaitlist1700000000093 } from './1700000000093-CreateExclusiveWaitlist';
 import { CreateAdminImpersonationLogs1700000000094 } from './1700000000094-CreateAdminImpersonationLogs';
+import { CreateAffiliateClicks1700000000097 } from './1700000000097-CreateAffiliateClicks';
 
 type MigrationConstructor = new () => MigrationInterface;
 
@@ -184,6 +185,7 @@ const migrations: MigrationConstructor[] = [
   CreateVipFundingMatchTables1700000000092,
   CreateExclusiveWaitlist1700000000093,
   CreateAdminImpersonationLogs1700000000094,
+  CreateAffiliateClicks1700000000097,
 ];
 
 async function ensureMigrationsTable(queryRunner: QueryRunner): Promise<void> {

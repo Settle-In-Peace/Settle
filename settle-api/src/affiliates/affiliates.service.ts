@@ -5,6 +5,7 @@ import {
   AffiliateConversion,
   AffiliateConversionStatus,
 } from './affiliate-conversion.entity';
+import { AffiliateClick } from './affiliate-click.entity';
 
 export interface PostbackResult {
   received: boolean;
@@ -24,6 +25,8 @@ export class AffiliatesService {
   constructor(
     @InjectRepository(AffiliateConversion)
     private readonly conversions: Repository<AffiliateConversion>,
+    @InjectRepository(AffiliateClick)
+    private readonly clicks: Repository<AffiliateClick>,
   ) {}
 
   /**
@@ -153,6 +156,80 @@ export class AffiliatesService {
   }
 
   // --- normalization helpers ------------------------------------------------
+
+  // ------------------------------------------------------- outbound clicks
+
+  /**
+   * Record an outbound affiliate click (/out/<offer> in settle-web calls
+   * this post-response). Validation is strict but the ingest is open —
+   * worst-case abuse is junk rows in an admin-only table. No PII stored
+   * beyond referer/UA.
+   */
+  async recordClick(input: {
+    offer?: string;
+    clickId?: string;
+    referer?: string;
+    userAgent?: string;
+  }): Promise<{ recorded: boolean }> {
+    const offer = String(input.offer ?? '').toLowerCase();
+    const clickId = String(input.clickId ?? '');
+    if (!/^[a-z0-9][a-z0-9-]{1,38}$/.test(offer) || !/^[A-Za-z0-9]{10,40}$/.test(clickId)) {
+      return { recorded: false };
+    }
+    let landingPath: string | undefined;
+    const referer = String(input.referer ?? '').slice(0, 500) || undefined;
+    if (referer) {
+      try {
+        landingPath = new URL(referer).pathname.slice(0, 200) || undefined;
+      } catch {
+        landingPath = undefined;
+      }
+    }
+    await this.clicks.save(
+      this.clicks.create({
+        offer,
+        clickId,
+        referer,
+        userAgent: String(input.userAgent ?? '').slice(0, 300) || undefined,
+        landingPath,
+      }),
+    );
+    return { recorded: true };
+  }
+
+  /** Admin stats: clicks per offer per day (30d) + conversion join rates. */
+  async clicksSummary(): Promise<Record<string, unknown>> {
+    const since = new Date(Date.now() - 30 * 86_400_000);
+    const rows: { offer: string; day: string; count: string }[] = await this.clicks.query(
+      `SELECT offer, date_trunc('day', created_at)::date AS day, COUNT(*)::text AS count
+       FROM affiliate_clicks WHERE created_at >= $1
+       GROUP BY offer, day ORDER BY day DESC, count DESC`,
+      [since],
+    );
+    const totals: { offer: string; count: string }[] = await this.clicks.query(
+      `SELECT offer, COUNT(*)::text AS count FROM affiliate_clicks
+       WHERE created_at >= $1 GROUP BY offer ORDER BY count DESC`,
+      [since],
+    );
+    // join rate: conversions with a click_id we actually recorded
+    const joins: { network: string; joined: string; total: string }[] = await this.conversions.query(
+      `SELECT c.network,
+              COUNT(*) FILTER (WHERE k.click_id IS NOT NULL)::text AS joined,
+              COUNT(*)::text AS total
+       FROM affiliate_conversions c
+       LEFT JOIN affiliate_clicks k ON k.click_id = c.click_id
+       WHERE c.received_at >= $1
+       GROUP BY c.network`,
+      [since],
+    );
+    const topReferrers: { landing_path: string; count: string }[] = await this.clicks.query(
+      `SELECT COALESCE(landing_path, '(direct)') AS landing_path, COUNT(*)::text AS count
+       FROM affiliate_clicks WHERE created_at >= $1
+       GROUP BY landing_path ORDER BY count DESC LIMIT 10`,
+      [since],
+    );
+    return { sinceDays: 30, totals, byDay: rows.slice(0, 200), conversionJoins: joins, topReferrers };
+  }
 
   private pick(
     params: Record<string, unknown>,
