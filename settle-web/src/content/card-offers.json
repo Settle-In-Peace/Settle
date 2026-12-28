@@ -1,0 +1,4 @@
+{
+  "$comment": "Card offer catalog — docs/CARD_OFFERS_SPEC.md. Offers are invisible until active=true AND complianceReviewedAt is set. Empty until Bankrate approval lands and terms are verified against network source.",
+  "offers": []
+}
