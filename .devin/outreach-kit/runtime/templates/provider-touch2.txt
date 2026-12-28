@@ -1,0 +1,15 @@
+subject: re: founding provider cohort — {company}
+
+Hi,
+
+Quick follow-up. Two things usually worth knowing:
+
+1. The seat is flat-rate. $99/mo founding (locked 12 months), 30-day trial, month-to-month after. We deliberately don't do per-lead pricing or revenue share — the economics stay clean on both sides.
+2. This is ground-floor. The consumer side is being built out now — assessment funnel, state-level pages, content. Providers in the founding cohort shape how qualification and routing work before volume arrives, rather than after the rules are set.
+
+Happy to answer questions or jump on a short call if that's easier.
+
+{sender_first_name}
+Settle In Peace
+{mailing_address}
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

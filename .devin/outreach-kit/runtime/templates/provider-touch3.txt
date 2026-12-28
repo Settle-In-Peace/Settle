@@ -1,0 +1,14 @@
+subject: re: founding provider cohort — {company}
+
+Hi,
+
+Last follow-up from me for now. The founding rate ($99/mo, locked 12 months) is specifically for the early cohort — once we move past it, standard pricing ($199/mo) applies.
+
+If the timing is wrong, no problem at all — I'll leave it here. If you want the details, one reply is all it takes.
+
+Either way, wishing {company} a strong quarter.
+
+{sender_first_name}
+Settle In Peace
+{mailing_address}
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

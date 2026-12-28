@@ -1,0 +1,16 @@
+subject: founding provider cohort — {company}
+
+Hi,
+
+I'll keep this short. We run Settle In Peace (settleinpeace.com), a consumer debt-assessment platform — consumers work through a guided assessment of their debt situation, and we match them with independent debt-relief providers.
+
+We're enrolling the founding provider cohort now, ahead of opening up consumer volume. Founding terms are simple: $99/mo flat, locked for 12 months (standard is $199/mo), month-to-month after a 30-day trial. No per-lead fees, no revenue share, no long contract — a flat subscription, the way software should work.
+
+Founding providers also get a direct line to the team building the matching engine — input on qualification criteria and routing actually gets heard at this stage.
+
+Worth a look? Reply and I'll send the details, or there's a self-serve preview at settleinpeace.com/providers.
+
+{sender_first_name}
+Settle In Peace
+{mailing_address}
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}

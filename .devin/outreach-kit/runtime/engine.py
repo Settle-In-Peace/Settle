@@ -35,7 +35,7 @@ CONFIG_PATH = ROOT / "config.json"
 TEMPLATE_DIR = ROOT / "templates"
 DATA_DIR = ROOT.parent.parent / "data"
 VAULT_SH = Path.home() / ".devin-vault" / "vault.sh"
-SEGMENTS = ("fleet", "realtor", "dealer")
+SEGMENTS = ("fleet", "realtor", "dealer", "provider")
 FINAL_STATUSES = {"replied", "qualified", "opt-out", "bounced"}
 BOUNCE_RE = re.compile(
     r"(mailer-daemon|postmaster|delivery status notification|undeliverable|delivery failure|failure notice|returned mail)",
@@ -1212,6 +1212,7 @@ def synthetic_contact(segment):
         "fleet": {"email": "sample-fleet@example.com", "company": "Example Carriers LLC", "city": "Houston", "fleet_size": "22", "first_name": "Sam"},
         "realtor": {"email": "sample-realtor@example.com", "first_name": "Alex", "city": "Orlando", "brokerage": "Example Realty"},
         "dealer": {"email": "sample-dealer@example.com", "company": "Example Auto Sales", "city": "Atlanta"},
+        "provider": {"email": "sample-provider@example.com", "company": "Example Debt Relief LLC", "first_name": "Pat", "city": "Phoenix"},
     }
     return {"email": samples[segment]["email"], "segment": segment, "merge_fields": samples[segment]}
 

@@ -1,0 +1,10 @@
+subject: closing the loop — {company}
+
+Hi,
+
+Closing the loop on my earlier notes about the Settle In Peace founding provider cohort. I won't keep nudging — if lead flow from a consumer assessment platform becomes interesting down the road, the door is open: settleinpeace.com/providers or just reply to this email.
+
+{sender_first_name}
+Settle In Peace
+{mailing_address}
+Unsubscribe (one click, removal is immediate): {unsubscribe_url}
