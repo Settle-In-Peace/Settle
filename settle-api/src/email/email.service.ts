@@ -34,6 +34,55 @@ export class EmailService {
     }
   }
 
+  /**
+   * Transport chokepoint — every send in this service routes through here.
+   * Postmaster-first on the settle.transactional stream (engine-enforced
+   * monthly budget cap, suppression list, HQ intercompany metering);
+   * falls back to the direct Resend SDK path when the engine is
+   * unconfigured or unreachable — verify/OTP mail must never depend on a
+   * single hop. Engine suppression and rate-limit decisions are honored
+   * WITHOUT fallback (returned as a permanent-looking error) so the cap
+   * cannot be defeated by the legacy path.
+   */
+  private async transportSend(payload: {
+    from: string;
+    to: string;
+    subject: string;
+    html?: string;
+    text?: string;
+    replyTo?: string;
+  }): Promise<{ data?: { id: string } | null; error?: { message: string } | null }> {
+    const pmKey = (process.env.POSTMASTER_KEY || '').trim();
+    if (pmKey) {
+      try {
+        const base = (process.env.POSTMASTER_URL || 'https://api.notyced.com/api').replace(/\/$/, '');
+        const res = await fetch(`${base}/postmaster/send`, {
+          method: 'POST',
+          headers: { 'x-internal-key': pmKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            stream: 'settle.transactional',
+            to: payload.to,
+            subject: payload.subject,
+            ...(payload.html ? { html: payload.html } : {}),
+            ...(payload.text ? { text: payload.text } : {}),
+          }),
+          signal: AbortSignal.timeout(10_000),
+        });
+        const body: any = await res.json().catch(() => ({}));
+        if (res.ok && body?.status === 'sent') {
+          return { data: { id: body.transportId || '' }, error: null };
+        }
+        if (body?.status === 'suppressed' || body?.status === 'rate_limited') {
+          return { data: null, error: { message: `postmaster-${body.status}` } };
+        }
+        this.logger.warn(`postmaster send HTTP ${res.status} — falling back to direct transport`);
+      } catch (e) {
+        this.logger.warn(`postmaster send error: ${e instanceof Error ? e.message : String(e)} — falling back`);
+      }
+    }
+    return this.resend!.emails.send(payload as any) as any;
+  }
+
   /** Generic sender for transactional/program email (nurture, digests). */
   async sendEmail(toEmail: string, subject: string, html: string): Promise<boolean> {
     if (!this.resend) {
@@ -41,7 +90,7 @@ export class EmailService {
       return true;
     }
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -68,7 +117,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -100,7 +149,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -132,7 +181,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -165,7 +214,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -207,7 +256,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -243,7 +292,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -277,7 +326,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -307,7 +356,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -345,7 +394,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: provider.email,
         subject,
@@ -379,7 +428,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: user.email,
         subject,
@@ -413,7 +462,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: recipient.email,
         subject,
@@ -449,7 +498,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: recipient.email,
         subject,
@@ -485,7 +534,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: provider.email,
         subject,
@@ -529,7 +578,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: toEmail,
         subject,
@@ -563,7 +612,7 @@ export class EmailService {
     }
 
     try {
-      const { error } = await this.resend.emails.send({
+      const { error } = await this.transportSend({
         from: this.fromEmail,
         to: user.email,
         subject,
