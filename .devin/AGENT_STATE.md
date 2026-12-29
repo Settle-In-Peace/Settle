@@ -840,3 +840,10 @@ Shipped: consumer `/credit-enrollment` controller (JWT-only, identity from token
 - IMAP access to settleinpeacenow@gmail.com via vaulted app_password works (imap.gmail.com SSL) — inbox is agent-readable for monitoring/triage; 523 unseen backlog exists.
 - First scan findings triaged into OWNER_TASKS.md: Cloudflare CPU-limit decision (money, owner), iPhone sign-in confirmation, cold-outreach deliverability note.
 - No Bankrate reply yet as of scan — application sent Dec 27 ~5pm PT.
+- 2026-12-29 | MFSN production-credential wait | needs: nothing yet — reply expected at settleinpeacenow@gmail.com; flip MFSN_API_BASE_URL to production + verify live enrollment when creds arrive | ref: .devin/drafts/mfsn-reply-2026-12-08.md
+
+## 2026-12-29 — icon-fix + workers-diet IN FLIGHT (devin session, do not duplicate)
+- Canonical SIP icon = blue #2663eb SP letterform on WHITE background per owner directive (source `settle-web/public/brand/sp-mark-white.svg`). Not the waveform, not white-on-blue-circle.
+- Assets committed (e7b96e6). iOS buildNumber 14, adaptive bg #ffffff.
+- Workers CPU diet DEPLOYED + verified: EDGE_TTL 86400, negative-cache 3600 all-paths (worker v8d909f48). Measure violations 48h.
+- First archive died in metro bundling phase (silent — likely memory pressure from two parallel compiles); retry running. Chain auto-fires on IPA.
