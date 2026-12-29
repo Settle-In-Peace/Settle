@@ -18,6 +18,7 @@ export class CreateAffiliateClicks1700000000097 implements MigrationInterface {
     await queryRunner.query(`CREATE INDEX IF NOT EXISTS idx_affiliate_clicks_offer ON affiliate_clicks(offer)`);
     await queryRunner.query(`CREATE INDEX IF NOT EXISTS idx_affiliate_clicks_click_id ON affiliate_clicks(click_id)`);
     await queryRunner.query(`CREATE INDEX IF NOT EXISTS idx_affiliate_clicks_created_at ON affiliate_clicks(created_at)`);
+    await queryRunner.query(`ALTER TABLE "affiliate_clicks" ENABLE ROW LEVEL SECURITY`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
