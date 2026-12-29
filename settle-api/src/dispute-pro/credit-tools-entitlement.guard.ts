@@ -51,7 +51,7 @@ export class CreditToolsEntitlementGuard implements CanActivate {
                 'Enroll with our credit-monitoring partner and Pro is included — the membership powers your automatic monthly report refreshes.',
               disclosure:
                 'We earn a commission when you enroll through our link — it never costs you extra.',
-              actionUrl: '/dashboard/credit-monitoring',
+              actionUrl: '/dashboard/credit/enroll',
             },
             {
               id: 'subscription',

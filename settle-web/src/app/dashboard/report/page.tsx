@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
+import { isCreditToolsEntitlementRequired } from '@/lib/creditToolsGate';
+import DisputeProUpsell from '@/components/DisputeProUpsell';
 import { isAuthenticated } from '../../../lib/authUtils';
 
 /** Tri-bureau report viewer — modeled on the monitoring-dashboard UX
@@ -140,6 +142,7 @@ export default function CreditReportPage() {
   const [record, setRecord] = useState<ImportRecord | null>(null);
   const [allImports, setAllImports] = useState<ImportRecord[]>([]);
   const [diff, setDiff] = useState<DiffResult | null>(null);
+  const [diffWall, setDiffWall] = useState(false);
   const [loading, setLoading] = useState(true);
   const [disputing, setDisputing] = useState('');
   const [disputedKeys, setDisputedKeys] = useState<Set<string>>(new Set());
@@ -298,7 +301,9 @@ export default function CreditReportPage() {
           .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
         setRecord(sorted[0] ?? null);
         setAllImports(sorted);
-        api<DiffResult>('/report-import/diff', { method: 'GET' }).then(setDiff).catch(() => undefined);
+        api<DiffResult>('/report-import/diff', { method: 'GET' })
+          .then(setDiff)
+          .catch((err) => { if (isCreditToolsEntitlementRequired(err)) setDiffWall(true); });
       })
       .catch(() => undefined)
       .finally(() => setLoading(false));
@@ -453,6 +458,12 @@ export default function CreditReportPage() {
         })()}
 
         {/* What changed — the rescan diff */}
+        {diffWall ? (
+          <div className="mt-8">
+            <h2 className="mb-3 font-semibold text-black dark:text-white">What changed since your last import</h2>
+            <DisputeProUpsell reason="Progress tracking across reports is a credit-powered feature." compact />
+          </div>
+        ) : null}
         {diff?.available ? (
           <section className="mb-8 rounded-xl border-2 border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
             <h2 className="font-semibold text-black dark:text-white">What changed since {diff.previousImportAt ? new Date(diff.previousImportAt).toLocaleDateString() : 'your last import'}</h2>

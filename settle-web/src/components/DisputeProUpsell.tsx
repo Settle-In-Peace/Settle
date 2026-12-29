@@ -68,15 +68,21 @@ export default function DisputeProUpsell({ reason, compact }: Props) {
         <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
           <p className="text-xs font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Or subscribe direct — bring your own reports</p>
           <p className="mt-2 text-sm leading-6 text-zinc-700 dark:text-zinc-300">
-            $19.99/mo flat. Use free reports from annualcreditreport.com — you re-import them yourself
-            to track results. Same Pro features, no monitoring membership.
+            <strong>$19.99/mo founding rate — locked forever</strong> for as long as you stay subscribed
+            (the standard rate becomes $24.99/mo when the founding window closes). Use free reports from
+            annualcreditreport.com — you re-import them yourself to track results. Same Pro features,
+            no monitoring membership.
+          </p>
+          <p className="mt-2 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+            Import all three bureaus — Equifax, Experian, and TransUnion each hold different tradelines,
+            so the full picture only exists when all three are in.
           </p>
           <button
             onClick={checkout}
             disabled={busy}
             className="mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
           >
-            {busy ? 'Opening secure checkout…' : 'Subscribe — $19.99/mo'}
+            {busy ? 'Opening secure checkout…' : 'Subscribe — $19.99/mo founding rate'}
           </button>
           {error ? <p className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</p> : null}
         </div>

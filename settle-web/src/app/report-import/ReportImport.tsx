@@ -6,6 +6,8 @@ import { getToken } from '@/lib/auth';
 import { getAuthenticatedApi } from '@/lib/api';
 import { EmailVerificationPrompt } from '@/components/EmailVerification';
 import { announceEmailVerificationRequired, isEmailVerificationRequired } from '@/lib/emailVerification';
+import { isCreditToolsEntitlementRequired } from '@/lib/creditToolsGate';
+import DisputeProUpsell from '@/components/DisputeProUpsell';
 
 interface Tradeline {
   creditor: string;
@@ -79,6 +81,7 @@ export default function ReportImport() {
   const [stage, setStage] = useState<Stage>({ step: 'upload' });
   const [error, setError] = useState('');
   const [verificationRequired, setVerificationRequired] = useState(false);
+  const [proWall, setProWall] = useState(false);
   const [dragOver, setDragOver] = useState(false);
 
   useEffect(() => {
@@ -120,6 +123,7 @@ export default function ReportImport() {
   async function handleFile(file: File) {
     setError('');
     setVerificationRequired(false);
+    setProWall(false);
     setStage({ step: 'extracting' });
     try {
       const text = await extractPdfText(file);
@@ -185,7 +189,13 @@ export default function ReportImport() {
       );
       setStage({ step: 'done', created: data.created, skipped: data.skipped, importId: stage.importId });
     } catch (err) {
-      if (isEmailVerificationRequired(err)) {
+      if (isCreditToolsEntitlementRequired(err)) {
+        // The 403 IS the upsell — render the two-path wall, never a bare
+        // error string. The user keeps their parsed review behind it: after
+        // subscribing/enrolling they return and confirm succeeds.
+        setProWall(true);
+        setError('');
+      } else if (isEmailVerificationRequired(err)) {
         announceEmailVerificationRequired();
         setVerificationRequired(true);
         setError('');
@@ -259,6 +269,14 @@ export default function ReportImport() {
             </li>
           ))}
         </ul>
+        {proWall && (
+          <div className="mt-5">
+            <p className="mb-3 text-sm font-medium text-slate-200">
+              Your review is ready — importing debts into tracking, analysis, and dispute tooling is a credit-powered feature. Pick how you want to unlock it:
+            </p>
+            <DisputeProUpsell compact />
+          </div>
+        )}
         {verificationRequired && <div className="mt-4"><EmailVerificationPrompt onVerified={() => setVerificationRequired(false)} /></div>}
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
         <div className="mt-6 flex gap-3">
