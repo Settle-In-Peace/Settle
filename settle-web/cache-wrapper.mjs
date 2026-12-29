@@ -1,7 +1,7 @@
 import worker from "./.open-next/worker.js";
 
-const EDGE_TTL = 3600;
-const NEGATIVE_EDGE_TTL = 300;
+const EDGE_TTL = 86400;
+const NEGATIVE_EDGE_TTL = 3600;
 const SKIP_CACHE_PATH = /^\/api(\/|$)/;
 const PUBLIC_NEGATIVE_CACHE_PATH = /^\/(?:_next|attorneys|credit-pulls|debt-relief|learn|images|assets)(\/|$)/;
 const PUBLIC_DYNAMIC_CACHE_PATH = /^\/(?:attorneys|credit-pulls|debt-relief|learn|questions)(\/|$)/;
@@ -66,7 +66,7 @@ const rscCacheKeyFor = async (request, url, edgeVersion) => {
 const isCacheableResponse = (response, pathname) => {
   if (response.redirected || response.headers.has("set-cookie")) return false;
   if (!response.ok) {
-    return (response.status === 404 || response.status === 410) && PUBLIC_NEGATIVE_CACHE_PATH.test(pathname);
+    return response.status === 404 || response.status === 410;
   }
   const cc = response.headers.get("cache-control") || "";
   if (!/(private|no-store|no-cache)/i.test(cc)) return true;

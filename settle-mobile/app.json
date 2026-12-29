@@ -7,12 +7,12 @@
     "scheme": "settleinpeace",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#0b1526",
+    "backgroundColor": "#ffffff",
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": true,
       "bundleIdentifier": "com.settleinpeace.mobile",
-      "buildNumber": "13",
+      "buildNumber": "14",
       "infoPlist": {
         "NSFaceIDUsageDescription": "Settle In Peace uses Face ID to securely unlock your account.",
         "ITSAppUsesNonExemptEncryption": false
@@ -28,7 +28,7 @@
       "package": "com.settleinpeace.mobile",
       "versionCode": 7,
       "adaptiveIcon": {
-        "backgroundColor": "#0b1526",
+        "backgroundColor": "#ffffff",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -81,7 +81,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0b1526"
+          "backgroundColor": "#ffffff"
         }
       ],
       [
