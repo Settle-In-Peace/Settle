@@ -6,6 +6,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { getAuthenticatedApi } from '../../../lib/api';
 import DisputeProUpsell, { isUpgradeRequiredError } from '../../../components/DisputeProUpsell';
 import ProGraceBanner from '../../../components/ProGraceBanner';
+import ProMembershipPanel from '../../../components/ProMembershipPanel';
 import { getStoredUser, isAuthenticated } from '../../../lib/authUtils';
 import { SprintMailOrder, SprintMailOrderList } from './sprint-mail-ui';
 import ConsumerAcknowledgment, { AcknowledgmentStatus, fetchAcknowledgmentStatus } from '../../../components/ConsumerAcknowledgment';
@@ -358,6 +359,8 @@ export default function DisputesDashboardPage() {
   const [error, setError] = useState('');
   const [verificationRequired, setVerificationRequired] = useState(false);
   const [upgradeReason, setUpgradeReason] = useState<string>('');
+  const [proSuccess, setProSuccess] = useState(false);
+  const [proActivating, setProActivating] = useState(false);
   const [suggestions, setSuggestions] = useState<{ id: string; priority: number; category: string; title: string; body: string; actionLabel?: string; actionHref?: string; evidence?: string }[]>([]);
   const [notice, setNotice] = useState('');
   const [selectedImport, setSelectedImport] = useState('');
@@ -512,6 +515,40 @@ export default function DisputesDashboardPage() {
       }
       sessionStorage.removeItem('sip-preselect');
     } catch { /* ignore malformed handoff */ }
+  }, []);
+
+  // Stripe return + paywall actionUrl landing. Two query shapes:
+  //   ?dispute_pro=success — user just paid; confirm activation visibly and
+  //     poll status (the webhook usually lands in seconds, but a slow or
+  //     retried delivery must never leave a paying customer staring at a
+  //     non-entitled page wondering if the charge worked).
+  //   ?upgrade=pro — paywall payload actionUrl; surface the upsell directly
+  //     instead of dropping the user on a page with no upgrade in view.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('dispute_pro') === 'success') {
+      setProSuccess(true);
+      setProActivating(true);
+      let attempts = 0;
+      const poll = async () => {
+        attempts += 1;
+        try {
+          const api = getAuthenticatedApi();
+          const st = await api<{ entitled?: boolean }>('/dispute-pro/status', { method: 'GET' });
+          if (st?.entitled) {
+            setProActivating(false);
+            window.history.replaceState({}, '', '/dashboard/disputes');
+            return;
+          }
+        } catch { /* transient — keep polling */ }
+        if (attempts < 10) setTimeout(poll, 3000);
+        else setProActivating(false); // webhook badly delayed — banner still confirms the payment itself
+      };
+      poll();
+    } else if (params.get('upgrade') === 'pro') {
+      setUpgradeReason('Credit-powered tools — report imports, progress tracking, escalation letters — are part of Settle Pro. Two ways in below.');
+    }
   }, []);
 
   useEffect(() => {
@@ -1095,7 +1132,26 @@ export default function DisputesDashboardPage() {
           );
         })()}
 
+        {proSuccess ? (
+          <section className="mb-6 rounded-xl border-2 border-emerald-400 bg-emerald-50 p-5 shadow-sm dark:border-emerald-700 dark:bg-emerald-950/40">
+            <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Payment received</p>
+            <h2 className="mt-1 text-lg font-bold text-black dark:text-white">
+              {proActivating ? 'Activating your Settle Pro membership…' : 'Settle Pro is active — welcome in'}
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-700 dark:text-zinc-300">
+              {proActivating
+                ? 'Your payment went through. Activation usually completes in a few seconds — this page updates itself when it lands.'
+                : 'Your founding rate of $19.99/mo is locked for as long as you stay subscribed. Import all three bureaus for the full picture, and manage or cancel billing anytime from the membership panel below.'}
+            </p>
+            {!proActivating ? (
+              <Link href="/report-import" className="mt-3 inline-block rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700">
+                Import or resume your credit report →
+              </Link>
+            ) : null}
+          </section>
+        ) : null}
         <ProGraceBanner />
+        <ProMembershipPanel />
 
         {(() => {
           // NEXT-STEP HERO — the page must answer "what do I do now?" in one

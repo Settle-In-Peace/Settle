@@ -83,9 +83,27 @@ export default function ReportImport() {
   const [verificationRequired, setVerificationRequired] = useState(false);
   const [proWall, setProWall] = useState(false);
   const [dragOver, setDragOver] = useState(false);
+  const [resumable, setResumable] = useState<{ id: string; bureau: string; createdAt: string; count: number } | null>(null);
 
   useEffect(() => {
-    setToken(getToken());
+    const t = getToken();
+    setToken(t);
+    if (!t) return;
+    (async () => {
+      try {
+        const api = getAuthenticatedApi();
+        const rows = await api<{ id: string; bureau: string; status: string; createdAt: string; tradelines?: unknown[] }[]>(
+          '/report-import', { method: 'GET' },
+        );
+        const cutoff = Date.now() - 48 * 3_600_000;
+        const candidate = (Array.isArray(rows) ? rows : []).find(
+          (r) => r.status === 'parsed' && (r.tradelines?.length ?? 0) > 0 && new Date(r.createdAt).getTime() > cutoff,
+        );
+        if (candidate) {
+          setResumable({ id: candidate.id, bureau: candidate.bureau, createdAt: candidate.createdAt, count: candidate.tradelines?.length ?? 0 });
+        }
+      } catch { /* resume is an enhancement — never block the upload flow */ }
+    })();
   }, []);
 
   // Browser default for a dropped file anywhere outside the zone is to
@@ -119,6 +137,27 @@ export default function ReportImport() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [stage.step]);
+
+  async function resumeReview() {
+    if (!resumable) return;
+    setError('');
+    try {
+      const api = getAuthenticatedApi();
+      const rec = await api<{ id: string; bureau: string; tradelines: Tradeline[] }>(
+        `/report-import/${resumable.id}`, { method: 'GET' },
+      );
+      setResumable(null);
+      setStage({
+        step: 'review',
+        importId: rec.id,
+        bureau: rec.bureau,
+        tradelines: rec.tradelines,
+        selected: rec.tradelines.map(() => true),
+      });
+    } catch {
+      setError('Could not reload that review — upload the PDF again.');
+    }
+  }
 
   async function handleFile(file: File) {
     setError('');
@@ -295,6 +334,25 @@ export default function ReportImport() {
     <div className="mt-10 rounded-xl border border-slate-800 bg-slate-900/60 p-8">
       {stage.step === 'upload' ? (
         <>
+          {resumable && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-700/60 bg-emerald-950/30 px-5 py-4">
+              <div>
+                <p className="font-semibold text-slate-100">You have a review in progress</p>
+                <p className="mt-0.5 text-sm text-slate-400">
+                  {resumable.count} account{resumable.count === 1 ? '' : 's'} found in your {resumable.bureau} report{' '}
+                  {new Date(resumable.createdAt).toLocaleDateString()} — pick up where you left off.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={resumeReview} className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400">
+                  Resume review →
+                </button>
+                <button onClick={() => setResumable(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-500">
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
           <label
             className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-6 py-14 text-center transition-colors ${
               dragOver
