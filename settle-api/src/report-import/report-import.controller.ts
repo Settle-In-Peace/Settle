@@ -3,6 +3,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ReportImportService } from './report-import.service';
 import { ParseReportDto, ConfirmImportDto } from './dto/report-import.dto';
 import { RequiresVerifiedEmail } from '../auth/requires-verified-email.decorator';
+import { CreditToolsEntitlementGuard } from '../dispute-pro/credit-tools-entitlement.guard';
 
 /**
  * Self-service credit-report import. The PDF text extraction happens
@@ -21,6 +22,7 @@ export class ReportImportController {
   }
 
   /** IMPORTANT: static routes before ':id' shapes — Nest matches in declaration order. */
+  @UseGuards(CreditToolsEntitlementGuard)
   @Get('diff')
   diff(@Request() req) {
     return this.service.diffLatest(req.user.sub);
@@ -37,6 +39,7 @@ export class ReportImportController {
   }
 
   @RequiresVerifiedEmail()
+  @UseGuards(CreditToolsEntitlementGuard)
   @Post(':id/confirm')
   confirm(@Request() req, @Param('id', ParseUUIDPipe) id: string, @Body() dto: ConfirmImportDto) {
     return this.service.confirm(req.user.sub, id, dto.tradelines);

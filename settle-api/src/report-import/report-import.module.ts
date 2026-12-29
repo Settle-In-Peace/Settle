@@ -9,9 +9,10 @@ import { AiModule } from '../ai/ai.module';
 import { ReferralPartnersModule } from '../referral-partners/referral-partners.module';
 import { LenderPullsModule } from '../lender-pulls/lender-pulls.module';
 import { ConsumerReferralsModule } from '../consumer-referrals/consumer-referrals.module';
+import { DisputeProModule } from '../dispute-pro/dispute-pro.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ReportImport, Debt, CreditMonitorEnrollment]), AiModule, ReferralPartnersModule, LenderPullsModule, ConsumerReferralsModule],
+  imports: [TypeOrmModule.forFeature([ReportImport, Debt, CreditMonitorEnrollment]), AiModule, ReferralPartnersModule, LenderPullsModule, ConsumerReferralsModule, DisputeProModule],
   providers: [ReportImportService],
   controllers: [ReportImportController],
   exports: [ReportImportService],

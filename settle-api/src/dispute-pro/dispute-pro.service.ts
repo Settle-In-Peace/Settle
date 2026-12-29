@@ -10,9 +10,16 @@ import { Repository } from 'typeorm';
 import { DisputeProSubscription } from './entities/dispute-pro-subscription.entity';
 import { User } from '../entities/user.entity';
 import { CreditMonitorEnrollment } from '../credit-monitoring/entities/credit-monitor-enrollment.entity';
+import { ReportImport } from '../report-import/entities/report-import.entity';
 import { StripeService } from '../stripe/stripe.service';
 
 export const DISPUTE_PRO_PRICE_MONTHLY = 19.99;
+/** Post-founding-window standard rate (docs/CREDIT_TOOLS_GATE.md §1.4 —
+ *  locked 2026-12-29). Founding subscribers never reprice: they're on the
+ *  founding Stripe price object, not a coupon that can expire. The flip is
+ *  an env change (STRIPE_PRICE_DISPUTE_PRO → the standard price id), never
+ *  a code change. */
+export const DISPUTE_PRO_STANDARD_PRICE_MONTHLY = 24.99;
 
 /**
  * When a monitoring enrollment ends, Pro does not cliff off mid-dispute.
@@ -34,7 +41,50 @@ export class DisputeProService {
     private readonly usersRepo: Repository<User>,
     @InjectRepository(CreditMonitorEnrollment)
     private readonly enrollmentsRepo: Repository<CreditMonitorEnrollment>,
+    @InjectRepository(ReportImport)
+    private readonly reportImportsRepo: Repository<ReportImport>,
   ) {}
+
+  /**
+   * Three-bureau completeness (docs/CREDIT_TOOLS_GATE.md §1.6) — the honest
+   * value requirement the owner locked: full analysis needs all three
+   * bureaus because tradelines differ across them. A 'merged' tri-merge
+   * upload counts as all three in one file. Bureaus older than 45 days
+   * don't count toward completeness — stale data isn't analysis-ready.
+   */
+  async bureauCompleteness(userId: string): Promise<{
+    bureaus: string[];
+    complete: boolean;
+    freshestReportAgeDays: number | null;
+    stale: boolean;
+  }> {
+    const rows = await this.reportImportsRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+    const now = Date.now();
+    const WINDOW_MS = 45 * 24 * 3_600_000;
+    const fresh = rows.filter((r) => now - new Date(r.createdAt).getTime() < WINDOW_MS);
+    const set = new Set<string>();
+    for (const r of fresh) {
+      const b = (r.bureau || '').toLowerCase();
+      if (b === 'merged') {
+        set.add('equifax');
+        set.add('experian');
+        set.add('transunion');
+      } else if (['equifax', 'experian', 'transunion'].includes(b)) {
+        set.add(b);
+      }
+    }
+    const freshest = rows[0] ? new Date(rows[0].createdAt).getTime() : null;
+    const ageDays = freshest ? Math.floor((now - freshest) / (24 * 3_600_000)) : null;
+    return {
+      bureaus: [...set].sort(),
+      complete: set.size >= 3,
+      freshestReportAgeDays: ageDays,
+      stale: ageDays != null && ageDays > 30,
+    };
+  }
 
   get configured() {
     return Boolean(this.configService.get<string>('STRIPE_PRICE_DISPUTE_PRO'));
@@ -83,9 +133,10 @@ export class DisputeProService {
   }
 
   async getStatus(userId: string) {
-    const [subscription, enrollment] = await Promise.all([
+    const [subscription, enrollment, completeness] = await Promise.all([
       this.repo.findOne({ where: { userId } }),
       this.latestEnrollment(userId),
+      this.bureauCompleteness(userId),
     ]);
     const activeEnrollment = enrollment?.status === 'active' ? enrollment : null;
     const graceExpiry = this.graceUntil(enrollment);
@@ -97,6 +148,7 @@ export class DisputeProService {
       /** Set when Pro continues only because the monitoring grace window is open. */
       graceEndsAt: graceExpiry ? new Date(graceExpiry).toISOString() : null,
       graceDays: MONITORING_GRACE_DAYS,
+      bureauCompleteness: completeness,
       status: subscription?.status || null,
       canceledAt: subscription?.canceledAt || null,
       priceMonthly: DISPUTE_PRO_PRICE_MONTHLY,
@@ -111,6 +163,7 @@ export class DisputeProService {
       ],
       disclosures: [
         'Flat monthly software subscription. No fee is contingent on bureau outcomes or deletions.',
+        'Founding members lock $19.99/mo forever — the standard rate becomes $24.99/mo when the founding window closes.',
         'Round 1 self-print dispute letters remain free.',
         'Cancel anytime through the Stripe billing portal.',
       ],
