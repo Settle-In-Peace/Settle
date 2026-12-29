@@ -98,3 +98,15 @@ two-path unlock payload (never a bare 403 — the response IS the upsell).
 3. **P3 — freshness loop**: staleness detection, re-upload prompts, diff-surface
    wiring (the `diff` endpoint already exists).
 4. **P4 — founding-window ops**: env flip procedure, pricing-page copy, launch.
+
+## FOUNDING WINDOW — DECIDED 2026-12-29 (owner-delegated)
+
+The founding window stays **open** with an automatic review trigger: the
+earlier of **50 active founding subscribers** or **2027-03-31**. Rationale:
+zero subscribers exist at launch — closing now is meaningless; the founding
+rate's job is conversion volume; 50 subs (~$1k/mo MRR) is the first point
+where repricing new entrants becomes a real experiment with real revenue to
+protect. The hard date prevents a forever-window. At trigger: flip
+STRIPE_PRICE_DISPUTE_PRO to the standard price id
+(price_1Us7IpGzFIOqs48PuuCMgOoQ) in the oracle .env + pm2 restart — no code
+change, existing founding subscribers never reprice (separate price object).
