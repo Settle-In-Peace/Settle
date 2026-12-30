@@ -171,3 +171,9 @@ The git hooks will automatically prevent them from being committed and clean the
 ## Database migrations: RLS is part of table creation (security rule, 2026-12-28)
 
 Every migration that creates a table MUST include `ALTER TABLE "<name>" ENABLE ROW LEVEL SECURITY` in the same migration. Context: Supabase projects pre-grant full CRUD to the anon/authenticated roles on new tables, so a table without RLS is world-writable the moment it exists. Three fleet databases were found exposed on 2026-12-28 (51 tables total) — all fixed; never ship a new one. The backend is unaffected (connects as postgres owner role, which bypasses RLS). If a table genuinely needs anon/authenticated access, write explicit policies — never leave RLS off.
+
+## Facebook group posting identity (owner directive 2026-12-29, FINAL)
+
+- **NEVER post or comment in the Build Business Credit Facebook group as the owner's personal profile "Obdul Reid" — the SIP (Settle In Peace) profile ONLY.** SIP is the admin/top-voice identity there.
+- Facebook's composer defaults to the personal profile ("You're commenting as …"). Any automation MUST verify/switch the active identity to the Settle In Peace profile BEFORE typing or submitting — every single time, including comments and replies.
+- General principle: brand profiles speak for brands; the owner's personal profile is never the automation identity on any platform.
