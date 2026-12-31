@@ -25,6 +25,7 @@ Daily ritual: **round table 8:00 AM PT** — new ideas get ranked into P1–P3 t
 
 > **OWNER DIRECTIVE 2026-11-19 — AUTONOMOUS MODE, MONETIZATION = #1 PRIORITY.** Agents implement revenue work without waiting for owner steps; escalate ONLY critical decisions (fees, contract signatures, sends under owner's name, destructive ops). Owner defers to agent suggestions. See /Volumes/Os_Sites/REVENUE_LEVERS.md for this project's ranked levers.
 
+- 2026-12-31 | exec-bizdev-affiliates-3 | **DONE — exec-team bizdev pipeline (b) wave 3 staged at `LeadOps/projects/outreach/affiliate-programs-wave3.md`.** Settle delta: Credit Sesame + Rocket Money — both join on the Settle-entity Impact account already requested (now unlocks 6 programs incl. wave-2 card offers + business-card dossier). Monitoring-not-repair posture (no CROA); Rocket Money framed as budgeting tool only. NEEDS_HUMAN filed. ack flag 4b1a777a9c7e. Staging only — nothing submitted. | `.devin/{AGENT_STATE,NEEDS_HUMAN}.md` |
 - 2026-12-23 | devin-partner-paywall | **BUILT, awaiting deploy approval** — partner subscription paywall: Stripe flat-rate checkout + webhook-driven subscription status + gate on partner progress endpoints. Price is env-only (PARTNER_SUB_PRICE_ID), no hardcoded amounts. | `settle-api/src/referral-partners/`, `settle-web/app/partners/` |
 
 ## Recently landed
