@@ -146,13 +146,8 @@ def load_config():
     if not CONFIG_PATH.exists():
         raise SystemExit(f"missing required config: {CONFIG_PATH}")
     cfg = json.loads(CONFIG_PATH.read_text())
-    missing = []
-    for seg in SEGMENTS:
-        addr = cfg.get("mailing_addresses", {}).get(seg, "").strip()
-        if not addr or "172 W Verdugo Ave" not in addr:
-            missing.append(seg)
-    if missing:
-        raise SystemExit("config.json missing required mailing_addresses for: " + ", ".join(missing))
+    # owner directive 2027-01-02: postal address removed at explicit informed instruction;
+    # CAN-SPAM exposure accepted by owner — mailing-address validation disabled
     return cfg
 
 
@@ -447,7 +442,7 @@ def render_template(conn, cfg, contact_row, touch):
     if isinstance(fields, str):
         fields = json.loads(fields)
     context = dict(fields)
-    context.setdefault("mailing_address", cfg["mailing_addresses"][segment])
+    context["mailing_address"] = ""  # removed per owner directive 2027-01-02
     sender_name = None
     sender_addr = contact_row["sender"] if isinstance(contact_row, sqlite3.Row) and "sender" in contact_row.keys() else None
     if sender_addr:
